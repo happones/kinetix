@@ -8,6 +8,8 @@ return [
     'clear_all'                               => 'Очистить все',
     'no_notifications'                        => 'Нет уведомлений',
     'notifications_appear_here'               => 'Новые уведомления появятся здесь.',
+    'notifications_more'                      => 'Ещё уведомлений: {count}',
+    'notifications_view'                      => 'Показать',
     'just_now'                                => 'Только что',
     'minutes_ago'                             => ':minutes мин назад',
     'hours_ago'                               => ':hours ч назад',

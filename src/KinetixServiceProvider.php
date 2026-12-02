@@ -2770,8 +2770,11 @@ class KinetixServiceProvider extends ServiceProvider
                     : null,
                 // Database-mode fallback refresh interval in ms (0 = off):
                 // without Echo, this is what keeps the bell live.
-                'poll'  => (int) config('kinetix.notifications.poll', 30000),
-                'sound' => [
+                'poll' => (int) config('kinetix.notifications.poll', 30000),
+                // Bell toasts on screen at once (0 = off); the rest fold into
+                // one summary toast.
+                'max_toasts' => max(0, (int) config('kinetix.notifications.max_toasts', 3)),
+                'sound'      => [
                     'enabled' => (bool) config('kinetix.notifications.sound.enabled', true),
                     'path'    => config('kinetix.notifications.sound.path', '/vendor/kinetix/notification.wav'),
                 ],

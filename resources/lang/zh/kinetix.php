@@ -8,6 +8,8 @@ return [
     'clear_all'                               => '清除全部',
     'no_notifications'                        => '暂无通知',
     'notifications_appear_here'               => '新通知将显示在这里。',
+    'notifications_more'                      => '另有 {count} 条通知',
+    'notifications_view'                      => '查看',
     'just_now'                                => '刚刚',
     'minutes_ago'                             => ':minutes 分钟前',
     'hours_ago'                               => ':hours 小时前',

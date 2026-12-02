@@ -2,6 +2,7 @@
 import { usePage } from '@inertiajs/vue3';
 import { storeToRefs } from 'pinia';
 import { computed, watch, onMounted, onUnmounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { listenForKinetixNotifications } from '@/composables/kinetixEcho';
 import { useKinetixPolling } from '@/composables/useKinetixPolling';
 import { useNotificationsStore } from '@/stores/kinetixNotifications';
@@ -34,14 +35,15 @@ const props = withDefaults(
 
 const page = usePage<KinetixSharedProps>();
 const store = useNotificationsStore();
-const {
-    notifications,
-    isOpen,
-    seenNotificationIds,
-    isInitialized,
-    isDatabaseMode,
-    userId,
-} = storeToRefs(store);
+const { t } = useI18n();
+
+// The summary toast that counts what didn't fit on screen.
+store.setToastLabels({
+    more: (count) => t('kinetix.notifications_more', { count }, count),
+    view: () => t('kinetix.notifications_view'),
+});
+const { isOpen, seenNotificationIds, isInitialized, isDatabaseMode, userId } =
+    storeToRefs(store);
 
 const {
     closeDrawer,
@@ -211,27 +213,10 @@ onMounted(() => {
     mounted = true;
     void subscribeToEcho(echoChannel.value);
 
+    // Session mode: binds the list kept for this user + team (the shared
+    // prop may be absent on pages that flashed nothing).
     if (!isDatabaseMode.value) {
-        try {
-            const savedNotifs = localStorage.getItem(
-                'kinetix_notifications_list',
-            );
-            const savedSeen = localStorage.getItem('kinetix_seen_ids');
-
-            if (savedNotifs) {
-                notifications.value = JSON.parse(savedNotifs);
-            }
-
-            if (savedSeen) {
-                const arr = JSON.parse(savedSeen);
-                seenNotificationIds.value = new Set(arr);
-            }
-        } catch (e) {
-            console.error(
-                'Failed to restore Kinetix notifications from storage',
-                e,
-            );
-        }
+        syncFromProps(page.props.kinetix_notifications ?? []);
     }
 
     if (isDatabaseMode.value && page.props.kinetix_notifications) {

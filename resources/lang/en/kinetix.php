@@ -8,6 +8,8 @@ return [
     'clear_all'                         => 'Clear all',
     'no_notifications'                  => 'No notifications',
     'notifications_appear_here'         => 'New notifications will appear here.',
+    'notifications_more'                => '{count} more notification | {count} more notifications',
+    'notifications_view'                => 'View',
     'just_now'                          => 'Just now',
     'minutes_ago'                       => ':minutes min ago',
     'hours_ago'                         => ':hours h ago',

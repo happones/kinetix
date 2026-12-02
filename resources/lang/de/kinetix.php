@@ -8,6 +8,8 @@ return [
     'clear_all'                                      => 'Alle löschen',
     'no_notifications'                               => 'Keine Benachrichtigungen',
     'notifications_appear_here'                      => 'Neue Benachrichtigungen erscheinen hier.',
+    'notifications_more'                             => '{count} weitere Benachrichtigung | {count} weitere Benachrichtigungen',
+    'notifications_view'                             => 'Anzeigen',
     'just_now'                                       => 'Gerade eben',
     'minutes_ago'                                    => 'vor :minutes Min.',
     'hours_ago'                                      => 'vor :hours Std.',

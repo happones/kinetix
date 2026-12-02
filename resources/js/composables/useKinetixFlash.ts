@@ -16,6 +16,13 @@ import type {
  */
 export const KINETIX_FLASH_KEY = 'kinetix';
 
+/**
+ * Dispatched on `window` when `KinetixToaster` unmounts: every toast it showed
+ * is gone without the per-toast close callbacks firing, so anything counting
+ * toasts on screen (the bell's toast limit) starts over.
+ */
+export const KINETIX_TOASTER_UNMOUNTED_EVENT = 'kinetix:toaster-unmounted';
+
 /** Kinetix's payload out of a page-level `flash` object (never null). */
 export function kinetixFlashOf(flash: unknown): KinetixFlashPayload {
     const payload = (flash as Record<string, unknown> | null | undefined)?.[

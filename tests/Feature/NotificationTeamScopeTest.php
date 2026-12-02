@@ -174,6 +174,21 @@ class NotificationTeamScopeTest extends TestCase
         $this->assertSame(7, $config['team_id']);
     }
 
+    public function test_kinetix_config_shares_the_bell_toast_cap(): void
+    {
+        $user = TeamScopedUser::create(['name' => 'A']);
+        $this->actingAs($user);
+
+        $this->assertSame(3, ((array) Inertia::getShared('kinetix_config')())['max_toasts']);
+
+        config()->set('kinetix.notifications.max_toasts', 0);
+        $this->assertSame(0, ((array) Inertia::getShared('kinetix_config')())['max_toasts']);
+
+        // A negative value is not a cap: it means off, never "unlimited".
+        config()->set('kinetix.notifications.max_toasts', -5);
+        $this->assertSame(0, ((array) Inertia::getShared('kinetix_config')())['max_toasts']);
+    }
+
     public function test_team_id_is_null_when_notifications_are_not_team_scoped(): void
     {
         config()->set('kinetix.notifications.teams', false);

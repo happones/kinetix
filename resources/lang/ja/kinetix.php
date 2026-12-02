@@ -8,6 +8,8 @@ return [
     'clear_all'                               => 'すべてクリア',
     'no_notifications'                        => '通知はありません',
     'notifications_appear_here'               => '新しい通知はここに表示されます。',
+    'notifications_more'                      => 'ほかに {count} 件の通知',
+    'notifications_view'                      => '表示',
     'just_now'                                => 'たった今',
     'minutes_ago'                             => ':minutes 分前',
     'hours_ago'                               => ':hours 時間前',

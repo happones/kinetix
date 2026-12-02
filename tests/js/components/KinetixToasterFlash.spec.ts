@@ -37,6 +37,7 @@ vi.mock('@inertiajs/vue3', () => ({
 }));
 
 import KinetixToaster from '@/components/KinetixToaster.vue';
+import { KINETIX_TOASTER_UNMOUNTED_EVENT } from '@/composables/useKinetixFlash';
 
 // Shown uuids are remembered for the life of the module (the tab), so every
 // test uses its own — exactly as the server never reuses one.
@@ -209,5 +210,18 @@ describe('KinetixToaster flash → toast', () => {
         wrapper.unmount();
         expect(flashHandlers.size).toBe(0);
         page.flash = undefined;
+    });
+
+    it('tells the bell its toasts are gone when it unmounts', () => {
+        const listener = vi.fn();
+        window.addEventListener(KINETIX_TOASTER_UNMOUNTED_EVENT, listener);
+
+        const wrapper = mount(KinetixToaster);
+        expect(listener).not.toHaveBeenCalled();
+
+        wrapper.unmount();
+        expect(listener).toHaveBeenCalledTimes(1);
+
+        window.removeEventListener(KINETIX_TOASTER_UNMOUNTED_EVENT, listener);
     });
 });

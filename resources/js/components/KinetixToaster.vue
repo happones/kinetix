@@ -21,7 +21,10 @@ import { usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, watch } from 'vue';
 import { toast, Toaster } from 'vue-sonner';
 import type { ToasterProps } from 'vue-sonner';
-import { onKinetixFlash } from '@/composables/useKinetixFlash';
+import {
+    KINETIX_TOASTER_UNMOUNTED_EVENT,
+    onKinetixFlash,
+} from '@/composables/useKinetixFlash';
 import type { KinetixFlashToast } from '@/types/kinetix';
 
 /**
@@ -94,7 +97,12 @@ if (page) {
 }
 
 const stopFlash = onKinetixFlash((payload) => payload.toasts?.forEach(show));
-onBeforeUnmount(stopFlash);
+
+onBeforeUnmount(() => {
+    stopFlash();
+    // The toasts go with this toaster: the bell frees the slots it counted.
+    window.dispatchEvent(new CustomEvent(KINETIX_TOASTER_UNMOUNTED_EVENT));
+});
 </script>
 
 <template>

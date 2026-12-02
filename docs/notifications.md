@@ -64,6 +64,7 @@ return [
         'database'  => env('KINETIX_DATABASE_NOTIFICATIONS', false),
         'broadcast' => env('KINETIX_NOTIFICATIONS_BROADCAST', false),
         'limit'     => env('KINETIX_NOTIFICATIONS_LIMIT', 15),
+        'max_toasts' => env('KINETIX_NOTIFICATIONS_MAX_TOASTS', 3),
         'poll'      => env('KINETIX_NOTIFICATIONS_POLL', 30000),
         'teams'     => env('KINETIX_NOTIFICATIONS_TEAMS'),
         'sound'    => [
@@ -99,6 +100,7 @@ return [
 | `notifications.database` | `false` | Persist notifications to the database via Laravel's `database` channel |
 | `notifications.broadcast` | `false` | Broadcast system notifications (export/import done, etc.) in real time. Drives `Notification::shouldBroadcast()`; enable it (env `KINETIX_NOTIFICATIONS_BROADCAST`) when you wired up Echo/Reverb yourself instead of filling the `broadcasting.echo` block |
 | `notifications.limit` | `15` | Max unread notifications loaded per page request |
+| `notifications.max_toasts` | `3` | Bell toasts on screen at once. Past it, one summary toast ("2 more notifications", with a **View** button that opens the drawer) counts the rest. `0` turns bell toasts off; the badge and the drawer still update. See [Toast limits](#toast-limits) |
 | `notifications.poll` | `30000` | Database-mode fallback poll interval in **ms** (`0` disables). Without Echo, this is what makes new notifications appear — badge update **and** toast/sound for genuinely new unread items — without a page navigation. Paused while the tab is hidden. With Echo it's redundant but harmless (each tick is one small JSON request) |
 | `notifications.teams` | `null` | Scope the bell per team: `true`/`false` wins, `null` inherits the global `kinetix.teams` switch (see [Team-scoped notifications](#team-scoped-notifications)) |
 | `notifications.sound.enabled` | `true` | Play audio alert for incoming real-time notifications |
@@ -233,6 +235,27 @@ on an interval whenever database mode is on:
 - If you run Echo/Reverb, polling is redundant; set
   `KINETIX_NOTIFICATIONS_POLL=0` or just leave it (each tick is one small JSON
   request, and broadcast arrivals are deduplicated — nothing toasts twice).
+
+### Toast limits
+
+A burst of notifications never buries the page:
+
+- At most `kinetix.notifications.max_toasts` bell toasts (default `3`) are on
+  screen at once. A `persistent()` notification holds its slot until the user
+  closes it. Everything past the limit updates **one** summary toast in place
+  (`kinetix.notifications_more`, e.g. "4 more notifications") whose **View**
+  button opens the drawer. `0` turns bell toasts off.
+- Opening the drawer closes the bell toasts, so none sits on top of its rows,
+  and nothing toasts while it is open.
+- A burst plays the sound once (at most once per second).
+- **Switching team is silent.** The first list the bell gets for a team (or a
+  different user in the same tab) is a baseline, like the initial page load:
+  its unread items update the badge and the drawer, but don't toast. The
+  previous team's toasts close, and a poll that was still in flight for the
+  previous team is dropped. Only notifications that arrive after the switch
+  toast. With teams off, the same applies when the user changes.
+- In session mode the list kept in `localStorage` is stored per user and team.
+  Keys from older versions (no user or team) are removed on the next visit.
 
 ### The notification feed
 

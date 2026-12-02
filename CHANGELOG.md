@@ -13,6 +13,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.293.0] - 2026-12-02
+
+### Added
+
+- **Bell toast limit.** `kinetix.notifications.max_toasts` (default `3`,
+  `KINETIX_NOTIFICATIONS_MAX_TOASTS`; shared as `kinetix_config.max_toasts`)
+  caps the bell toasts on screen. Past it, one summary toast ("4 more
+  notifications") is updated in place, with a **View** button that opens the
+  drawer. `0` turns bell toasts off; the badge and the drawer still update.
+  New keys `kinetix.notifications_more` and `kinetix.notifications_view` in
+  every locale. **(published: config, `stores/kinetixNotifications.ts`,
+  `types/kinetix.ts`, lang)**
+
+### Fixed
+
+- **Switching team no longer fires the other team's unread notifications as a
+  wall of toasts.** The first list the bell gets for a team (or a different
+  user in the same tab) is a baseline like the initial page load: it updates
+  the badge and the drawer, but doesn't toast. The previous team's toasts
+  close, and a poll still in flight for the previous team is dropped instead of
+  overwriting the new team's list. **(published:
+  `stores/kinetixNotifications.ts`)**
+- **Toasts no longer cover the bell drawer.** Opening the drawer closes the bell
+  toasts, so clicks on its bottom rows (delete, actions) reach the rows instead
+  of a toast. A burst plays the notification sound once.
+  `KinetixToaster` tells the bell when it unmounts, so the toast limit doesn't
+  count toasts that went away with it. **(published:
+  `components/KinetixNotifications.vue`, `components/KinetixToaster.vue`,
+  `composables/useKinetixFlash.ts`)**
+- **Session-mode notifications are stored per user and team.** The bell's
+  `localStorage` list was kept under one key for the whole browser, so the next
+  person or team on the same browser saw it. A page that flashed a notification
+  at load also replaced the stored history with just that notification.
+
+### Upgrade notes
+
+- Re-publish the components, stores, composables, types and translations
+  (`php artisan vendor:publish --tag=kinetix-components --force` and the other
+  asset tags), and review the files marked **(published)** if you customized
+  them. Add `max_toasts` to your published `config/kinetix.php` only if you want
+  a value other than `3`; the default applies without it.
+- Session mode: the old `kinetix_notifications_list` / `kinetix_seen_ids`
+  `localStorage` keys are removed on the next visit, so each browser starts with
+  an empty bell history once. Code of your own that read those keys should read
+  `kinetix_notifications_list:{userId}|{team}` instead.
+
 ## [0.292.0] - 2026-11-24
 
 ### Added

@@ -132,6 +132,12 @@ export interface KinetixConfig {
     team_id: string | number | null;
     /** Database-mode fallback poll interval in ms (0 = polling off). */
     poll: number;
+    /**
+     * Bell toasts on screen at once (`kinetix.notifications.max_toasts`);
+     * the rest fold into one summary toast. `0` = bell toasts off. Absent on
+     * older servers (3 then).
+     */
+    max_toasts?: number;
     /** Laravel's app timezone — implicit timezone of naive picker values. */
     timezone?: string | null;
     sound: { enabled: boolean; path: string };

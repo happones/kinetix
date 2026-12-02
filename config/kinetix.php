@@ -266,6 +266,12 @@ return [
 
         'limit' => env('KINETIX_NOTIFICATIONS_LIMIT', 15),
 
+        // How many bell toasts may be on screen at once. Past it, one summary
+        // toast ("3 more notifications", with a View button) counts the rest,
+        // so a burst never buries the page. 0 turns bell toasts off (the
+        // badge and the drawer still update).
+        'max_toasts' => env('KINETIX_NOTIFICATIONS_MAX_TOASTS', 3),
+
         // Database-mode fallback poll interval in milliseconds (0 disables it).
         // Without Echo this is what makes new notifications appear (badge +
         // toast) without a page navigation; with Echo it's redundant but
