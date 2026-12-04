@@ -117,7 +117,7 @@ class BillingManager
     protected static function billableMemoKey(): string
     {
         $request = request();
-        $team    = $request->route('team');
+        $team    = KinetixTeams::routeSegmentFor('team', $request);
 
         if ($team instanceof Model) {
             $team = $team->getKey();
@@ -172,7 +172,7 @@ class BillingManager
     protected static function findTeamFromRoute($user): ?Model
     {
         $request = request();
-        $team    = $request->route('team') ?? $request->route('current_team');
+        $team    = KinetixTeams::routeSegmentFor('team', $request) ?? $request->route('current_team');
 
         if ($team === null) {
             return null;
@@ -215,7 +215,7 @@ class BillingManager
             return false;
         }
 
-        $team        = $request->route('team');
+        $team        = KinetixTeams::routeSegmentFor('team', $request);
         $currentTeam = $request->route('current_team');
 
         if ($team === null || $currentTeam === null) {

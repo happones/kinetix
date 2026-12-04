@@ -48,7 +48,7 @@ const boxAttrs = computed(() =>
     ),
 );
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const countries = computed<PhoneCountry[]>(() => props.config?.countries ?? []);
 
@@ -63,13 +63,40 @@ function flag(code: string): string {
     );
 }
 
-// Combobox options: code → "🇲🇽 Mexico +52".
+// The server sends English names; the browser names each country in the
+// app's language. A code it cannot name keeps the server's name.
+function countryName(
+    names: Intl.DisplayNames | null,
+    country: PhoneCountry,
+): string {
+    try {
+        const name = names?.of(country.code);
+
+        return name && name !== country.code ? name : country.name;
+    } catch {
+        return country.name;
+    }
+}
+
+// Combobox options in the language's alphabetical order: code → "🇲🇽 México +52".
 const options = computed<Record<string, string>>(() => {
+    let names: Intl.DisplayNames | null = null;
+
+    try {
+        names = new Intl.DisplayNames(locale.value, { type: 'region' });
+    } catch {
+        names = null;
+    }
+
+    const collator = new Intl.Collator(locale.value);
     const out: Record<string, string> = {};
 
-    for (const c of countries.value) {
-        out[c.code] = `${flag(c.code)} ${c.name} +${c.dial}`;
-    }
+    countries.value
+        .map((c) => ({ ...c, label: countryName(names, c) }))
+        .sort((a, b) => collator.compare(a.label, b.label))
+        .forEach((c) => {
+            out[c.code] = `${flag(c.code)} ${c.label} +${c.dial}`;
+        });
 
     return out;
 });

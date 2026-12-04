@@ -72,7 +72,11 @@ class EnsureWizardCompleted
             return [];
         }
 
-        foreach (['current_team', 'team'] as $parameter) {
+        // The parameters that carry the team here, plus one the wizard's own
+        // route declares (`kinetix_team_parameter`).
+        $parameters = [...KinetixTeams::teamParameters(), (string) $route->getAction('kinetix_team_parameter')];
+
+        foreach ($parameters as $parameter) {
             if (in_array($parameter, $route->parameterNames(), true)) {
                 return [$parameter => $team];
             }

@@ -55,7 +55,7 @@ class EnsureTokenTeam
 
         // A team in the URL must be the token's own: resolved BEFORE the pin
         // (membership 404 included), by whatever key the route uses.
-        if ($request->route('current_team') !== null || $request->route('team') !== null) {
+        if (KinetixTeams::routeSegment($request) !== null) {
             $segment = $this->segmentKey($request, $user);
 
             abort_unless($segment !== null && (string) $segment === (string) $teamKey, 403);
@@ -78,7 +78,7 @@ class EnsureTokenTeam
     {
         $router = app('router');
 
-        foreach (['current_team', 'team'] as $parameter) {
+        foreach (KinetixTeams::teamParameters($request) as $parameter) {
             $value  = $request->route($parameter);
             $binder = $value === null || $value instanceof Model ? null : $router->getBindingCallback($parameter);
 

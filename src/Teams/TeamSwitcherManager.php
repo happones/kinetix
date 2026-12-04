@@ -477,7 +477,7 @@ class TeamSwitcherManager
     {
         $request = request();
 
-        if (config('kinetix.teams', false) && ($request->route('current_team') ?? $request->route('team')) !== null) {
+        if (config('kinetix.teams', false) && KinetixTeams::routeSegment($request) !== null) {
             try {
                 $team = KinetixTeams::currentTeam($request);
             } catch (HttpExceptionInterface) {

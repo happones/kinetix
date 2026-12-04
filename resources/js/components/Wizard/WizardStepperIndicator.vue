@@ -15,6 +15,8 @@ import {
     TooltipRoot,
     TooltipTrigger,
 } from 'reka-ui';
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { resolveIcon } from '@/composables/useKinetixIcons';
 import { useKinetixWizardStatus } from '@/composables/useKinetixWizardStatus';
 import type {
@@ -35,6 +37,17 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: 'goto', index: number): void }>();
 
+const { t } = useI18n();
+
+// The stepper root announces "Step X of Y" in fixed English; that node is
+// hidden (`[&>[role=status]]:hidden`) and this translated one speaks instead.
+const stepStatus = computed(() =>
+    t('kinetix.wizard_step_of', {
+        current: props.current + 1,
+        total: props.steps.length,
+    }),
+);
+
 const { statusOf, stepDisabled, indicatorClass, stepKey } =
     useKinetixWizardStatus({
         current: () => props.current,
@@ -51,13 +64,18 @@ const { statusOf, stepDisabled, indicatorClass, stepKey } =
             <StepperRoot
                 :model-value="current + 1"
                 orientation="horizontal"
-                class="flex"
+                class="flex [&>[role=status]]:hidden"
                 :class="
                     fullWidth
                         ? 'mb-6 gap-2 w-full items-center'
                         : 'mb-6 gap-2 mx-auto w-fit items-center'
                 "
             >
+                <div class="sr-only">
+                    <span role="status" aria-live="polite" aria-atomic="true">{{
+                        stepStatus
+                    }}</span>
+                </div>
                 <StepperItem
                     v-for="(s, i) in steps"
                     :key="stepKey(s, i)"
@@ -217,8 +235,13 @@ const { statusOf, stepDisabled, indicatorClass, stepKey } =
         v-else
         :model-value="current + 1"
         orientation="vertical"
-        class="gap-0 md:w-64 flex shrink-0 flex-col"
+        class="gap-0 md:w-64 flex shrink-0 flex-col [&>[role=status]]:hidden"
     >
+        <div class="sr-only">
+            <span role="status" aria-live="polite" aria-atomic="true">{{
+                stepStatus
+            }}</span>
+        </div>
         <StepperItem
             v-for="(s, i) in steps"
             :key="stepKey(s, i)"

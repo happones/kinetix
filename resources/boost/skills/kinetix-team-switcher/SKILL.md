@@ -75,6 +75,13 @@ You provide `teams.switch` (e.g. a controller calling `$user->switchTeam($team)`
   no user or no relation → the key is trusted, like the scalar path. Never
   return a bound model's key without it, and never use the `current_team_id`
   fallback of `userBelongsTo()` for a URL segment.
+- **Which route parameters are the team.** `{current_team}` always, plus
+  `kinetix.tenancy.team_parameters` (default `['team']`), plus a parameter a
+  route declares with the `kinetix_team_parameter` action key (the Billing
+  routes declare `team`). Read them through `KinetixTeams::teamParameters()`,
+  `routeSegment()` and `routeSegmentFor($name)`, never
+  `$request->route('team')` by hand. A host whose `{team}` names a public
+  business page sets `team_parameters` to `[]`, so non-members are not 404'd.
 - **Resolve the team with `KinetixTeams::keyFor($module)` /
   `KinetixTeams::currentTeam()` (REQUIRED), never by hand.** The resolution is
   memoized per request, user and segment, so asking again is free; a 404 is

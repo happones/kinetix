@@ -116,6 +116,52 @@ describe('KinetixWizard', () => {
         expect(wrapper.text()).toContain('Profile');
     });
 
+    it.each(['horizontal', 'vertical'])(
+        'announces the step in the locale and hides the fixed English text (%s)',
+        async (orientation) => {
+            const es = createI18n({
+                legacy: false,
+                locale: 'es',
+                messages: {
+                    es: {
+                        kinetix: {
+                            wizard_next: 'Siguiente',
+                            wizard_back: 'Atrás',
+                            wizard_finish: 'Terminar',
+                            wizard_step_of: 'Paso {current} de {total}',
+                        },
+                    },
+                },
+            });
+            const wrapper = mount(KinetixWizard, {
+                props: { steps, orientation, step: 1 },
+                slots: {
+                    a: () => h('div', 'A'),
+                    b: () => h('div', 'B'),
+                },
+                global: { plugins: [es] },
+            });
+
+            const statuses = wrapper.findAll('[role="status"]');
+            const visible = statuses.filter(
+                (s) =>
+                    !s.element.parentElement?.className.includes(
+                        '[&>[role=status]]:hidden',
+                    ),
+            );
+            const hidden = statuses.filter((s) =>
+                s.element.parentElement?.className.includes(
+                    '[&>[role=status]]:hidden',
+                ),
+            );
+
+            expect(visible.map((s) => s.text())).toEqual(['Paso 2 de 2']);
+            // Reka's own node stays in the DOM, hidden by the root's class.
+            expect(hidden).toHaveLength(1);
+            expect(hidden[0].text()).toMatch(/^Step 2 of/);
+        },
+    );
+
     it('supports a vertical stepper orientation', () => {
         const wrapper = mountWizard({ orientation: 'vertical' });
         expect(wrapper.find('[data-orientation="vertical"]').exists()).toBe(

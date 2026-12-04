@@ -316,6 +316,56 @@ describe('KinetixEventCalendar', () => {
             expect(document.body.textContent).toContain('Launch');
         });
 
+        it('follows a rescheduled event through a reload instead of keeping the old time', async () => {
+            const w = mountIt();
+            await w
+                .findAll('button')
+                .find((b) => b.text() === 'Launch')
+                ?.trigger('click');
+            await nextTick();
+
+            const dialog = () =>
+                document.body.querySelector('[role="dialog"]')?.textContent ??
+                '';
+            expect(dialog()).toContain('9:00');
+
+            await w.setProps({
+                calendar: {
+                    ...calendar,
+                    events: [
+                        {
+                            ...calendar.events[0],
+                            start: '2026-06-16T14:30:00+00:00',
+                        },
+                        calendar.events[1],
+                    ],
+                },
+            });
+            await nextTick();
+
+            expect(dialog()).toContain('2:30');
+            expect(dialog()).not.toContain('9:00');
+        });
+
+        it('closes the popup when the selected event is gone after a reload', async () => {
+            const w = mountIt();
+            await w
+                .findAll('button')
+                .find((b) => b.text() === 'Launch')
+                ?.trigger('click');
+            await nextTick();
+            expect(
+                document.body.querySelector('[role="dialog"]'),
+            ).not.toBeNull();
+
+            await w.setProps({
+                calendar: { ...calendar, events: [calendar.events[1]] },
+            });
+            await vi.runAllTimersAsync();
+
+            expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+        });
+
         it('emits event-click regardless of the built-in popup', async () => {
             const w = mountIt();
             await w

@@ -47,7 +47,9 @@ class BillingRoutes
         ($teamInHost ? KinetixTeams::routes($middleware, 'team') : Route::middleware($middleware))
             ->prefix($prefix)
             ->name($name)
-            ->group(function () use ($controller): void {
+            // The routes declare their `{team}` (KinetixTeams::teamParameters()),
+            // so they resolve the team even where the host turned `{team}` off.
+            ->group(fn () => Route::group(['kinetix_team_parameter' => 'team'], function () use ($controller): void {
                 Route::get('/', [$controller, 'index'])->name('index');
                 Route::post('subscribe', [$controller, 'subscribe'])->name('subscribe');
                 Route::post('payment-methods', [$controller, 'addPaymentMethod'])->name('payment-methods.add');
@@ -55,6 +57,6 @@ class BillingRoutes
                 Route::get('invoices/{id}/download', [$controller, 'downloadInvoice'])->name('invoices.download');
                 Route::post('cancel', [$controller, 'cancel'])->name('cancel');
                 Route::post('resume', [$controller, 'resume'])->name('resume');
-            });
+            }));
     }
 }

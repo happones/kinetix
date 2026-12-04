@@ -8,6 +8,7 @@ vi.mock('@/composables/useKinetixHttp', () => ({
     kinetixRoutePrefix: () => '_kinetix',
 }));
 
+import KinetixCombobox from '@/components/KinetixCombobox.vue';
 import KinetixPhoneInput from '@/components/KinetixPhoneInput.vue';
 
 const i18n = createI18n({
@@ -57,5 +58,52 @@ describe('KinetixPhoneInput', () => {
         const events = w.emitted('update:value');
         // Default country MX (+52), digits stripped of spaces.
         expect(events!.at(-1)![0]).toBe('+525512345678');
+    });
+
+    it('names the countries in the app language, in its alphabetical order', () => {
+        const es = createI18n({
+            legacy: false,
+            locale: 'es',
+            missingWarn: false,
+            missing: (_l: string, key: string) => key,
+            messages: { es: { kinetix: {} } },
+        });
+        const w = mount(KinetixPhoneInput, {
+            props: { value: null, config },
+            global: { plugins: [es] },
+        });
+
+        const options = w
+            .findComponent(KinetixCombobox)
+            .props('options') as Record<string, string>;
+
+        expect(Object.values(options)).toEqual([
+            '🇺🇸 Estados Unidos +1',
+            '🇲🇽 México +52',
+            '🇬🇧 Reino Unido +44',
+        ]);
+    });
+
+    it("keeps the server's name for a code the browser cannot name", () => {
+        const w = mount(KinetixPhoneInput, {
+            props: {
+                value: null,
+                config: {
+                    defaultCountry: 'MX',
+                    countries: [
+                        { code: 'MX', name: 'Mexico', dial: '52' },
+                        { code: 'ZZZ', name: 'Elsewhere', dial: '999' },
+                    ],
+                },
+            },
+            ...opts,
+        });
+
+        const options = w
+            .findComponent(KinetixCombobox)
+            .props('options') as Record<string, string>;
+
+        expect(options.ZZZ).toBe(' Elsewhere +999');
+        expect(options.MX).toContain('Mexico');
     });
 });

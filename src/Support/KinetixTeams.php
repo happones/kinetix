@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Routing\RouteRegistrar;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
@@ -99,6 +100,70 @@ class KinetixTeams
     }
 
     /**
+     * The route parameters that carry the active team on this request, in
+     * the order they are read: `{current_team}` always, then the configured
+     * `kinetix.tenancy.team_parameters` (default `['team']`), then the one a
+     * Kinetix route declares for itself (the Billing routes' `{team}`).
+     *
+     * A host whose own routes use `{team}` for something else (a public page
+     * of a business) sets `team_parameters` to `[]`: `{team}` is then never
+     * read as the panel team, so a signed-in non-member opening that page is
+     * not answered with the membership 404.
+     *
+     * @return list<string>
+     */
+    public static function teamParameters(?Request $request = null): array
+    {
+        $request ??= request();
+        $parameters = ['current_team'];
+
+        foreach ((array) config('kinetix.tenancy.team_parameters', ['team']) as $parameter) {
+            if (is_string($parameter) && $parameter !== '') {
+                $parameters[] = $parameter;
+            }
+        }
+
+        $route    = $request->route();
+        $declared = $route instanceof RoutingRoute ? $route->getAction('kinetix_team_parameter') : null;
+
+        if (is_string($declared) && $declared !== '') {
+            $parameters[] = $declared;
+        }
+
+        return array_values(array_unique($parameters));
+    }
+
+    /**
+     * The route's team segment: the first of {@see teamParameters()} the
+     * route carries. A bound model or a scalar route key; null when none.
+     */
+    public static function routeSegment(?Request $request = null): mixed
+    {
+        $request ??= request();
+
+        foreach (static::teamParameters($request) as $parameter) {
+            $value = $request->route($parameter);
+
+            if ($value !== null) {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The value of ONE route parameter when it carries the team on this
+     * request ({@see teamParameters()}); null otherwise.
+     */
+    public static function routeSegmentFor(string $parameter, ?Request $request = null): mixed
+    {
+        $request ??= request();
+
+        return in_array($parameter, static::teamParameters($request), true) ? $request->route($parameter) : null;
+    }
+
+    /**
      * The active team's ROUTE key — the `{current_team}` segment Kinetix's own
      * endpoints are called under: the request's segment (a bound model's route
      * key), else the user's `currentTeam` route key. Null when teams are off or
@@ -115,9 +180,10 @@ class KinetixTeams
 
         $request ??= request();
 
-        // `{team}` is accepted too (the Billing routes use that name). The
-        // param may be a bound MODEL, so it is never interpolated directly.
-        $team = $request->route('current_team') ?? $request->route('team');
+        // `{team}` is accepted too (the Billing routes use that name) unless
+        // the host turned it off. The param may be a bound MODEL, so it is
+        // never interpolated directly.
+        $team = static::routeSegment($request);
 
         if ($team instanceof Model) {
             $team = $team->getRouteKey();
@@ -247,9 +313,10 @@ class KinetixTeams
     private static function resolveCurrent(Request $request): array
     {
         // `{current_team}` is the canonical segment; `{team}` is accepted too
-        // because the Billing routes (and hosts that predate the rename) use
-        // that name — without this a Kinetix component rendered inside such a
-        // page would silently fall back to the user's `currentTeam`.
+        // (see teamParameters()) because the Billing routes (and hosts that
+        // predate the rename) use that name — without this a Kinetix component
+        // rendered inside such a page would silently fall back to the user's
+        // `currentTeam`.
         $pinned = PermissionTeam::pinned();
 
         if ($pinned !== null) {
@@ -311,12 +378,11 @@ class KinetixTeams
     }
 
     /**
-     * The route's team segment: `{current_team}`, else `{team}`. A bound
-     * model or a scalar route key; null when the route has neither.
+     * The route's team segment ({@see routeSegment()}).
      */
     private static function segment(Request $request): mixed
     {
-        return $request->route('current_team') ?? $request->route('team');
+        return static::routeSegment($request);
     }
 
     /**

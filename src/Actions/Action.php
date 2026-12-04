@@ -7,6 +7,7 @@ namespace Happones\Kinetix\Actions;
 use Happones\Kinetix\Data\ActionData;
 use Happones\Kinetix\Forms\Form;
 use Happones\Kinetix\Support\Concerns\HasAuthorization;
+use Happones\Kinetix\Support\KinetixTeams;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
@@ -567,8 +568,7 @@ class Action
             if ($record === null && $reflection->getNumberOfRequiredParameters() > 0) {
                 $url = null;
             } else {
-                $team = request()->route('current_team')
-                    ?? request()->route('team')
+                $team = KinetixTeams::routeSegment(request())
                     ?? (config('kinetix.teams', false) && auth()->check() && auth()->user()->currentTeam ? auth()->user()->currentTeam : null);
 
                 if ($team) {

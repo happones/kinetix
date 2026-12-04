@@ -136,7 +136,9 @@ midnight).
   is set, and any `eventActions` as small icon+label buttons — identically in
   both the modal and the sheet. `@event-click` always fires too;
   `:show-event-details="false"` suppresses the built-in popup for fully
-  custom handling.
+  custom handling. The open popup re-picks its event by id from the fresh
+  events after a reload (a rescheduled event shows its new time) and closes
+  when the event is gone (`useKinetixCalendarEventDetails({ events })`).
 - **Scroll-to-now**: switching into `week`/`day` (via the switcher, mounting
   directly in that view, or clicking "Today" while already there) auto-scrolls
   the hourly grid so the current time stays in view — a no-op when "now" falls

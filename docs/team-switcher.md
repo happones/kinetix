@@ -267,6 +267,32 @@ they are not members of on purpose (support staff, say), they now get a 404
 there; add them to the relation, or handle those routes outside Kinetix.
 :::
 
+### Your own `{team}` routes
+
+Besides `{current_team}`, Kinetix reads a `{team}` parameter as the team (the
+Billing routes use that name, and so do apps that predate the rename), with the
+same membership check. If `{team}` on your own routes names something else,
+such as the business behind a public client link (`/c/{team}`), a signed-in
+user who is not a member of that business gets the 404 wherever Kinetix
+resolves the team: the permission team middleware on the whole `web` group,
+the team switcher, a Kinetix component on the page. Tell Kinetix which
+parameters carry the team:
+
+```php
+// config/kinetix.php
+'tenancy' => [
+    // Read besides {current_team}. Default ['team']; [] = only {current_team}.
+    'team_parameters' => [],
+],
+```
+
+With `[]`, `{team}` is never read as the panel team: on that page the team is
+the user's current team, as on a route without a team segment. `{current_team}`
+keeps its 404, and the Billing routes keep their `{team}` (they declare it
+themselves). A host that names its team parameter differently lists it here
+(`['business']`). `KinetixTeams::teamParameters()` returns the parameters read
+on the current request, and `KinetixTeams::routeSegment()` the segment found.
+
 ## Resolving the team in PHP
 
 Scope data with `KinetixTeams::keyFor($module)`; when you need the team model

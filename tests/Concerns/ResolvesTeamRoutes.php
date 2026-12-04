@@ -13,10 +13,13 @@ use Illuminate\Routing\Route as RoutingRoute;
  */
 trait ResolvesTeamRoutes
 {
-    protected function withTeamSegment(int|string|object $team, string $param = 'current_team'): void
+    /**
+     * @param array<string, mixed> $action extra route action keys (e.g. `kinetix_team_parameter`)
+     */
+    protected function withTeamSegment(int|string|object $team, string $param = 'current_team', array $action = []): void
     {
-        request()->setRouteResolver(function () use ($team, $param): RoutingRoute {
-            $route = new RoutingRoute('GET', '{'.$param.'}/anything', []);
+        request()->setRouteResolver(function () use ($team, $param, $action): RoutingRoute {
+            $route = new RoutingRoute('GET', '{'.$param.'}/anything', $action);
             $route->bind(request());
             $route->setParameter($param, is_object($team) ? $team : (string) $team);
 

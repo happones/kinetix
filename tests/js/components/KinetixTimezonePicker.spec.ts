@@ -142,6 +142,48 @@ describe('KinetixTimezonePicker', () => {
         ]);
     });
 
+    it('places each zone with its translated country and zone name', async () => {
+        stubZones();
+        const w = await mountPicker({ regions: ['America'], locale: 'es' });
+        await openPicker(w);
+
+        const option = [
+            ...document.body.querySelectorAll('[role="option"]'),
+        ].find((el) => el.textContent?.includes('Mexico City'));
+
+        // The IANA city stays (the browser has no translation for it); the
+        // country and the zone's generic name come translated.
+        expect(option?.textContent).toContain('México');
+        expect(option?.textContent).toMatch(/hora/i);
+    });
+
+    it('finds a zone by its translated country', async () => {
+        stubZones();
+        const w = await mountPicker({ regions: ['America'], locale: 'es' });
+        await openPicker(w);
+
+        const input = document.body.querySelector('input') as HTMLInputElement;
+        input.value = 'Méx';
+        input.dispatchEvent(new Event('input'));
+        await nextTick();
+        await nextTick();
+
+        const options = [
+            ...document.body.querySelectorAll('[role="option"]'),
+        ].map((el) => el.textContent ?? '');
+
+        expect(options).toHaveLength(1);
+        expect(options[0]).toContain('Mexico City');
+    });
+
+    it('follows the app language when no locale is given', async () => {
+        stubZones();
+        const w = await mountPicker({ regions: ['Asia'] });
+        await openPicker(w);
+
+        expect(document.body.textContent).toContain('Japan');
+    });
+
     it('shows a clear button only once a zone is selected, and clears on click', async () => {
         const empty = await mountPicker({ clearable: true });
         expect(empty.find('button[aria-label="Clear"]').exists()).toBe(false);

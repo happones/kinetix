@@ -19,6 +19,7 @@ import { useI18n } from 'vue-i18n';
 import type { KinetixTimezoneDisplay } from '@/types/kinetix';
 import {
     kinetixTimezoneBucket,
+    kinetixTimezoneDetail,
     kinetixTimezoneOffsetFor,
     kinetixTimezoneZones,
 } from './kinetixTimezoneZones';
@@ -75,12 +76,16 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: string | null): void;
 }>();
 
-const { t } = useI18n();
+const { t, locale: appLocale } = useI18n();
 const localeValue = computed(() => props.locale ?? undefined);
+// Country and zone names follow the app's language unless `locale` is set.
+const detailLocale = computed(() => props.locale ?? appLocale.value);
 const open = ref(false);
 
 interface TimezoneOption extends KinetixZoneEntry {
     display: string;
+    /** Translated country and zone name; searchable with the label. */
+    detail: string;
 }
 
 function nameFor(tz: string): string {
@@ -117,6 +122,7 @@ const allZones = computed<TimezoneOption[]>(() => {
         .map((zone) => ({
             ...zone,
             display: renderLabel(zone.name, zone.offset),
+            detail: kinetixTimezoneDetail(zone.value, detailLocale.value),
         }));
 });
 
@@ -167,6 +173,7 @@ const selected = computed<TimezoneOption | null>(() => {
         offset: offset.label,
         offsetMinutes: offset.minutes,
         display: renderLabel(name, offset.label),
+        detail: '',
     };
 });
 
@@ -307,7 +314,16 @@ const triggerClass =
                                 :value="zone.value"
                                 class="gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm relative flex w-full cursor-default items-center text-foreground outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
                             >
-                                <span class="truncate">{{ zone.display }}</span>
+                                <span class="min-w-0 flex flex-col">
+                                    <span class="truncate">{{
+                                        zone.display
+                                    }}</span>
+                                    <span
+                                        v-if="zone.detail"
+                                        class="text-xs truncate text-muted-foreground"
+                                        >{{ zone.detail }}</span
+                                    >
+                                </span>
                                 <span
                                     class="right-2 size-3.5 absolute flex items-center justify-center"
                                 >

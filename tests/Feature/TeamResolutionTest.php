@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -181,6 +182,85 @@ class TeamResolutionTest extends TestCase
 
         $this->withTeamSegment('alpha');
         $this->assertNull(app(SettingsManager::class)->get('currency'));
+    }
+
+    public function test_a_non_member_team_param_still_answers_404_by_default(): void
+    {
+        $user = $this->member(currentTeamId: 1);
+        $user->teams()->detach(2);
+        $this->actingAs($user);
+        $this->withTeamSegment('beta', param: 'team');
+
+        $this->expectException(NotFoundHttpException::class);
+
+        KinetixTeams::currentTeamKey();
+    }
+
+    public function test_team_is_ignored_when_the_host_turns_it_off(): void
+    {
+        // A public client link `/c/{team}` naming a business the signed-in
+        // user does not belong to: with `{team}` off it is not the panel team.
+        config()->set('kinetix.tenancy.team_parameters', []);
+
+        $user = $this->member(currentTeamId: 1);
+        $user->teams()->detach(2);
+        $this->actingAs($user);
+        $this->withTeamSegment('beta', param: 'team');
+
+        $this->assertNull(KinetixTeams::routeSegment());
+        $this->assertSame(1, (int) KinetixTeams::currentTeamKey());
+        $this->assertSame('alpha', (string) KinetixTeams::currentRouteKey());
+    }
+
+    public function test_current_team_keeps_its_membership_404_with_team_off(): void
+    {
+        config()->set('kinetix.tenancy.team_parameters', []);
+
+        $user = $this->member(currentTeamId: 1);
+        $user->teams()->detach(2);
+        $this->actingAs($user);
+        $this->withTeamSegment('beta');
+
+        $this->expectException(NotFoundHttpException::class);
+
+        KinetixTeams::currentTeamKey();
+    }
+
+    public function test_a_route_that_declares_team_resolves_it_with_team_off(): void
+    {
+        config()->set('kinetix.tenancy.team_parameters', []);
+
+        $this->actingAs($this->member(currentTeamId: 1));
+        $this->withTeamSegment('beta', param: 'team', action: ['kinetix_team_parameter' => 'team']);
+
+        $this->assertSame(['current_team', 'team'], KinetixTeams::teamParameters());
+        $this->assertSame(2, (int) KinetixTeams::currentTeamKey());
+    }
+
+    public function test_a_host_may_name_its_own_team_parameter(): void
+    {
+        config()->set('kinetix.tenancy.team_parameters', ['business', '', null]);
+
+        $this->actingAs($this->member(currentTeamId: 1));
+        $this->withTeamSegment('beta', param: 'business');
+
+        $this->assertSame(['current_team', 'business'], KinetixTeams::teamParameters());
+        $this->assertSame(2, (int) KinetixTeams::currentTeamKey());
+        $this->assertNull(KinetixTeams::routeSegmentFor('team'));
+        $this->assertSame('beta', KinetixTeams::routeSegmentFor('business'));
+    }
+
+    public function test_a_public_route_with_team_off_is_served_to_a_non_member(): void
+    {
+        config()->set('kinetix.tenancy.team_parameters', []);
+
+        Route::get('c/{team}', fn () => response()->json(['team' => KinetixTeams::currentTeamKey()]))
+            ->middleware('web');
+
+        $user = $this->member(currentTeamId: 1);
+        $user->teams()->detach(2);
+
+        $this->actingAs($user)->getJson('c/beta')->assertOk()->assertJson(['team' => 1]);
     }
 
     private function member(int $currentTeamId): ResolvedTeamUser

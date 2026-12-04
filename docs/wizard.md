@@ -124,6 +124,10 @@ indicators with titles, descriptions and connecting separators, built on
 <KinetixWizard :steps="steps" />
 ```
 
+Screen readers hear the current step as "Step 2 of 4" in the app's language
+(`wizard_step_of`); the stepper primitive's own fixed-English announcement is
+hidden.
+
 Set `orientation="vertical"` for a left-rail stepper (indicator + label side
 by side, one step per row):
 

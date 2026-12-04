@@ -1754,7 +1754,10 @@ PhoneInput::make('phone')->countries(['US', 'MX', 'CA']);   // restrict the list
 ```
 
 The country list comes from `Support\Countries` + `Support\DialCodes`; the
-selected country's dial code is prefixed to the number on save.
+selected country's dial code is prefixed to the number on save. The browser
+names each country in the app's language (`Intl.DisplayNames`: "México",
+"Estados Unidos") and sorts the list in that language's order; a code it
+cannot name keeps the English name from the server.
 
 ---
 

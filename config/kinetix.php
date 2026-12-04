@@ -44,6 +44,14 @@ return [
         // path prefix; the parameter keeps its name, so route() and everything
         // reading the route's team work unchanged. null = team in the path.
         'domain' => env('KINETIX_TENANCY_DOMAIN'),
+
+        // Route parameters that carry the active team besides `{current_team}`
+        // (always read). A team named there must be one of the signed-in
+        // user's, or the request answers 404. Set `[]` when `{team}` on your
+        // own routes names something else, such as the business behind a
+        // public client link: it is then never read as the panel team. The
+        // Billing routes keep their `{team}` either way.
+        'team_parameters' => ['team'],
     ],
 
     /*

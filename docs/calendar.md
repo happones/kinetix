@@ -190,6 +190,10 @@ formatted date/time range (in the effective timezone), description, and a
 <KinetixEventCalendar :calendar="calendar" event-display="sheet" sheet-side="right" />
 ```
 
+The open popup follows its event through a reload: reschedule it (an action
+in the popup, a drag, a poll) and the popup shows the new time; delete it, or
+move it out of the loaded range, and the popup closes.
+
 `@event-click` always fires too, so you can layer custom behavior (analytics,
 routing) regardless of `eventDisplay`. Pass `:show-event-details="false"` to
 suppress the built-in popup entirely and handle everything yourself via

@@ -94,8 +94,13 @@ one with none. See [Performance](/performance#timezone-picker).
 
 ## Localization
 
-The search input, empty state, and region headings are all localized
-(`timezone_*`, en/es/fr/pt/zh/ja/ru). City/region names themselves come
-straight from the IANA identifier (e.g. `Mexico City`, `Buenos Aires`) —
-these aren't translated per locale (consistent with how most timezone
-pickers work), but everything *around* them is.
+The search input, empty state, and region headings are localized
+(`timezone_*`, in every Kinetix locale). The city comes from the IANA
+identifier (`Mexico City`, `Buenos Aires`): browsers have no translation for
+it. Under it, each option shows the zone's **country and generic name in the
+app's language** (`México · hora estándar central`), from the browser's
+`Intl.DisplayNames` and `Intl.DateTimeFormat`, and the search matches them, so
+typing "México" finds Mexico City. They follow the app's vue-i18n locale, or
+the `locale` prop when set. The zone → country table ships with the picker
+(tzdata `zone.tab`, about 4.4 KB gzipped); regenerate it with
+`node scripts/gen-timezone-countries.mjs` after a tzdata release.

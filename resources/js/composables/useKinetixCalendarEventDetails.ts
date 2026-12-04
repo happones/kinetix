@@ -1,5 +1,5 @@
 import { parseAbsolute } from '@internationalized/date';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
 import { dateKeyOf } from '@/composables/kinetixCalendarDates';
 import { useActionConfirmation } from '@/composables/useKinetixActions';
@@ -16,6 +16,12 @@ export interface UseKinetixCalendarEventDetailsOptions {
     showEventDetails: () => boolean;
     /** Notified on every event click, regardless of the built-in popup. */
     onEventClick: (event: KinetixCalendarEvent) => void;
+    /**
+     * The calendar's current events. When given, the open popup follows the
+     * selected event through reloads (a rescheduled event shows its new
+     * time) and closes when the event is gone.
+     */
+    events?: () => KinetixCalendarEvent[];
 }
 
 export interface UseKinetixCalendarEventDetails {
@@ -58,6 +64,32 @@ export function useKinetixCalendarEventDetails(
     const closeDetails = (): void => {
         detailsOpen.value = false;
     };
+
+    // The popup holds the event it was opened with; a reload (Inertia, or
+    // an optimistic move) brings a new object for the same id. Re-pick it so
+    // the popup never shows the old time. Gone (deleted, moved out of the
+    // loaded range): close, keeping the last copy for the closing animation.
+    if (options.events) {
+        const events = options.events;
+
+        watch(events, (list) => {
+            const current = selectedEvent.value;
+
+            if (!current) {
+                return;
+            }
+
+            const fresh = list.find(
+                (event) => String(event.id) === String(current.id),
+            );
+
+            if (fresh) {
+                selectedEvent.value = fresh;
+            } else {
+                detailsOpen.value = false;
+            }
+        });
+    }
 
     const {
         pendingAction,

@@ -1,3 +1,5 @@
+import { kinetixTimezoneCountry } from './kinetixTimezoneCountries';
+
 /**
  * The IANA zone list behind `<KinetixTimezonePicker>`, shared by every picker
  * on the page. Building it costs one `Intl.DateTimeFormat` per zone (~420), so
@@ -105,4 +107,70 @@ export function kinetixTimezoneZones(): readonly KinetixZoneEntry[] {
     };
 
     return zones;
+}
+
+const detailCache = new Map<string, Map<string, string>>();
+
+/**
+ * The translated words that place a zone, for the list and its search:
+ * the country (`Intl.DisplayNames`) and the zone's generic name (`hora
+ * estándar central`), joined by " · ". The browser translates neither the
+ * IANA city nor `Etc/*`, so this is what makes "Mexico City" findable as
+ * "México". Empty when the browser knows neither. Cached per locale.
+ */
+export function kinetixTimezoneDetail(
+    tz: string,
+    locale: string | undefined,
+): string {
+    const key = locale ?? '';
+    let perLocale = detailCache.get(key);
+
+    if (!perLocale) {
+        perLocale = new Map();
+        detailCache.set(key, perLocale);
+    }
+
+    const cached = perLocale.get(tz);
+
+    if (cached !== undefined) {
+        return cached;
+    }
+
+    const parts: string[] = [];
+    const country = kinetixTimezoneCountry(tz);
+
+    if (country !== null) {
+        try {
+            const name = new Intl.DisplayNames(locale, { type: 'region' }).of(
+                country,
+            );
+
+            if (name && name !== country) {
+                parts.push(name);
+            }
+        } catch {
+            // No DisplayNames (or an unknown locale): the generic name alone.
+        }
+    }
+
+    try {
+        const generic = new Intl.DateTimeFormat(locale, {
+            timeZone: tz,
+            timeZoneName: 'longGeneric',
+        })
+            .formatToParts(new Date())
+            .find((part) => part.type === 'timeZoneName')?.value;
+
+        // A bare offset ("GMT+03:00") names nothing the offset column lacks.
+        if (generic && !/^(GMT|UTC)([+\-−]|$)/.test(generic)) {
+            parts.push(generic);
+        }
+    } catch {
+        // An unknown zone: no generic name.
+    }
+
+    const detail = parts.join(' · ');
+    perLocale.set(tz, detail);
+
+    return detail;
 }

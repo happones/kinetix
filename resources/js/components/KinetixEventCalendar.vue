@@ -268,6 +268,7 @@ const {
     tz: () => tz.value,
     showEventDetails: () => props.showEventDetails,
     onEventClick: (event) => emit('event-click', event),
+    events: () => localEvents.value,
 });
 
 // --- Scroll-to-now (owns the hourly grid element) ---------------------------

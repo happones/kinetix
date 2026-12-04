@@ -168,6 +168,6 @@ final class SignedDescriptor
     private static function isTeamRouted(Request $request): bool
     {
         return config('kinetix.teams', false)
-            && ($request->route('current_team') ?? $request->route('team')) !== null;
+            && KinetixTeams::routeSegment($request) !== null;
     }
 }

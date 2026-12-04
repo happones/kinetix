@@ -502,4 +502,21 @@ class BillingAuthorizationTest extends TestCase
             ->get(route('billing.index', ['team' => $this->otherTeam->getKey()]))
             ->assertOk();
     }
+
+    #[DefineEnvironment('withTeamBilling')]
+    public function test_billing_routes_keep_their_team_when_the_host_turns_team_off(): void
+    {
+        // The host's own `{team}` routes are public pages; Billing declares
+        // its `{team}`, so membership (404) and the URL team's roles hold.
+        config()->set('kinetix.tenancy.team_parameters', []);
+
+        $this->test_a_bound_team_the_user_is_not_in_is_a_404_on_every_billing_route();
+    }
+
+    public function test_roles_answer_in_the_billing_url_team_when_the_host_turns_team_off(): void
+    {
+        config()->set('kinetix.tenancy.team_parameters', []);
+
+        $this->assertSame(['view' => true, 'manage' => true], $this->pageProps($this->member('admin'))['can']);
+    }
 }
