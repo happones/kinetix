@@ -79,6 +79,34 @@ Then enable the feature and declare the providers you offer:
 ],
 ```
 
+### After linking: where the user lands and what they see
+
+The callback sends the user back to **the page they started the link from**
+(the settings page, on the team's host or under the team prefix), and the
+outcome shows as a Kinetix toast in `<KinetixToaster>`: linked, failed, or
+"this account is already linked to another user". The `status` / `error`
+session flashes are still set for apps that read them.
+
+The page is taken from the `Referer` of the link's start, and only when it has
+the same origin as that request, so the callback never redirects to another
+site or to another team's host. With teams on subdomains the callback runs on
+`APP_URL`, so the session has to be shared across the subdomains
+(`SESSION_DOMAIN`), as subdomain tenancy already requires.
+
+`redirect` is the fallback when there is no such page (a `Referrer-Policy:
+no-referrer`, a link opened directly): a path or URL, or a callable array that
+gets the user and the provider key and returns the URL:
+
+```php
+'redirect' => [\App\Support\ConnectedAccountsReturn::class, 'url'],
+
+// app/Support/ConnectedAccountsReturn.php
+public static function url(Authenticatable $user, string $provider): string
+{
+    return url("/settings/connections?linked={$provider}");
+}
+```
+
 Providers can also be declared from a service provider:
 
 ```php

@@ -13,6 +13,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.295.4] - 2026-12-05
+
+### Fixed
+
+- **Connected accounts: after linking, the user landed on the wrong page and saw no message.** The link callback answered with `->with('status')` / `->with('error')`, flashes Kinetix never shares or shows, so "linked", "failed" and "this account is already linked to another user" were lost. And since 0.295.2 the callback runs on `APP_URL`, so the fixed `connected_accounts.redirect` (default `/`) sent a team on subdomains to the public apex page instead of its workspace. Now:
+  - the outcome is a Kinetix toast (`KinetixFlash`), shown by `<KinetixToaster>`; the `status` / `error` flashes are still set for apps that read them;
+  - the user goes back to **the page the link started from**, kept in the session from the `Referer` of `redirect/{provider}` and only when it has the same origin as that request, so the callback never redirects to another site or another team's host;
+  - `connected_accounts.redirect` is the fallback when there is no such page, and it also takes a callable array, `[Class::class, 'method']`, called with the user and the provider key.
+
+  With teams on subdomains the session must be shared across the subdomains (`SESSION_DOMAIN`), as subdomain tenancy already requires. See [Connected accounts → After linking](docs/connected-accounts.md).
+
+### Upgrade notes
+
+- If you set `connected_accounts.redirect` to send users to a page after linking, they now return to the page they started from instead; your value is used only when there is none. To keep a per-user destination, make it a callable array.
+
 ## [0.295.3] - 2026-12-05
 
 ### Fixed

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\ConnectedAccounts;
 
 use Happones\Kinetix\Data\ConnectedAccountData;
+use Happones\Kinetix\Flash\KinetixFlash;
 use Happones\Kinetix\Support\ConfigCallback;
 use Happones\Kinetix\Support\KinetixTeams;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -27,6 +28,11 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class ConnectedAccountController
 {
+    /**
+     * Session key of the page a link started from, read once by the callback.
+     */
+    protected const RETURN_URL_KEY = 'kinetix.connected_accounts.return_url';
+
     public function __construct(protected ConnectedAccountManager $manager) {}
 
     /**
@@ -67,6 +73,7 @@ class ConnectedAccountController
 
         $this->user($request);
         $this->ensureProvider($provider);
+        $this->rememberReturnUrl($request);
 
         $driver = Socialite::driver($provider);
 
@@ -86,7 +93,7 @@ class ConnectedAccountController
         $user = $this->user($request);
         $this->ensureProvider($provider);
 
-        $redirect = (string) config('kinetix.connected_accounts.redirect', '/');
+        $redirect = $this->linkReturnUrl($request, $user, $provider);
 
         try {
             $driver = Socialite::driver($provider);
@@ -94,16 +101,96 @@ class ConnectedAccountController
             // @phpstan-ignore method.notFound (redirectUrl() lives on the concrete provider)
             $socialUser = $driver->redirectUrl($this->linkCallbackUrl($request, $provider))->user();
         } catch (\Throwable) {
-            return redirect($redirect)->with('error', __('kinetix.connected_account_failed'));
+            return $this->linkOutcome($redirect, 'error', (string) __('kinetix.connected_account_failed'));
         }
 
         try {
             $this->manager->link($user, $provider, $socialUser);
         } catch (AccountAlreadyLinkedException) {
-            return redirect($redirect)->with('error', __('kinetix.connected_account_taken'));
+            return $this->linkOutcome($redirect, 'error', (string) __('kinetix.connected_account_taken'));
         }
 
-        return redirect($redirect)->with('status', __('kinetix.connected_account_linked'));
+        return $this->linkOutcome($redirect, 'success', (string) __('kinetix.connected_account_linked'));
+    }
+
+    /**
+     * Back to `$url` with the outcome as a Kinetix toast, the channel
+     * `<KinetixToaster>` shows. The `status` / `error` session flashes stay
+     * for apps that already read them.
+     *
+     * @param 'success'|'error' $type
+     */
+    protected function linkOutcome(string $url, string $type, string $message): RedirectResponse
+    {
+        if ($type === 'success') {
+            KinetixFlash::success($message);
+
+            return redirect($url)->with('status', $message);
+        }
+
+        KinetixFlash::error($message);
+
+        return redirect($url)->with('error', $message);
+    }
+
+    /**
+     * Keep the page the link started from (the Referer of this full-page
+     * visit), so the callback, which runs on the app URL rather than the
+     * team's host or prefix, can send the user back to it. Only a page of
+     * the same origin as this request is kept: the Referer is whatever the
+     * linking page says, and the callback must never become an open redirect.
+     */
+    protected function rememberReturnUrl(Request $request): void
+    {
+        if (! $request->hasSession()) {
+            return;
+        }
+
+        $referer = (string) $request->headers->get('referer', '');
+
+        if ($referer !== '' && $this->isSameOrigin($referer, $request)) {
+            $request->session()->put(self::RETURN_URL_KEY, $referer);
+
+            return;
+        }
+
+        $request->session()->forget(self::RETURN_URL_KEY);
+    }
+
+    /**
+     * Where the callback sends the user: the page the link started from,
+     * else `connected_accounts.redirect`, a path or URL or a callable array
+     * receiving the user and the provider key.
+     */
+    protected function linkReturnUrl(Request $request, Model $user, string $provider): string
+    {
+        $remembered = $request->hasSession() ? $request->session()->pull(self::RETURN_URL_KEY) : null;
+
+        if (is_string($remembered) && $remembered !== '') {
+            return $remembered;
+        }
+
+        $configured = config('kinetix.connected_accounts.redirect', '/');
+        $callback   = ConfigCallback::resolve($configured);
+
+        if ($callback !== null) {
+            return (string) $callback($user, $provider);
+        }
+
+        return is_string($configured) && $configured !== '' ? $configured : '/';
+    }
+
+    protected function isSameOrigin(string $url, Request $request): bool
+    {
+        $parts = parse_url($url);
+
+        if (! is_array($parts) || ! isset($parts['scheme'], $parts['host'])) {
+            return false;
+        }
+
+        $origin = strtolower($parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : ''));
+
+        return $origin === strtolower($request->getSchemeAndHttpHost());
     }
 
     /**

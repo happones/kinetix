@@ -838,6 +838,8 @@ return [
         // Never unlink the last provider of a user without a password.
         'prevent_lockout' => true,
 
+        // After linking the user goes back to the page they started from; this
+        // is the fallback: a path/URL or [Class::class, 'method'] (user, provider).
         'redirect'               => env('KINETIX_CONNECTED_ACCOUNTS_REDIRECT', '/'),
         'login_redirect'         => env('KINETIX_CONNECTED_ACCOUNTS_LOGIN_REDIRECT', '/'),
         'login_failure_redirect' => env('KINETIX_CONNECTED_ACCOUNTS_LOGIN_FAILURE', '/login'),

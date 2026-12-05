@@ -37,7 +37,7 @@ php artisan migrate
     'enabled'         => env('KINETIX_CONNECTED_ACCOUNTS_ENABLED', false),
     'login_enabled'   => env('KINETIX_CONNECTED_ACCOUNTS_LOGIN', false), // guest social login
     'prevent_lockout' => true,                                            // block unlinking last method w/o password
-    'redirect'                => '/settings/security',
+    'redirect'                => '/settings/security',   // fallback only; or [Class::class, 'method'] ($user, $provider): string
     'login_redirect'          => '/dashboard',
     'login_failure_redirect'  => '/login',
     'link_by_email'           => 'verified',              // verified | never | always
@@ -84,6 +84,11 @@ KinetixConnectedAccounts::createUserUsing(fn (object $socialUser, string $provid
   never under `{current_team}` or a team's subdomain (built on `APP_URL` then). Tell the user to
   register exactly that URI (plus the login `redirect` from `config/services.php`) in each
   provider's console; never one URI per team.
+- **After the link callback** the user goes back to the page the link started from (the
+  same-origin `Referer` of `redirect/{provider}`, kept in the session; another site or another
+  team's host is ignored) and the outcome is a `KinetixFlash` toast (`status` / `error` flashes
+  kept for compatibility). `connected_accounts.redirect` is only the fallback. Subdomain tenancy
+  needs a shared `SESSION_DOMAIN` for this. Never send users to a fixed `/` from a custom flow.
 - **Guest login** (only when `login_enabled`, `web` middleware, no team prefix):
   `GET login/redirect/{provider}` + `GET login/callback/{provider}`. Resolution
   order: existing link (provider + provider id) → `resolveUserUsing()` callback

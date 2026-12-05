@@ -6,6 +6,7 @@ namespace Happones\Kinetix\Tests\Feature;
 
 use Happones\Kinetix\ConnectedAccounts\ConnectedAccount;
 use Happones\Kinetix\ConnectedAccounts\KinetixConnectedAccounts;
+use Happones\Kinetix\Flash\KinetixFlash;
 use Happones\Kinetix\Tests\TestCase;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Application;
@@ -114,6 +115,10 @@ class ConnectedAccountsTest extends TestCase
             'discord' => ['label' => 'Discord', 'icon' => 'discord', 'color' => '#5865F2'],
         ]);
         $app['config']->set('auth.providers.users.model', SocialUser::class);
+        // A real session, as in an app's `web` group: the start of a link
+        // keeps the page to return to, and the outcome is a flashed toast.
+        $app['config']->set('kinetix.middleware', ['web']);
+        $app['config']->set('session.driver', 'array');
     }
 
     protected function setUp(): void
@@ -182,6 +187,121 @@ class ConnectedAccountsTest extends TestCase
             'provider_id' => 'gh-1',
             'email'       => 'ada@example.com',
         ]);
+    }
+
+    /**
+     * A provider round-trip: the start hands out a redirect, the callback a user.
+     */
+    private function fakeRoundTrip(?FakeSocialUser $user = null): void
+    {
+        $provider = Mockery::mock(Provider::class);
+        $provider->shouldReceive('redirectUrl')->andReturnSelf();
+        $provider->shouldReceive('redirect')->andReturn(new RedirectResponse('https://accounts.example/o/oauth'));
+        $provider->shouldReceive('user')->andReturn($user ?? new FakeSocialUser);
+
+        Socialite::shouldReceive('driver')->andReturn($provider);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function linkToast(): ?array
+    {
+        return KinetixFlash::flashed()['toasts'][0] ?? null;
+    }
+
+    public function test_a_link_tells_the_user_it_worked_in_a_kinetix_toast(): void
+    {
+        $user = SocialUser::create(['name' => 'Ada', 'email' => 'ada@example.com', 'password' => Hash::make('secret')]);
+        $this->fakeProvider(new FakeSocialUser);
+
+        $this->actingAs($user)
+            ->get('/_kinetix/connected-accounts/callback/github')
+            // Kept for apps that already read it.
+            ->assertSessionHas('status', __('kinetix.connected_account_linked'));
+
+        $this->assertSame('success', $this->linkToast()['type'] ?? null);
+        $this->assertSame(__('kinetix.connected_account_linked'), $this->linkToast()['message'] ?? null);
+    }
+
+    public function test_an_identity_of_another_user_is_reported_in_an_error_toast(): void
+    {
+        $other = SocialUser::create(['name' => 'Bob', 'email' => 'bob@example.com', 'password' => Hash::make('secret')]);
+        ConnectedAccount::create(['user_id' => $other->id, 'provider' => 'github', 'provider_id' => 'gh-1']);
+        $user = SocialUser::create(['name' => 'Ada', 'email' => 'ada@example.com', 'password' => Hash::make('secret')]);
+        $this->fakeProvider(new FakeSocialUser);
+
+        $this->actingAs($user)
+            ->get('/_kinetix/connected-accounts/callback/github')
+            ->assertSessionHas('error', __('kinetix.connected_account_taken'));
+
+        $this->assertSame('error', $this->linkToast()['type'] ?? null);
+        $this->assertSame(__('kinetix.connected_account_taken'), $this->linkToast()['message'] ?? null);
+    }
+
+    public function test_a_failed_provider_round_trip_is_reported_in_an_error_toast(): void
+    {
+        $user     = SocialUser::create(['name' => 'Ada', 'email' => 'ada@example.com', 'password' => Hash::make('secret')]);
+        $provider = Mockery::mock(Provider::class);
+        $provider->shouldReceive('redirectUrl')->andReturnSelf();
+        $provider->shouldReceive('user')->andThrow(new \RuntimeException('invalid state'));
+        Socialite::shouldReceive('driver')->andReturn($provider);
+
+        $this->actingAs($user)->get('/_kinetix/connected-accounts/callback/github')->assertRedirect('/');
+
+        $this->assertSame('error', $this->linkToast()['type'] ?? null);
+        $this->assertSame(__('kinetix.connected_account_failed'), $this->linkToast()['message'] ?? null);
+        $this->assertDatabaseCount('kinetix_connected_accounts', 0);
+    }
+
+    public function test_the_callback_returns_to_the_page_the_link_started_from(): void
+    {
+        $user = SocialUser::create(['name' => 'Ada', 'email' => 'ada@example.com', 'password' => Hash::make('secret')]);
+        $this->fakeRoundTrip();
+
+        $this->actingAs($user)
+            ->get('/_kinetix/connected-accounts/redirect/github', ['Referer' => 'http://localhost/settings/connections?tab=accounts'])
+            ->assertRedirect('https://accounts.example/o/oauth');
+
+        $this->get('/_kinetix/connected-accounts/callback/github')
+            ->assertRedirect('http://localhost/settings/connections?tab=accounts');
+
+        // Read once: a later callback without a start falls back to the config.
+        $this->get('/_kinetix/connected-accounts/callback/github')->assertRedirect('/');
+    }
+
+    public function test_a_referer_from_another_site_is_never_a_return_url(): void
+    {
+        $user = SocialUser::create(['name' => 'Ada', 'email' => 'ada@example.com', 'password' => Hash::make('secret')]);
+        $this->fakeRoundTrip();
+
+        $this->actingAs($user)
+            ->get('/_kinetix/connected-accounts/redirect/github', ['Referer' => 'https://evil.example/phish'])
+            ->assertRedirect('https://accounts.example/o/oauth');
+
+        $this->get('/_kinetix/connected-accounts/callback/github')->assertRedirect('/');
+    }
+
+    public function test_a_start_without_a_usable_referer_forgets_an_older_return_url(): void
+    {
+        $user = SocialUser::create(['name' => 'Ada', 'email' => 'ada@example.com', 'password' => Hash::make('secret')]);
+        $this->fakeRoundTrip();
+
+        $this->actingAs($user)->get('/_kinetix/connected-accounts/redirect/github', ['Referer' => 'http://localhost/settings']);
+        $this->get('/_kinetix/connected-accounts/redirect/github', ['Referer' => 'https://evil.example/phish']);
+
+        $this->get('/_kinetix/connected-accounts/callback/github')->assertRedirect('/');
+    }
+
+    public function test_without_a_start_page_a_callable_redirect_decides_per_user(): void
+    {
+        config()->set('kinetix.connected_accounts.redirect', [SocialLoginCallbacks::class, 'returnUrl']);
+        $user = SocialUser::create(['name' => 'Ada', 'email' => 'ada@example.com', 'password' => Hash::make('secret')]);
+        $this->fakeProvider(new FakeSocialUser);
+
+        $this->actingAs($user)
+            ->get('/_kinetix/connected-accounts/callback/github')
+            ->assertRedirect("http://localhost/users/{$user->id}/accounts/github");
     }
 
     public function test_link_rejects_an_identity_owned_by_another_user(): void
@@ -539,6 +659,36 @@ class ConnectedAccountsTest extends TestCase
     }
 
     #[DefineEnvironment('withTeamsOnSubdomains')]
+    public function test_with_teams_on_subdomains_the_callback_returns_to_the_teams_host(): void
+    {
+        $user = SocialUser::create(['name' => 'Ada', 'email' => 'ada@example.com', 'password' => Hash::make('secret')]);
+        $this->fakeRoundTrip();
+
+        $this->actingAs($user)
+            ->get('http://acme.example.test/_kinetix/connected-accounts/redirect/github', ['Referer' => 'http://acme.example.test/settings/connections'])
+            ->assertRedirect('https://accounts.example/o/oauth');
+
+        // The callback runs on the app URL, not on the team's host.
+        $this->get('https://app.example.test/_kinetix/connected-accounts/callback/github')
+            ->assertRedirect('http://acme.example.test/settings/connections');
+        $this->assertSame('success', $this->linkToast()['type'] ?? null);
+    }
+
+    #[DefineEnvironment('withTeamsOnSubdomains')]
+    public function test_with_teams_on_subdomains_another_teams_host_is_not_a_return_url(): void
+    {
+        $user = SocialUser::create(['name' => 'Ada', 'email' => 'ada@example.com', 'password' => Hash::make('secret')]);
+        $this->fakeRoundTrip();
+
+        $this->actingAs($user)
+            ->get('http://acme.example.test/_kinetix/connected-accounts/redirect/github', ['Referer' => 'http://globex.example.test/settings/connections'])
+            ->assertRedirect('https://accounts.example/o/oauth');
+
+        $this->get('https://app.example.test/_kinetix/connected-accounts/callback/github')
+            ->assertRedirect('https://app.example.test');
+    }
+
+    #[DefineEnvironment('withTeamsOnSubdomains')]
     public function test_with_teams_on_subdomains_the_link_callback_lives_on_the_app_url(): void
     {
         $this->assertSame(
@@ -577,6 +727,11 @@ class SocialLoginCallbacks
     public static function distrust(object $socialUser, string $provider): bool
     {
         return false;
+    }
+
+    public static function returnUrl(Authenticatable $user, string $provider): string
+    {
+        return "/users/{$user->getAuthIdentifier()}/accounts/{$provider}";
     }
 
     public static function challenge(Authenticatable $user, Request $request, bool $remember): ?RedirectResponse
