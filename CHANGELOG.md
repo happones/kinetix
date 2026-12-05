@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.295.1] - 2026-12-04
+
+### Fixed
+
+- **Inbox: a message with a long link made the whole page scroll sideways** **(published components)**. A long unbroken string (a signed URL) in a message body pushed the inbox wider than the screen at 1440 px and below, cutting off the contact panel and the header search. `break-words` only breaks a word after it overflows and keeps its full width as the minimum, which every flex column around the bubble then grew to. The body and the quoted reply in `KinetixInboxBubble` now use `[overflow-wrap:anywhere]`, the thread column in `KinetixInboxThread` gets `min-w-0`, and the flow simulator's chat bubbles (`KinetixFlowSimulator`) get the same fix. Reproduced in a browser: a 183-character link in a 900 px layout measured 1423 px wide before and 900 px after.
+
+### Upgrade notes
+
+- Re-publish the components (`php artisan vendor:publish --tag=kinetix-components --force`).
+
 ## [0.295.0] - 2026-12-04
 
 ### Changed

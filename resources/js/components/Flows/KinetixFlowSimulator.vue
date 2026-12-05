@@ -164,7 +164,7 @@ defineExpose({ restart });
                     "
                 >
                     <div
-                        class="rounded-2xl px-3 py-1.5 text-sm max-w-[85%] break-words whitespace-pre-wrap"
+                        class="rounded-2xl px-3 py-1.5 text-sm max-w-[85%] [overflow-wrap:anywhere] whitespace-pre-wrap"
                         :class="
                             line.kind === 'me'
                                 ? 'rounded-br-md bg-primary text-primary-foreground'

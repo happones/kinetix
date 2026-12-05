@@ -300,7 +300,7 @@ const itemClass =
 
 <template>
     <section
-        class="min-h-0 flex flex-1 flex-col"
+        class="min-h-0 min-w-0 flex flex-1 flex-col"
         :aria-label="title"
         data-test="inbox-thread"
     >

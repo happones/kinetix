@@ -490,6 +490,27 @@ describe('KinetixInboxBubble', () => {
         expect(bot.find('[data-test="inbox-from-phone"]').exists()).toBe(false);
     });
 
+    it('lets a long unbroken link wrap anywhere, so it never widens the inbox', () => {
+        const link = `https://app.example/calendar/1005?signature=${'a13d9f'.repeat(30)}`;
+        const w = bubble({
+            direction: 'in',
+            body: link,
+            replyTo: { id: 9, body: link, type: 'text', direction: 'out' },
+        });
+
+        // break-words only breaks after overflowing and keeps the link's full
+        // min-content width, which grows every flex ancestor up to the page.
+        const body = w.get('[data-test="inbox-bubble-body"]');
+        expect(body.classes()).toContain('[overflow-wrap:anywhere]');
+        expect(body.classes()).not.toContain('break-words');
+
+        const quote = w
+            .findAll('p')
+            .find((p) => p.classes().includes('line-clamp-2'));
+        expect(quote?.classes()).toContain('[overflow-wrap:anywhere]');
+        expect(quote?.classes()).not.toContain('break-words');
+    });
+
     it('keeps a message deleted for everyone, marked', () => {
         const deleted = bubble({
             direction: 'in',

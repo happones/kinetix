@@ -172,7 +172,7 @@ const statusLabel = computed(() =>
                             : 'border-primary-foreground/60 bg-primary-foreground/15 text-primary-foreground/85'
                     "
                 >
-                    <p class="line-clamp-2 break-words">
+                    <p class="line-clamp-2 [overflow-wrap:anywhere]">
                         {{
                             summary(message.replyTo.body, message.replyTo.type)
                         }}
@@ -252,7 +252,8 @@ const statusLabel = computed(() =>
 
                 <p
                     v-if="message.body"
-                    class="break-words whitespace-pre-wrap"
+                    class="[overflow-wrap:anywhere] whitespace-pre-wrap"
+                    data-test="inbox-bubble-body"
                     :class="message.deletedAt ? 'line-through opacity-70' : ''"
                     dir="auto"
                 >
