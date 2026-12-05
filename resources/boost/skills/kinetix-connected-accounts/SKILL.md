@@ -80,6 +80,10 @@ KinetixConnectedAccounts::createUserUsing(fn (object $socialUser, string $provid
   `GET redirect/{provider}` + `GET callback/{provider}` (link to current user),
   `POST password` (set/change — `current_password` only required when the user
   already `hasPassword`), `DELETE {account}` (unlink).
+- **The link callback is one URL for the whole app**: `/_kinetix/connected-accounts/callback/{provider}`,
+  never under `{current_team}` or a team's subdomain (built on `APP_URL` then). Tell the user to
+  register exactly that URI (plus the login `redirect` from `config/services.php`) in each
+  provider's console; never one URI per team.
 - **Guest login** (only when `login_enabled`, `web` middleware, no team prefix):
   `GET login/redirect/{provider}` + `GET login/callback/{provider}`. Resolution
   order: existing link (provider + provider id) → `resolveUserUsing()` callback

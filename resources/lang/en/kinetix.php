@@ -268,6 +268,8 @@ return [
     'billing_remove_card_confirm_title'       => 'Remove this card?',
     'billing_remove_card_confirm_description' => 'It can no longer be used to pay. Add it again whenever you need it.',
     'billing_cards_unavailable'               => 'Card payments are not set up yet.',
+    'billing_payment_unavailable'             => 'We couldn\'t load the payment form. Reload the page or try again later.',
+    'billing_card_error'                      => 'The card could not be saved. Check the details and try again.',
     'billing_usage_unlimited'                 => 'Unlimited',
 
     // Pickers & file preview

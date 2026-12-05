@@ -1,11 +1,35 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
+import { createI18n } from 'vue-i18n';
+import { loadStripe } from '@stripe/stripe-js';
 import { useKinetixStripe } from '@/composables/useKinetixStripe';
 
 vi.mock('@stripe/stripe-js', () => ({
     loadStripe: vi.fn().mockResolvedValue(null),
 }));
+
+const UNAVAILABLE =
+    "We couldn't load the payment form. Reload the page or try again later.";
+
+const i18n = createI18n({
+    legacy: false,
+    locale: 'en',
+    missingWarn: false,
+    messages: {
+        en: {
+            kinetix: {
+                billing_payment_unavailable: UNAVAILABLE,
+                billing_card_error:
+                    'The card could not be saved. Check the details and try again.',
+            },
+        },
+    },
+});
+
+function mountHarness() {
+    return mount(makeHarness(), { global: { plugins: [i18n] } });
+}
 
 interface FakeElement {
     type: string;
@@ -82,7 +106,7 @@ describe('useKinetixStripe', () => {
     });
 
     it('creates a card element styled from shadcn tokens', async () => {
-        const wrapper = mount(makeHarness());
+        const wrapper = mountHarness();
         const node = document.createElement('div');
 
         await (wrapper.vm as any).mount(node);
@@ -96,7 +120,7 @@ describe('useKinetixStripe', () => {
     });
 
     it('re-applies the style when the theme class toggles', async () => {
-        const wrapper = mount(makeHarness());
+        const wrapper = mountHarness();
         await (wrapper.vm as any).mount(document.createElement('div'));
         await flushPromises();
 
@@ -114,7 +138,7 @@ describe('useKinetixStripe', () => {
             setupIntent: { payment_method: 'pm_abc' },
         });
 
-        const wrapper = mount(makeHarness());
+        const wrapper = mountHarness();
         await (wrapper.vm as any).mount(document.createElement('div'));
 
         const result = await (wrapper.vm as any).confirmCardSetup(
@@ -129,7 +153,7 @@ describe('useKinetixStripe', () => {
             error: { message: 'Card declined.' },
         });
 
-        const wrapper = mount(makeHarness());
+        const wrapper = mountHarness();
         await (wrapper.vm as any).mount(document.createElement('div'));
 
         const result = await (wrapper.vm as any).confirmCardSetup(
@@ -141,7 +165,7 @@ describe('useKinetixStripe', () => {
     });
 
     it('tears down the element and observer on unmount (no leaks)', async () => {
-        const wrapper = mount(makeHarness());
+        const wrapper = mountHarness();
         await (wrapper.vm as any).mount(document.createElement('div'));
         await flushPromises();
 
@@ -152,14 +176,54 @@ describe('useKinetixStripe', () => {
         expect(element.destroy).toHaveBeenCalled();
     });
 
-    it('reports an error when Stripe.js is unavailable', async () => {
+    it('shows a translated message and logs the cause when Stripe.js cannot load', async () => {
         delete (window as any).Stripe;
+        const cause = new Error('Failed to load Stripe.js');
+        vi.mocked(loadStripe).mockRejectedValueOnce(cause);
+        const consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {});
 
-        const wrapper = mount(makeHarness());
+        const wrapper = mountHarness();
         await (wrapper.vm as any).mount(document.createElement('div'));
         await flushPromises();
 
-        expect((wrapper.vm as any).error).toContain('Stripe.js is unavailable');
+        expect((wrapper.vm as any).error).toBe(UNAVAILABLE);
         expect(created).toHaveLength(0);
+        expect(consoleError).toHaveBeenCalledTimes(1);
+        expect(consoleError.mock.calls[0][0]).toContain(
+            'https://js.stripe.com',
+        );
+        expect(consoleError.mock.calls[0][1]).toBe(cause);
+
+        consoleError.mockRestore();
+    });
+
+    it('logs when loadStripe resolves to nothing', async () => {
+        delete (window as any).Stripe;
+        const consoleError = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => {});
+
+        const wrapper = mountHarness();
+        await (wrapper.vm as any).mount(document.createElement('div'));
+        await flushPromises();
+
+        expect((wrapper.vm as any).error).toBe(UNAVAILABLE);
+        expect(consoleError).toHaveBeenCalledTimes(1);
+        expect(consoleError.mock.calls[0][1]).toBeInstanceOf(Error);
+
+        consoleError.mockRestore();
+    });
+
+    it('answers in the reader language when confirming before the card loaded', async () => {
+        delete (window as any).Stripe;
+
+        const wrapper = mountHarness();
+        const result = await (wrapper.vm as any).confirmCardSetup(
+            'seti_secret',
+        );
+
+        expect(result).toEqual({ paymentMethodId: null, error: UNAVAILABLE });
     });
 });

@@ -2230,6 +2230,16 @@ class KinetixServiceProvider extends ServiceProvider
                     });
             }
 
+            // The link callback is the redirect URI every provider console
+            // registers one by one, so it is ONE URL for the whole app: never
+            // under the team prefix or a team's host. A linked account belongs
+            // to the user, not to a team; the callback reads no team data.
+            Route::middleware($middleware)
+                ->prefix("{$base}/connected-accounts")
+                ->group(function () {
+                    Route::get('callback/{provider}', [ConnectedAccountController::class, 'callback'])->middleware('kinetix.impersonation.protect')->name('kinetix.connected-accounts.callback');
+                });
+
             // Authenticated link/unlink + set-password management.
             KinetixTeams::routes($middleware)
                 ->prefix("{$prefix}/connected-accounts")
@@ -2239,7 +2249,6 @@ class KinetixServiceProvider extends ServiceProvider
                     // change the account), setting a password or unlinking would
                     // hand an impersonating admin a way back in: blocked.
                     Route::get('redirect/{provider}', [ConnectedAccountController::class, 'redirect'])->middleware('kinetix.impersonation.protect')->name('kinetix.connected-accounts.redirect');
-                    Route::get('callback/{provider}', [ConnectedAccountController::class, 'callback'])->middleware('kinetix.impersonation.protect')->name('kinetix.connected-accounts.callback');
                     Route::post('password', [ConnectedAccountController::class, 'password'])->middleware(['kinetix.impersonation.protect', KinetixThrottle::middleware('kinetix-password')])->name('kinetix.connected-accounts.password');
                     Route::delete('{account}', [ConnectedAccountController::class, 'destroy'])->middleware('kinetix.impersonation.protect')->name('kinetix.connected-accounts.destroy');
                 });

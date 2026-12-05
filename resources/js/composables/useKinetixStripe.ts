@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 /**
  * Wraps Stripe Elements with shadcn design tokens.
@@ -16,6 +17,8 @@ import { onBeforeUnmount, ref, shallowRef } from 'vue';
  *
  * Stripe.js is optional: we use a global `window.Stripe` when present (script
  * tag) and otherwise lazily import `@stripe/stripe-js` if the host installed it.
+ * When neither loads, the user sees a translated message and the cause goes
+ * to the console for the developer.
  */
 
 type StripeStyle = {
@@ -64,7 +67,13 @@ function resolveToken(token: string, fallback: string): string {
     return resolved && resolved !== 'rgba(0, 0, 0, 0)' ? resolved : fallback;
 }
 
+const UNAVAILABLE_HINT =
+    '[Kinetix] Stripe.js could not load. Install @stripe/stripe-js or add the Stripe script tag, ' +
+    'and check that the Content-Security-Policy allows https://js.stripe.com (script-src and frame-src) ' +
+    'and https://api.stripe.com (connect-src).';
+
 export function useKinetixStripe(options: UseKinetixStripeOptions) {
+    const { t } = useI18n();
     const stripe = shallowRef<any>(null);
     const elements = shallowRef<any>(null);
     const element = shallowRef<any>(null);
@@ -80,9 +89,19 @@ export function useKinetixStripe(options: UseKinetixStripeOptions) {
 
         try {
             const mod: any = await import('@stripe/stripe-js');
+            const instance = await mod.loadStripe(key);
 
-            return await mod.loadStripe(key);
-        } catch {
+            if (!instance) {
+                console.error(
+                    UNAVAILABLE_HINT,
+                    new Error('loadStripe() resolved to null.'),
+                );
+            }
+
+            return instance;
+        } catch (cause) {
+            console.error(UNAVAILABLE_HINT, cause);
+
             return null;
         }
     }
@@ -142,8 +161,7 @@ export function useKinetixStripe(options: UseKinetixStripeOptions) {
         stripe.value = await loadStripeInstance(options.publishableKey);
 
         if (!stripe.value) {
-            error.value =
-                'Stripe.js is unavailable. Add the Stripe script tag or install @stripe/stripe-js.';
+            error.value = t('kinetix.billing_payment_unavailable');
 
             return;
         }
@@ -170,7 +188,10 @@ export function useKinetixStripe(options: UseKinetixStripeOptions) {
         error: string | null;
     }> {
         if (!stripe.value || !element.value) {
-            return { paymentMethodId: null, error: 'Stripe is not ready.' };
+            return {
+                paymentMethodId: null,
+                error: t('kinetix.billing_payment_unavailable'),
+            };
         }
 
         const result = await stripe.value.confirmCardSetup(clientSecret, {
@@ -180,7 +201,7 @@ export function useKinetixStripe(options: UseKinetixStripeOptions) {
         if (result.error) {
             return {
                 paymentMethodId: null,
-                error: result.error.message ?? 'Card error.',
+                error: result.error.message ?? t('kinetix.billing_card_error'),
             };
         }
 

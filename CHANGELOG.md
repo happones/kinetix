@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.295.2] - 2026-12-04
+
+### Fixed
+
+- **Connected accounts: the link callback was a different URL for every team.** With teams on, linking an account sent the provider `/{team}/_kinetix/connected-accounts/callback/{provider}`, and with teams on subdomains `https://{team}.your-app.com/...`. Google, GitHub and the rest only accept redirect URIs registered one by one, so every team but the one you happened to register got `redirect_uri_mismatch`. The callback route now sits outside the team prefix and the team's host: `/_kinetix/connected-accounts/callback/{provider}`, the same for every team, built on `APP_URL` with subdomain tenancy. A linked account belongs to the user, not a team; the callback still needs a signed-in user and stays blocked while impersonating. The redirect, password and unlink routes keep the team prefix. Teams off: the URL is unchanged. See [Connected accounts → Redirect URIs](docs/connected-accounts.md).
+- **Billing: when Stripe.js could not load, the user saw an English developer message** **(published components, translations)**. `useKinetixStripe` showed "Stripe.js is unavailable. Add the Stripe script tag or install @stripe/stripe-js." in every language and dropped the cause. The user now sees the translated `kinetix.billing_payment_unavailable` ("We couldn't load the payment form. Reload the page or try again later."), and the cause goes to the browser console with a `[Kinetix] Stripe.js could not load` hint naming the missing package and the Content-Security-Policy origins. The "not ready" and card-error fallbacks of `confirmCardSetup` are translated too (`kinetix.billing_card_error`). New keys in all 8 locales. [Billing → Content Security Policy](docs/billing.md) lists the directives Stripe needs.
+
+### Upgrade notes
+
+- **Teams on, connected accounts enabled:** before deploying, add `https://your-app.com/_kinetix/connected-accounts/callback/{provider}` (with your `APP_URL`) as an authorized redirect URI in each provider's console, once per provider. The old per-team URIs can go after the deploy. A link started before the deploy and finished after it lands on the old URL and fails; the user starts it again.
+- Re-publish the components and translations (`php artisan vendor:publish --tag=kinetix-components --force`, and `--tag=kinetix-translations --force` if you published the translations).
+
 ## [0.295.1] - 2026-12-04
 
 ### Fixed

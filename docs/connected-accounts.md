@@ -39,6 +39,23 @@ Configure your provider credentials in `config/services.php` as usual:
 ],
 ```
 
+### Redirect URIs to register with each provider
+
+Providers such as Google, Microsoft and Facebook only accept redirect URIs you
+registered in their console. Kinetix uses two per provider, the same for every
+team:
+
+| Flow | Redirect URI |
+| ---- | ------------ |
+| Linking from the user's settings | `https://your-app.com/_kinetix/connected-accounts/callback/{provider}` |
+| Guest login (`login_enabled`) | the `redirect` you set in `config/services.php`, usually `https://your-app.com/_kinetix/connected-accounts/login/callback/{provider}` |
+
+`_kinetix` is your `kinetix.route_prefix`. The link callback never carries the
+team, even with `kinetix.teams` on: a linked account belongs to the user, so one
+URI serves every team. With teams on subdomains (`kinetix.tenancy.domain`) it is
+built on `APP_URL`, which works because the session is already shared across
+the subdomains (`SESSION_DOMAIN`).
+
 Then enable the feature and declare the providers you offer:
 
 ```php
@@ -268,14 +285,16 @@ the UI nudges them to set a password first. Disable with
 ## 4. The endpoints
 
 Registered under your Kinetix prefix. Link/unlink/index/password are
-authenticated (team-aware when `kinetix.teams` is on); the login routes are
-guest-accessible and only registered when `login_enabled` is true.
+authenticated; index, redirect, password and unlink sit under the team prefix
+when `kinetix.teams` is on, while the link `callback` never does (it is the URI
+providers check, see above). The login routes are guest-accessible and only
+registered when `login_enabled` is true.
 
 | Method   | Route                                              | Name                                       |
 | -------- | -------------------------------------------------- | ------------------------------------------ |
 | `GET`    | `{prefix}/connected-accounts`                      | `kinetix.connected-accounts.index`         |
 | `GET`    | `{prefix}/connected-accounts/redirect/{provider}`  | `kinetix.connected-accounts.redirect`      |
-| `GET`    | `{prefix}/connected-accounts/callback/{provider}`  | `kinetix.connected-accounts.callback`      |
+| `GET`    | `_kinetix/connected-accounts/callback/{provider}` (no team) | `kinetix.connected-accounts.callback` |
 | `POST`   | `{prefix}/connected-accounts/password`             | `kinetix.connected-accounts.password`      |
 | `DELETE` | `{prefix}/connected-accounts/{account}`            | `kinetix.connected-accounts.destroy`       |
 | `GET`    | `{prefix}/connected-accounts/login/redirect/{provider}` | `kinetix.connected-accounts.login.redirect` |

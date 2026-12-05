@@ -6,6 +6,7 @@ namespace Happones\Kinetix\ConnectedAccounts;
 
 use Happones\Kinetix\Data\ConnectedAccountData;
 use Happones\Kinetix\Support\ConfigCallback;
+use Happones\Kinetix\Support\KinetixTeams;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -297,19 +298,19 @@ class ConnectedAccountController
     }
 
     /**
-     * The link-callback URL for this provider, team-aware so it round-trips
-     * inside the current team prefix when teams are enabled.
+     * The link-callback URL for this provider: the same for every team, so
+     * one redirect URI registered in the provider's console serves them all.
+     * With teams on subdomains it lives on the app URL (the session is shared
+     * across the subdomains), not on the team's host.
      */
     protected function linkCallbackUrl(Request $request, string $provider): string
     {
-        $params = [];
+        $path = route('kinetix.connected-accounts.callback', ['provider' => $provider], false);
 
-        if (config('kinetix.teams', false) && $request->route('current_team') !== null) {
-            $params['current_team'] = $request->route('current_team');
+        if (KinetixTeams::inHost()) {
+            return rtrim((string) config('app.url'), '/').$path;
         }
 
-        $params['provider'] = $provider;
-
-        return route('kinetix.connected-accounts.callback', $params);
+        return url($path);
     }
 }

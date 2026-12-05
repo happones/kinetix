@@ -264,6 +264,8 @@ return [
     'billing_remove_card_confirm_title'       => '移除这张卡片？',
     'billing_remove_card_confirm_description' => '之后将无法再用它付款。需要时可以随时重新添加。',
     'billing_cards_unavailable'               => '卡片支付尚未配置。',
+    'billing_payment_unavailable'             => '无法加载支付表单。请刷新页面或稍后重试。',
+    'billing_card_error'                      => '无法保存银行卡。请检查信息后重试。',
     'billing_usage_unlimited'                 => '无限制',
     'pick_date'                               => '选择日期',
     'pick_month'                              => '选择月份',

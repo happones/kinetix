@@ -30,6 +30,18 @@ npm install @stripe/stripe-js
 ```
 Make sure Stripe.js is available on the billing page (the module will automatically detect the npm package or a global script tag if loaded via `<script src="https://js.stripe.com/v3/"></script>`).
 
+### Content Security Policy
+
+If your app sends a `Content-Security-Policy` header, allow Stripe's origins on the billing page or the card field never loads:
+
+```
+script-src  https://js.stripe.com https://*.js.stripe.com
+frame-src   https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com
+connect-src https://api.stripe.com
+```
+
+Add them to the directives you already have; don't replace your list. When Stripe.js cannot load (blocked by the policy, a network failure, or neither the package nor the script tag present), the user sees the translated `kinetix.billing_payment_unavailable` message and the cause is logged to the browser console with the `[Kinetix] Stripe.js could not load` prefix.
+
 ---
 
 ## 2. Prepare the billable model

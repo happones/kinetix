@@ -264,6 +264,8 @@ return [
     'billing_remove_card_confirm_title'              => 'Diese Karte entfernen?',
     'billing_remove_card_confirm_description'        => 'Sie kann nicht mehr zum Bezahlen verwendet werden. Sie können sie jederzeit erneut hinzufügen.',
     'billing_cards_unavailable'                      => 'Kartenzahlungen sind noch nicht eingerichtet.',
+    'billing_payment_unavailable'                    => 'Das Zahlungsformular konnte nicht geladen werden. Bitte laden Sie die Seite neu oder versuchen Sie es später erneut.',
+    'billing_card_error'                             => 'Die Karte konnte nicht gespeichert werden. Bitte prüfen Sie die Angaben und versuchen Sie es erneut.',
     'billing_usage_unlimited'                        => 'Unbegrenzt',
     'pick_date'                                      => 'Datum auswählen',
     'pick_month'                                     => 'Monat auswählen',

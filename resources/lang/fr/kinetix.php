@@ -268,6 +268,8 @@ return [
     'billing_remove_card_confirm_title'       => 'Retirer cette carte ?',
     'billing_remove_card_confirm_description' => 'Elle ne pourra plus servir à payer. Ajoutez-la de nouveau quand vous en aurez besoin.',
     'billing_cards_unavailable'               => 'Les paiements par carte ne sont pas encore configurés.',
+    'billing_payment_unavailable'             => 'Impossible de charger le formulaire de paiement. Rechargez la page ou réessayez plus tard.',
+    'billing_card_error'                      => 'La carte n\'a pas pu être enregistrée. Vérifiez les informations et réessayez.',
     'billing_usage_unlimited'                 => 'Illimité',
 
     // Sélecteurs de date et aperçu

@@ -264,6 +264,8 @@ return [
     'billing_remove_card_confirm_title'       => 'このカードを削除しますか？',
     'billing_remove_card_confirm_description' => '今後このカードで支払うことはできません。必要なときにいつでも再度追加できます。',
     'billing_cards_unavailable'               => 'カード決済はまだ設定されていません。',
+    'billing_payment_unavailable'             => '支払いフォームを読み込めませんでした。ページを再読み込みするか、しばらくしてからもう一度お試しください。',
+    'billing_card_error'                      => 'カードを保存できませんでした。入力内容を確認して、もう一度お試しください。',
     'billing_usage_unlimited'                 => '無制限',
     'pick_date'                               => '日付を選択',
     'pick_month'                              => '月を選択',

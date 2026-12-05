@@ -20,6 +20,8 @@ use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\SocialiteServiceProvider;
 use Mockery;
+use Orchestra\Testbench\Attributes\DefineEnvironment;
+use Spatie\Permission\PermissionServiceProvider;
 
 class SocialUser extends Authenticatable
 {
@@ -93,6 +95,7 @@ class ConnectedAccountsTest extends TestCase
     {
         return array_merge(parent::getPackageProviders($app), [
             SocialiteServiceProvider::class,
+            PermissionServiceProvider::class,
         ]);
     }
 
@@ -449,6 +452,103 @@ class ConnectedAccountsTest extends TestCase
 
         $this->assertGuest();
         $this->assertSame([[$user->id, true]], SocialLoginCallbacks::$challengeCalls);
+    }
+
+    /**
+     * @param Application $app
+     */
+    protected function withTeams($app): void
+    {
+        $app['config']->set('kinetix.teams', true);
+    }
+
+    /**
+     * @param Application $app
+     */
+    protected function withTeamsOnSubdomains($app): void
+    {
+        $app['config']->set('kinetix.teams', true);
+        $app['config']->set('kinetix.tenancy.domain', 'example.test');
+        $app['config']->set('app.url', 'https://app.example.test');
+    }
+
+    /**
+     * The URL handed to Socialite while starting a link from `$url`.
+     */
+    private function linkRedirectUriFrom(string $url): string
+    {
+        $handed   = null;
+        $provider = Mockery::mock(Provider::class);
+        $provider->shouldReceive('redirectUrl')->andReturnUsing(function (string $uri) use (&$handed, $provider) {
+            $handed = $uri;
+
+            return $provider;
+        });
+        $provider->shouldReceive('redirect')->andReturn(new RedirectResponse('https://accounts.example/o/oauth'));
+        Socialite::shouldReceive('driver')->once()->andReturn($provider);
+
+        $user = SocialUser::create(['name' => 'Ada', 'email' => 'ada'.uniqid().'@example.com', 'password' => Hash::make('secret')]);
+        $this->actingAs($user)->get($url)->assertRedirect('https://accounts.example/o/oauth');
+
+        return (string) $handed;
+    }
+
+    #[DefineEnvironment('withTeams')]
+    public function test_the_link_callback_is_one_url_for_every_team(): void
+    {
+        $route = Route::getRoutes()->getByName('kinetix.connected-accounts.callback');
+        $this->assertNotNull($route);
+        $this->assertSame('_kinetix/connected-accounts/callback/{provider}', $route->uri());
+
+        // Starting the link from two teams hands the provider the same URI.
+        $this->assertSame(
+            'http://localhost/_kinetix/connected-accounts/callback/google',
+            $this->linkRedirectUriFrom('/team-a/_kinetix/connected-accounts/redirect/google'),
+        );
+        $this->assertSame(
+            'http://localhost/_kinetix/connected-accounts/callback/google',
+            $this->linkRedirectUriFrom('/team-b/_kinetix/connected-accounts/redirect/google'),
+        );
+
+        // The rest of the module stays under the team prefix.
+        $this->assertSame(
+            '{current_team}/_kinetix/connected-accounts/redirect/{provider}',
+            Route::getRoutes()->getByName('kinetix.connected-accounts.redirect')?->uri(),
+        );
+    }
+
+    #[DefineEnvironment('withTeams')]
+    public function test_the_team_less_callback_links_the_signed_in_user(): void
+    {
+        $user = SocialUser::create(['name' => 'Ada', 'email' => 'ada@example.com', 'password' => Hash::make('secret')]);
+        $this->fakeProvider(new FakeSocialUser);
+
+        $this->actingAs($user)->get('/_kinetix/connected-accounts/callback/github')->assertRedirect('/');
+
+        $this->assertDatabaseHas('kinetix_connected_accounts', ['user_id' => $user->id, 'provider' => 'github']);
+    }
+
+    #[DefineEnvironment('withTeams')]
+    public function test_the_team_less_callback_still_needs_a_signed_in_user(): void
+    {
+        $this->fakeProvider(new FakeSocialUser);
+
+        $this->get('/_kinetix/connected-accounts/callback/github');
+
+        $this->assertDatabaseCount('kinetix_connected_accounts', 0);
+    }
+
+    #[DefineEnvironment('withTeamsOnSubdomains')]
+    public function test_with_teams_on_subdomains_the_link_callback_lives_on_the_app_url(): void
+    {
+        $this->assertSame(
+            'https://app.example.test/_kinetix/connected-accounts/callback/google',
+            $this->linkRedirectUriFrom('http://acme.example.test/_kinetix/connected-accounts/redirect/google'),
+        );
+        $this->assertSame(
+            'https://app.example.test/_kinetix/connected-accounts/callback/google',
+            $this->linkRedirectUriFrom('http://globex.example.test/_kinetix/connected-accounts/redirect/google'),
+        );
     }
 }
 

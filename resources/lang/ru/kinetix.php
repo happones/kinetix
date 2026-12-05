@@ -264,6 +264,8 @@ return [
     'billing_remove_card_confirm_title'       => 'Удалить эту карту?',
     'billing_remove_card_confirm_description' => 'Ею больше нельзя будет оплачивать. Добавьте её снова, когда понадобится.',
     'billing_cards_unavailable'               => 'Оплата картой пока не настроена.',
+    'billing_payment_unavailable'             => 'Не удалось загрузить форму оплаты. Перезагрузите страницу или повторите попытку позже.',
+    'billing_card_error'                      => 'Не удалось сохранить карту. Проверьте данные и повторите попытку.',
     'billing_usage_unlimited'                 => 'Без ограничений',
     'pick_date'                               => 'Выберите дату',
     'pick_month'                              => 'Выберите месяц',
