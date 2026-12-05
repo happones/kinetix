@@ -260,11 +260,11 @@ class ConnectedAccountsTest extends TestCase
         $this->fakeRoundTrip();
 
         $this->actingAs($user)
-            ->get('/_kinetix/connected-accounts/redirect/github', ['Referer' => 'http://localhost/settings/connections?tab=accounts'])
+            ->get('/_kinetix/connected-accounts/redirect/github', ['Referer' => url('/settings/connections?tab=accounts')])
             ->assertRedirect('https://accounts.example/o/oauth');
 
         $this->get('/_kinetix/connected-accounts/callback/github')
-            ->assertRedirect('http://localhost/settings/connections?tab=accounts');
+            ->assertRedirect(url('/settings/connections?tab=accounts'));
 
         // Read once: a later callback without a start falls back to the config.
         $this->get('/_kinetix/connected-accounts/callback/github')->assertRedirect('/');
@@ -287,7 +287,7 @@ class ConnectedAccountsTest extends TestCase
         $user = SocialUser::create(['name' => 'Ada', 'email' => 'ada@example.com', 'password' => Hash::make('secret')]);
         $this->fakeRoundTrip();
 
-        $this->actingAs($user)->get('/_kinetix/connected-accounts/redirect/github', ['Referer' => 'http://localhost/settings']);
+        $this->actingAs($user)->get('/_kinetix/connected-accounts/redirect/github', ['Referer' => url('/settings')]);
         $this->get('/_kinetix/connected-accounts/redirect/github', ['Referer' => 'https://evil.example/phish']);
 
         $this->get('/_kinetix/connected-accounts/callback/github')->assertRedirect('/');
@@ -301,7 +301,7 @@ class ConnectedAccountsTest extends TestCase
 
         $this->actingAs($user)
             ->get('/_kinetix/connected-accounts/callback/github')
-            ->assertRedirect("http://localhost/users/{$user->id}/accounts/github");
+            ->assertRedirect(url("/users/{$user->id}/accounts/github"));
     }
 
     public function test_link_rejects_an_identity_owned_by_another_user(): void
@@ -622,11 +622,11 @@ class ConnectedAccountsTest extends TestCase
 
         // Starting the link from two teams hands the provider the same URI.
         $this->assertSame(
-            'http://localhost/_kinetix/connected-accounts/callback/google',
+            url('/_kinetix/connected-accounts/callback/google'),
             $this->linkRedirectUriFrom('/team-a/_kinetix/connected-accounts/redirect/google'),
         );
         $this->assertSame(
-            'http://localhost/_kinetix/connected-accounts/callback/google',
+            url('/_kinetix/connected-accounts/callback/google'),
             $this->linkRedirectUriFrom('/team-b/_kinetix/connected-accounts/redirect/google'),
         );
 
