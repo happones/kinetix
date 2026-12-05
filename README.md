@@ -159,7 +159,7 @@ The service provider is auto-discovered by Laravel.
 ### 2. Publish assets
 
 ```bash
-# Config file → config/kinetix.php
+# Config → config/kinetix.php (only the values you change)
 php artisan vendor:publish --tag=kinetix-config
 
 # Vue components, stores, and types → resources/js/
@@ -247,56 +247,28 @@ php artisan vue-i18n:generate
 
 ## Configuration
 
-After publishing, edit `config/kinetix.php`:
+`vendor:publish --tag=kinetix-config` writes a short `config/kinetix.php`
+that holds only the values you change. Kinetix merges it over its own defaults
+key by key, so a key you leave out takes the package default and keys added by
+new versions reach you without editing the file:
 
 ```php
 return [
+    'teams' => true,
 
-    'brand' => [
-        'name'    => env('APP_NAME', 'Kinetix'),
-        'logo'    => env('KINETIX_BRAND_LOGO', null),
-        'favicon' => env('KINETIX_BRAND_FAVICON', null),
-    ],
+    'notifications' => ['database' => true],
 
-    'assets' => [
-        'path'  => env('KINETIX_ASSETS_PATH', 'vendor/kinetix'),
-        'cache' => env('KINETIX_ASSETS_CACHE', true),
-    ],
-
-    'notifications' => [
-        // Set to true to persist notifications in the database
-        'database' => env('KINETIX_DATABASE_NOTIFICATIONS', false),
-
-        // Max unread notifications loaded per request (database mode)
-        'limit' => env('KINETIX_NOTIFICATIONS_LIMIT', 15),
-
-        'sound' => [
-            'enabled' => env('KINETIX_NOTIFICATIONS_SOUND', true),
-            'path'    => env('KINETIX_NOTIFICATIONS_SOUND_PATH', '/vendor/kinetix/notification.wav'),
-        ],
-    ],
-
-    // Uncomment to enable real-time WebSocket notifications via Laravel Echo
-    'broadcasting' => [
-        // 'echo' => [
-        //     'broadcaster'       => 'reverb',
-        //     'key'               => env('VITE_REVERB_APP_KEY'),
-        //     'wsHost'            => env('VITE_REVERB_HOST', '127.0.0.1'),
-        //     'wsPort'            => env('VITE_REVERB_PORT', 8080),
-        //     'wssPort'           => env('VITE_REVERB_PORT', 443),
-        //     'forceTLS'          => env('VITE_REVERB_SCHEME', 'https') === 'https',
-        //     'enabledTransports' => ['ws', 'wss'],
-        // ],
-    ],
-
-    // Internal API route prefix — change if it conflicts with your routes
-    'route_prefix' => env('KINETIX_ROUTE_PREFIX', '_kinetix'),
-
-    // Middleware applied to all internal Kinetix routes
-    'middleware' => ['web', 'auth'],
-
+    // Every module is off until you switch it on:
+    'permissions' => ['enabled' => true],
 ];
 ```
+
+A list (such as `middleware`) replaces the default list whole. In
+`locale.locales`, `channels.providers`, `locations.providers`,
+`announcements.levels` and `notification_preferences.channels` your keys decide
+which entries exist. Every key with its default and a short comment is in
+`vendor/happones/kinetix/config/kinetix.php`
+(`php artisan vendor:publish --tag=kinetix-config-full` copies the whole file).
 
 ### Environment Variables
 

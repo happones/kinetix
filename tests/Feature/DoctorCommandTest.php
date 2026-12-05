@@ -271,39 +271,6 @@ class DoctorCommandTest extends TestCase
             ->assertSuccessful();
     }
 
-    public function test_a_published_legacy_owner_bypass_is_not_a_missing_key(): void
-    {
-        $package                                = require __DIR__.'/../../config/kinetix.php';
-        $package['permissions']['owner_bypass'] = [CallbackTarget::class, 'instanceMethod'];
-        File::put(config_path('kinetix.php'), '<?php return '.var_export($package, true).';');
-
-        try {
-            $this->artisan('kinetix:doctor')
-                ->expectsOutputToContain('config/kinetix.php has every key the package knows')
-                ->doesntExpectOutputToContain('permissions.owner_bypass.using')
-                ->assertSuccessful();
-        } finally {
-            File::delete(config_path('kinetix.php'));
-        }
-    }
-
-    public function test_a_published_minimal_owner_bypass_is_not_a_missing_key(): void
-    {
-        $package                                = require __DIR__.'/../../config/kinetix.php';
-        $package['permissions']['owner_bypass'] = ['using' => true];
-        File::put(config_path('kinetix.php'), '<?php return '.var_export($package, true).';');
-
-        try {
-            $this->artisan('kinetix:doctor')
-                ->expectsOutputToContain('config/kinetix.php has every key the package knows')
-                ->doesntExpectOutputToContain('permissions.owner_bypass.only')
-                ->doesntExpectOutputToContain('permissions.owner_bypass.except')
-                ->assertSuccessful();
-        } finally {
-            File::delete(config_path('kinetix.php'));
-        }
-    }
-
     public function test_an_assigned_role_carrying_a_platform_permission_is_a_warning(): void
     {
         $this->seedPlatformRole('admin', assigned: true);
@@ -424,26 +391,6 @@ class DoctorCommandTest extends TestCase
         $this->artisan('kinetix:doctor')
             ->expectsOutputToContain('duplicated kinetix.* route name')
             ->assertFailed();
-    }
-
-    public function test_keys_missing_from_the_published_config_are_named(): void
-    {
-        $package = require __DIR__.'/../../config/kinetix.php';
-        unset($package['inbox']['mirror_sent'], $package['billing']['lock_plans_during_trial']);
-        // A list of choices the app narrowed is not a missing key.
-        $package['locale']['locales'] = array_slice((array) $package['locale']['locales'], 0, 1, true);
-        File::put(config_path('kinetix.php'), '<?php return '.var_export($package, true).';');
-
-        try {
-            $this->artisan('kinetix:doctor')
-                ->expectsOutputToContain('2 key(s) of the package are missing from config/kinetix.php')
-                ->expectsOutputToContain('inbox.mirror_sent')
-                ->expectsOutputToContain('billing.lock_plans_during_trial')
-                ->doesntExpectOutputToContain('locale.locales')
-                ->assertSuccessful();
-        } finally {
-            File::delete(config_path('kinetix.php'));
-        }
     }
 
     public function test_two_i18n_bundles_are_a_warning(): void

@@ -54,7 +54,7 @@ A tenant is a team ("empresa" to the user and consuming apps). Every module, end
 ## Strings and config
 
 - Every user-facing string goes into every locale under `resources/lang/` (8 today); placeholders use `:name` in PHP and `{name}` once they reach vue-i18n.
-- New config keys go into `config/kinetix.php` with a comment and a safe default, plus a `kinetix:doctor` check when a wrong value is dangerous.
+- New config keys go into `config/kinetix.php` with a safe default and a comment of at most three lines (the full explanation belongs in the docs page the section header names), plus a `kinetix:doctor` check when a wrong value is dangerous. Hosts get new keys through the deep merge (`Support\KinetixConfig`): never write "add this key by hand" upgrade notes; a map whose keys the host picks goes into `KinetixConfig::ENTRY_SETS`.
 
 ## Checks while working
 

@@ -49,17 +49,6 @@ php artisan vendor:publish --tag=kinetix-assets
 ```php
 return [
 
-    'brand' => [
-        'name' => env('APP_NAME', 'Kinetix'),
-        'logo' => env('KINETIX_BRAND_LOGO', null),
-        'favicon' => env('KINETIX_BRAND_FAVICON', null),
-    ],
-
-    'assets' => [
-        'path' => env('KINETIX_ASSETS_PATH', 'vendor/kinetix'),
-        'cache' => env('KINETIX_ASSETS_CACHE', true),
-    ],
-
     'notifications' => [
         'database'  => env('KINETIX_DATABASE_NOTIFICATIONS', false),
         'broadcast' => env('KINETIX_NOTIFICATIONS_BROADCAST', false),

@@ -33,7 +33,7 @@ The service provider is auto-discovered — no manual registration needed.
 ## 2. Publish the assets
 
 ```bash
-# Config → config/kinetix.php
+# Config → config/kinetix.php (only the values you change, see below)
 php artisan vendor:publish --tag=kinetix-config
 
 # Vue components, stores & TypeScript types → resources/js/
@@ -130,6 +130,39 @@ if eslint lints `resources/`, mirror them in your flat config:
 Installed Kinetix before this guard existed? Re-run `php artisan kinetix:install`
 (idempotent) or add the block by hand.
 :::
+
+### Configuration
+
+The published `config/kinetix.php` is short on purpose: keep only the values you
+change. Kinetix merges it over its own defaults key by key, so a key you leave
+out takes the package default, at any depth, and keys added by new versions
+reach you without editing the file.
+
+```php
+// config/kinetix.php
+return [
+    'teams' => true,
+    'tenancy' => ['team_parameters' => []],
+    'billing' => ['enabled' => true, 'billable' => App\Models\Team::class],
+];
+```
+
+- A list (`middleware`, `tenancy.team_parameters`, `filesystem.upload_blocked_extensions`)
+  replaces the default list whole, so a shorter list stays short.
+- An empty array, `null` or `false` you set wins over the default.
+- In `locale.locales`, `channels.providers`, `locations.providers`,
+  `announcements.levels` and `notification_preferences.channels` your keys
+  decide which entries exist; an entry you keep still gets the default's other
+  keys. A provider's column mapping (`locations.providers.world.countries`…)
+  replaces the default mapping whole.
+- With `php artisan config:cache` the merged result is cached, so the merge
+  costs nothing per request.
+
+Every key with its default and a short comment is in
+`vendor/happones/kinetix/config/kinetix.php`;
+`php artisan vendor:publish --tag=kinetix-config-full` copies the whole file
+instead. An older full copy keeps working as it is, and you can delete from it
+every value you never changed.
 
 ## 3. Compile translations for Vue
 

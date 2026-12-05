@@ -182,6 +182,7 @@ use Happones\Kinetix\Spotlight\SpotlightController;
 use Happones\Kinetix\Spotlight\SpotlightRegistry;
 use Happones\Kinetix\Support\BootWarnings;
 use Happones\Kinetix\Support\ConfigCallback;
+use Happones\Kinetix\Support\KinetixConfig;
 use Happones\Kinetix\Support\KinetixLookupSlots;
 use Happones\Kinetix\Support\KinetixSharedProps;
 use Happones\Kinetix\Support\KinetixStateReset;
@@ -213,6 +214,7 @@ use Happones\Kinetix\Wizards\WizardController;
 use Happones\Kinetix\Wizards\WizardManager;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Contracts\Foundation\CachesConfiguration;
 use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Database\Eloquent\Model;
@@ -255,14 +257,29 @@ class KinetixServiceProvider extends ServiceProvider
     private ?bool $routesCached = null;
 
     /**
+     * The package defaults under the app's `config/kinetix.php`, key by key
+     * (see KinetixConfig). A cached config already holds the merged result.
+     */
+    protected function mergeKinetixConfig(): void
+    {
+        if ($this->app instanceof CachesConfiguration && $this->app->configurationIsCached()) {
+            return;
+        }
+
+        $config = $this->app->make('config');
+
+        $config->set('kinetix', KinetixConfig::merge(
+            require __DIR__.'/../config/kinetix.php',
+            (array) $config->get('kinetix', []),
+        ));
+    }
+
+    /**
      * Register any application services.
      */
     public function register(): void
     {
-        $this->mergeConfigFrom(
-            __DIR__.'/../config/kinetix.php',
-            'kinetix'
-        );
+        $this->mergeKinetixConfig();
 
         // The permission registry accumulates feature definitions app-wide, and
         // optionally auto-discovers `Resource` subclasses from a conventional
@@ -572,10 +589,14 @@ class KinetixServiceProvider extends ServiceProvider
             // `php artisan optimize` / `optimize:clear` run them.
             $this->optimizes(optimize: 'kinetix:optimize', clear: 'kinetix:optimize-clear', key: 'kinetix');
 
-            // Publish config
+            // Publish config: a short file for the app's own values (merged
+            // over the defaults key by key), or the full reference.
+            $this->publishes([
+                __DIR__.'/../config/stubs/kinetix.php' => config_path('kinetix.php'),
+            ], 'kinetix-config');
             $this->publishes([
                 __DIR__.'/../config/kinetix.php' => config_path('kinetix.php'),
-            ], 'kinetix-config');
+            ], 'kinetix-config-full');
 
             // Publish the Help Center screenshot runner into the host so its
             // ESM `import 'playwright'` resolves against the HOST node_modules

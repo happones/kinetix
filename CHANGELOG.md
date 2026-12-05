@@ -13,6 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.295.0] - 2026-12-04
+
+### Changed
+
+- **`config/kinetix.php` is merged key by key** (`Support\KinetixConfig`). Laravel's merge only filled in whole top-level sections, so a key added inside a section your app had published (`tenancy.team_parameters`, `inbox.mirror_sent`…) never reached it. Now a key you leave out takes the package default at any depth, and new keys arrive with upgrades on their own. A list replaces the default list whole (a shorter list stays short), and an empty array, `null` or `false` you set wins. In `locale.locales`, `channels.providers`, `locations.providers`, `announcements.levels` and `notification_preferences.channels` your keys decide which entries exist; an entry you keep still gets the default's other keys. A `locations.providers.*` column mapping replaces the default mapping whole. With `config:cache` the merged result is cached: no cost per request. See [Installation → Configuration](docs/installation.md).
+- **`--tag=kinetix-config` publishes a short file** **(published config)** with only commented examples, for the values you change. `--tag=kinetix-config-full` copies the full reference, as before.
+- **The reference config is half the size**: 1,479 lines / 69 KB instead of 2,652 / 128 KB. Every key keeps a comment of at most a few lines, each section names its docs page, and the code is unchanged (checked token for token). Measured: with `config:cache` the file is never read, and with opcache requiring the full file took about 8 µs, so this is about reading the file, not speed. A test keeps comments short.
+
+### Removed
+
+- **`brand` and `assets` config keys.** No code read them (the README and the notifications page still showed them). The `kinetix-assets` publish tag is unchanged.
+- **The `kinetix:doctor` "missing config keys" check.** Missing keys now get their defaults by themselves.
+
+### Upgrade notes
+
+- **Keys your published config was missing now take the package default instead of the code's fallback.** Before upgrading, run `php artisan kinetix:doctor` on your current version: the keys it lists as missing are the ones affected. Where the two differed: `filesystem.upload_blocked_extensions` (no blocklist → the default blocklist: html, svg, js, php…), `api_logs.redact` (none → password, secret, token…), `inbox.accepted_mimes` (any → the default list), `connected_accounts.verified_email_providers` (none → github, bitbucket), `credentials.passwords.warn_before_days` (0 → 7) and `locations.cities_limit` (50 → 100). Set a key to keep the old behaviour.
+- Your existing full copy of `config/kinetix.php` keeps working as is. You can delete from it every value you never changed, and stop adding new keys by hand. Don't force-publish the config: it would replace your values with the short file.
+- Remove `brand` and `assets` from your config if you like; they did nothing.
+
 ## [0.294.0] - 2026-12-04
 
 ### Added

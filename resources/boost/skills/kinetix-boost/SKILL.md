@@ -72,6 +72,13 @@ Activate this skill when:
 - `kinetix:install` / `kinetix:upgrade` add `@source not` lines for the published agent skills to `resources/css/app.css` (Tailwind 4.1+, `kinetix.tailwind.exclude_agent_skills`); `kinetix:doctor` warns when one is missing. Exclude other Markdown folders (`docs/`) yourself.
 - Details: `docs/performance.md`.
 
+### E. config/kinetix.php holds only overrides
+
+- Kinetix merges the app's `config/kinetix.php` over its defaults key by key: write only the values the app changes (`'billing' => ['enabled' => true]`), never copy a whole section to change one key.
+- A missing key takes the package default at any depth; new keys arrive with upgrades on their own. Don't tell the user to add a new key by hand.
+- A list replaces the default list whole; `[]`, `null` and `false` win over the default. In `locale.locales`, `channels.providers`, `locations.providers`, `announcements.levels` and `notification_preferences.channels` the app's keys decide which entries exist, and a `locations.providers.*` column mapping replaces the default whole.
+- The full reference with every default is `vendor/happones/kinetix/config/kinetix.php` (`--tag=kinetix-config-full`). Never advise `--force` on config publishing.
+
 ## 3. UUID / ULID Host Models (users, teams, or any referenced model)
 
 Kinetix migrations build every column that references a HOST model
