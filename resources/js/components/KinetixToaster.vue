@@ -18,7 +18,7 @@ function remember(id: string): void {
 
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { onBeforeUnmount, watch } from 'vue';
+import { onBeforeUnmount, onMounted, watch } from 'vue';
 import { toast, Toaster } from 'vue-sonner';
 import type { ToasterProps } from 'vue-sonner';
 import {
@@ -88,17 +88,28 @@ try {
     page = null;
 }
 
-if (page) {
-    watch(
-        () => page?.props?.kinetix_toast as FlashToast | null | undefined,
-        show,
-        { immediate: true },
-    );
-}
+let stopProp = (): void => {};
+let stopFlash = (): void => {};
 
-const stopFlash = onKinetixFlash((payload) => payload.toasts?.forEach(show));
+// Not in setup: vue-sonner's <Toaster> below subscribes to the toast state in
+// ITS setup, which runs after this one, and a toast published before that is
+// dropped, never replayed. The toasts a full page load arrives with (the
+// return from an OAuth provider, a redirect after a plain form post) would be
+// lost. A child is mounted before its parent, so here it is listening.
+onMounted(() => {
+    if (page) {
+        stopProp = watch(
+            () => page?.props?.kinetix_toast as FlashToast | null | undefined,
+            show,
+            { immediate: true },
+        );
+    }
+
+    stopFlash = onKinetixFlash((payload) => payload.toasts?.forEach(show));
+});
 
 onBeforeUnmount(() => {
+    stopProp();
     stopFlash();
     // The toasts go with this toaster: the bell frees the slots it counted.
     window.dispatchEvent(new CustomEvent(KINETIX_TOASTER_UNMOUNTED_EVENT));

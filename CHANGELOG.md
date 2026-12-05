@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.295.5] - 2026-12-05
+
+### Fixed
+
+- **Toasts a page arrived with never showed** **(published components)**. `<KinetixToaster>` fired the toasts of a full page load (the Inertia flash channel and the `kinetix_toast` prop) in its own setup, but vue-sonner's `<Toaster>` inside it subscribes in ITS setup, which runs later, and vue-sonner never replays a toast published before a subscriber exists. Inertia visits were fine, since their flash event arrives with the toaster mounted; every full page load with a flash showed nothing, most visibly the return from an OAuth provider after linking an account (0.295.4). The toaster now delivers those toasts once it is mounted. A spec with the real vue-sonner and a browser check (`npm run test:e2e:toaster`, gallery specimen `toaster-initial-flash`) cover it; both fail on the old code.
+
+### Upgrade notes
+
+- Re-publish the components (`php artisan vendor:publish --tag=kinetix-components --force`).
+
 ## [0.295.4] - 2026-12-05
 
 ### Fixed
