@@ -205,6 +205,48 @@ try {
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
 
+  // ─── scrollBody at the top: sr-only helpers must not leak a scroll ───────
+  // Absolutely positioned helpers in the form used to take the ScrollArea
+  // ROOT as containing block, escape the viewport's clipping and make the
+  // wrapper scrollable: wheeling past the body's end then scrolled the whole
+  // panel off screen, leaving only the backdrop.
+  step = "scrollBody top opens";
+  await page.getByTestId("open-pinned-top").click();
+  await dialog.waitFor({ state: "visible" });
+  await settle();
+
+  step = "scrollBody top: the wrapper has nothing to scroll";
+  const topWrapper = await wrapperMetrics();
+  assert.equal(
+    topWrapper.scrollHeight,
+    topWrapper.clientHeight,
+    `the wrapper must not overflow (scrollHeight ${topWrapper.scrollHeight} vs ${topWrapper.clientHeight})`,
+  );
+
+  step = "scrollBody top: wheeling past the body's end keeps the panel in place";
+  const topPanelBefore = await box(panel);
+  const topBody = await box(dialog.locator('[data-slot="scroll-area-viewport"]'));
+  await page.mouse.move(topBody.x + topBody.width / 2, topBody.y + topBody.height / 2);
+  for (let i = 0; i < 20; i++) {
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(30);
+  }
+  await page.waitForTimeout(200);
+  const topPanelAfter = await box(panel);
+  assert.ok(
+    Math.abs(topPanelAfter.y - topPanelBefore.y) < 1,
+    `the panel must not move (${topPanelBefore.y} → ${topPanelAfter.y})`,
+  );
+  assert.equal((await wrapperMetrics()).scrollTop, 0, "the wrapper never scrolled");
+  const topLast = await box(page.getByTestId("pinned-top-field-16"));
+  assert.ok(
+    topLast.y + topLast.height <= viewport.height,
+    "the wheel reached the last field",
+  );
+
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+
   // ─── Sheet: same contract, edge-anchored panel ───────────────────────────
   step = "sheet opens with a pinned footer";
   await page.getByTestId("open-sheet").click();

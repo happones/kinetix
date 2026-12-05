@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.295.3] - 2026-12-05
+
+### Fixed
+
+- **A modal with `scrollBody` could scroll its whole panel off screen** **(published components)**. An absolutely positioned helper inside the form (an `sr-only` hint, a hidden native select) took the ScrollArea root as its containing block, escaped the viewport's clipping and overflowed the panel at its static position. The modal's fixed wrapper then had something to scroll even though the panel fit: in a 1280×560 window a 488 px panel left the wrapper with 1,130 px of scroll (reproduced in the gallery: 1,343 px, panel at -727 px after the wheel), and wheeling past the end of the form scrolled the panel away, leaving only the backdrop. It hit every create/edit modal on a short screen. The ScrollArea viewport (`primitives/ScrollArea.vue`) is now `relative`, so those helpers stay inside the scroller (KinetixSheet's body gets the same fix), and a `scrollBody` panel in `KinetixModal` is `overflow-hidden` as a second guard. The ScrollArea root is not clipped, so the viewport's keyboard focus ring stays visible, and neither is a bare `fullscreen` panel, whose body may rely on the wrapper to scroll. `npm run test:e2e:modals` covers it: a top-placed `scrollBody` form with `sr-only` hints, wheeled past its end.
+
+### Upgrade notes
+
+- Re-publish the components (`php artisan vendor:publish --tag=kinetix-components --force`).
+
 ## [0.295.2] - 2026-12-04
 
 ### Fixed

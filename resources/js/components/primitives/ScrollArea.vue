@@ -3,7 +3,12 @@ import { ScrollAreaCorner, ScrollAreaRoot, ScrollAreaViewport } from 'reka-ui';
 import { cn } from './cn';
 import ScrollBar from './ScrollBar.vue';
 
-// Mirrors shadcn-vue new-york-v4 `ui/scroll-area/ScrollArea.vue`.
+// Mirrors shadcn-vue new-york-v4 `ui/scroll-area/ScrollArea.vue`, plus
+// `relative` on the viewport: an absolutely positioned descendant (an
+// `sr-only` label, a hidden native select) otherwise takes the ROOT as its
+// containing block, escapes the viewport's clipping and overflows the root at
+// its static position, making an outer scroller (a modal's wrapper) scroll.
+// The root is not clipped instead: the viewport's focus ring sits outside it.
 const props = withDefaults(
     defineProps<{
         class?: string;
@@ -26,7 +31,7 @@ const props = withDefaults(
             data-slot="scroll-area-viewport"
             :class="
                 cn(
-                    'size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1',
+                    'relative size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1',
                     viewportClass,
                 )
             "

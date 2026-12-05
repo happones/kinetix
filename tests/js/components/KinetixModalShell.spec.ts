@@ -107,6 +107,29 @@ describe('KinetixModal — the shell is always bounded', () => {
         w.unmount();
     });
 
+    it('scrollBody keeps absolutely positioned helpers from making the wrapper scroll', async () => {
+        const w = mountModal({ scrollBody: true, placement: 'top' });
+        await w.vm.$nextTick();
+
+        // An sr-only hint or a hidden native select takes the nearest
+        // positioned ancestor as containing block: the viewport has to be it,
+        // or the helper escapes the viewport's clipping, overflows the panel
+        // and the wrapper scrolls the whole panel off screen.
+        const viewport = scrollAreas()[0] as HTMLElement;
+        expect(viewport.className.split(' ')).toContain('relative');
+        // Defense in depth: the bounded panel clips whatever still spills.
+        expect(panel().className.split(' ')).toContain('overflow-hidden');
+        w.unmount();
+    });
+
+    it('a bare fullscreen panel does not clip: its body may rely on the wrapper', async () => {
+        const w = mountModal({ fullscreen: true });
+        await w.vm.$nextTick();
+
+        expect(panel().className.split(' ')).not.toContain('overflow-hidden');
+        w.unmount();
+    });
+
     it('contentScroll pins header and footer but lets the content own its scroller', async () => {
         const w = mountModal({ contentScroll: true, placement: 'top' });
         await w.vm.$nextTick();

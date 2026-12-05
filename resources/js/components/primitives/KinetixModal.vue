@@ -224,6 +224,11 @@ const { headingId } = useKinetixFocusTrap({
                                 ? '[@media(min-height:40rem)]:sm:max-h-[calc(90dvh-1rem)]'
                                 : '',
                             fullscreen ? 'h-[calc(100dvh-2rem)]' : '',
+                            // The body has its own scroller: nothing may spill
+                            // past the bounded panel and make the wrapper
+                            // scroll it off screen. Not for a bare
+                            // `fullscreen`, whose body may rely on the wrapper.
+                            scrollBody ? 'overflow-hidden' : '',
                         ]"
                     >
                         <!-- v4's close icon is size-4, but a bare 16px icon
