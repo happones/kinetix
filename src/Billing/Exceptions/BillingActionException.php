@@ -28,4 +28,30 @@ class BillingActionException extends RuntimeException
     {
         return new self((string) __('kinetix.billing_plans_locked_during_trial'));
     }
+
+    /**
+     * Stripe holds a subscription of the billable that is not paid up
+     * (`past_due`, `unpaid`): a new one would charge twice.
+     */
+    public static function subscriptionNeedsAttention(): self
+    {
+        return new self((string) __('kinetix.billing_subscription_needs_attention'));
+    }
+
+    /**
+     * Stripe already holds more than one live subscription of the billable;
+     * someone has to cancel the extra one before anything changes.
+     */
+    public static function duplicateSubscriptions(): self
+    {
+        return new self((string) __('kinetix.billing_duplicate_subscriptions'));
+    }
+
+    /**
+     * Another request is changing the billable's subscription right now.
+     */
+    public static function subscriptionInProgress(): self
+    {
+        return new self((string) __('kinetix.billing_subscription_in_progress'));
+    }
 }

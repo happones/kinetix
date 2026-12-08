@@ -13,6 +13,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.296.0] - 2026-12-08
+
+### Fixed
+
+- **Subscribing again after a lost Stripe webhook created a second subscription, and Stripe charged both.** `subscribe()` decided between swapping and creating from Cashier's local row only. That row is written by Stripe's webhooks; when one was lost (a renewal, the payment of an overdue invoice) it stayed `past_due`, `unpaid` or canceled with `ends_at` in the past while Stripe kept the subscription active, so the team looked unsubscribed and Kinetix created a new one next to it. Now, when the local row is not valid, `subscribe()` lists the customer's subscriptions in Stripe before creating anything (one call, only on that path):
+  - one live subscription of the type is written back onto the local row and swapped to the chosen price (resumed first when set to cancel);
+  - one `past_due` or `unpaid` refuses the change: the customer pays the open invoice or updates the card;
+  - more than one refuses any change and reports an exception naming the Stripe subscription ids;
+  - none creates the subscription as before. A failing Stripe read creates nothing.
+
+  Subscriptions without type metadata (all those Kinetix created before) match by the local row's type or by a catalog price. See [One subscription per billable](docs/billing.md#one-subscription-per-billable).
+- **Two quick clicks on Subscribe could create two subscriptions.** A paid subscribe now holds an atomic cache lock per billable and subscription type; a second request meanwhile is refused instead of waiting. A cache store without locks, or one that fails, runs unlocked and reports the failure, so subscribing never depends on it.
+- **A refused subscription ended a running no-card trial.** The trial was cleared before the payment method was checked, so "add a payment method first" also ended the trial. Every refusal now comes before anything is written.
+
+### Added
+
+- **`billing.before_new_subscription`**: a callable array receiving `($billable, Plan $plan, string $priceId, string $type)` right before a new subscription is created (never on swaps). Throw `BillingActionException` to refuse it with a message the customer sees.
+- New subscriptions carry `metadata.type` and `metadata.name` with the configured `billing.subscription`, as Cashier's Checkout does, so Cashier's webhook types the local row correctly when it creates it.
+- `BillingActionException::subscriptionNeedsAttention()`, `::duplicateSubscriptions()` and `::subscriptionInProgress()`, with their messages in every locale (`billing_subscription_needs_attention`, `billing_duplicate_subscriptions`, `billing_subscription_in_progress`).
+
+### Changed
+
+- `BillingManager::subscribe()` can now throw those three `BillingActionException`s. The bundled controller shows their message as an error toast; a host calling `subscribe()` directly should catch `BillingActionException` as it already does for a missing payment method.
+
+### Upgrade notes
+
+- Nothing to publish. With several app servers, use a shared cache store (Redis, database) so the subscribe lock holds across them.
+- A team already charged for two subscriptions is not changed automatically: its next plan change is refused and reported with both ids. Cancel the extra one in Stripe (and refund it if needed).
+- Keep Stripe's `customer.subscription.*` and `invoice.*` webhooks configured: they still keep every status change in sync; this check only stops a lost one from charging twice.
+
 ## [0.295.5] - 2026-12-05
 
 ### Fixed

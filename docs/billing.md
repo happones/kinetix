@@ -234,6 +234,7 @@ Users get trial access immediately upon registration without providing their pay
 | `view` | `Billing/Index` | Inertia page the controller renders |
 | `resolve_billable` | `null` | Callable array (or invokable class) receiving `($user)` that returns a non-user billable |
 | `authorize` | `null` | Callable array (or invokable class) receiving `($user, $billable, string $ability)` that decides `view` / `manage`; replaces the built-in rules ([Authorization](#authorization)) |
+| `before_new_subscription` | `null` | Callable array (or invokable class) receiving `($billable, Plan $plan, string $priceId, string $type)` right before a new subscription is created; throw `BillingActionException` to refuse it ([One subscription per billable](#one-subscription-per-billable)) |
 | `auto_routes` | `false` | Auto-register the bundled routes |
 | `route_prefix` / `route_name` | `billing` / `billing.` | Route group prefix + name |
 | `middleware` | `['web', 'auth']` | Route group middleware |
@@ -317,6 +318,85 @@ page, an `incomplete` subscription is read from Stripe
 (`refreshIncompleteSubscription()`), so a payment confirmed there shows without
 waiting for the `customer.subscription.updated` webhook — which you should still
 configure, since it is what keeps every other status change in sync.
+
+### One subscription per billable
+
+A billable (a team, or the user with teams off) pays one plan, so `subscribe()`
+never leaves it with two live subscriptions of the configured type:
+
+- **The local row is checked against Stripe before a new subscription is
+  created.** Cashier's local row is written by Stripe's webhooks. When one is
+  lost (a renewal, the payment of an overdue invoice), the row stays `past_due`,
+  `unpaid` or canceled while Stripe goes on charging, and the billable looks
+  unsubscribed. So when the local row is not valid, Kinetix lists the
+  customer's subscriptions in Stripe (one API call, made only on the way to
+  creating a subscription, never on page loads or plan swaps) and:
+  - **one live subscription** of the type is written back onto the local row
+    (status, price, items, trial and end dates, as the
+    `customer.subscription.updated` webhook would) and moved to the chosen price
+    with `swap()`, after `resume()` when it was set to cancel. Nothing new is
+    created.
+  - **one that is not paid up** (`past_due`, `unpaid`) refuses the change with
+    a `BillingActionException`: the customer pays the open invoice or updates the
+    card. With `Cashier::keepPastDueSubscriptionsActive()` a `past_due` one counts
+    as valid and is swapped.
+  - **more than one** refuses any change with a `BillingActionException` and
+    reports an exception naming the Stripe subscription ids, for someone to
+    cancel the extra one in Stripe.
+  - **none** goes on to create the subscription as before.
+- **Which subscriptions are of the type.** New subscriptions carry
+  `metadata.type` (and `name`) with the configured `billing.subscription`, as
+  Cashier's Checkout does. One without that metadata (created before 0.296.0)
+  counts when the local row with its id has the type or, with no local row, when
+  one of its prices belongs to a plan of the catalog. Subscriptions of another
+  type, or for prices outside the catalog, are left alone. Canceled,
+  `incomplete` and `incomplete_expired` ones are not live.
+- **Two clicks do not create two subscriptions.** A paid subscribe holds an
+  atomic cache lock per billable and type (`kinetix:billing:subscribe:{morph}:{key}:{type}`,
+  60 seconds); a second request meanwhile is refused with a
+  `BillingActionException`, without waiting. Use a shared cache store (Redis,
+  database) when several servers serve the app. A store without locks, or one
+  that fails (a database store without the `cache_locks` table), runs unlocked
+  and the failure is reported.
+- **A failing Stripe read creates nothing.** The error is reported and the
+  customer sees the generic billing error.
+
+The webhook is still what keeps every status change in sync; this check only
+keeps a lost one from charging twice. A Stripe secret and a Stripe customer are
+needed for the check; without them nothing is read.
+
+To check more before a new subscription is created, set
+`billing.before_new_subscription`. It runs after the payment method is
+validated and before anything is written (a running no-card trial is ended only
+once the new subscription goes ahead), and never on swaps:
+
+```php
+// config/kinetix.php
+'billing' => [
+    'before_new_subscription' => [App\Billing\ConfirmNewSubscription::class, 'handle'],
+],
+```
+
+```php
+namespace App\Billing;
+
+use Happones\Kinetix\Billing\Exceptions\BillingActionException;
+use Happones\Kinetix\Billing\Plan;
+use Illuminate\Database\Eloquent\Model;
+
+class ConfirmNewSubscription
+{
+    public function handle(Model $billable, Plan $plan, string $priceId, string $type): void
+    {
+        if ($billable->suspended_at !== null) {
+            throw new BillingActionException('This workspace is suspended.');
+        }
+    }
+}
+```
+
+The message of a `BillingActionException` is shown to the customer as is;
+any other exception is reported and answered with the generic billing error.
 
 ### The plan catalog
 

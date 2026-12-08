@@ -11,9 +11,11 @@ use Happones\Kinetix\Permissions\PermissionTeam;
 use Happones\Kinetix\Support\ConfigCallback;
 use Happones\Kinetix\Support\KinetixTeams;
 use Happones\Kinetix\Support\Memo;
+use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 use Throwable;
@@ -609,7 +611,9 @@ class BillingManager
             return;
         }
 
-        $this->handlePaidSubscription($plan, $planSlug, $paymentMethod, $cycle);
+        $this->whileHoldingSubscribeLock(
+            fn () => $this->handlePaidSubscription($plan, $planSlug, $paymentMethod, $cycle),
+        );
     }
 
     public function addPaymentMethod(string $paymentMethod): void
@@ -912,10 +916,164 @@ class BillingManager
             return;
         }
 
-        $this->clearGenericTrialIfActive();
+        $live = $this->reconcileWithStripe();
+
+        if ($live !== null) {
+            $this->clearGenericTrialIfActive();
+            $this->swapSubscription($live, $priceId);
+
+            return;
+        }
+
+        // Every refusal comes before anything is written: a running no-card
+        // trial is ended, and an abandoned subscription cancelled, only once
+        // the new subscription is going ahead.
         $this->validatePaymentMethod($paymentMethod, $plan);
+        $this->runBeforeNewSubscription($plan, $priceId);
+        $this->clearGenericTrialIfActive();
         $this->cancelIncompleteSubscription();
         $this->createNewSubscription($priceId, $paymentMethod, $plan);
+    }
+
+    /**
+     * The live Stripe subscription the local row lost track of, mirrored back
+     * onto it, or null when Stripe holds none and a new one may be created.
+     *
+     * The local row is written by Stripe's webhooks; when one is lost it stays
+     * `past_due` or canceled while Stripe goes on charging, and creating a new
+     * subscription made the team pay two plans. Asked only on the way to
+     * creating one, so it costs one Stripe call per new subscription and none
+     * on page loads. A failing read throws, and nothing is created.
+     *
+     * @throws BillingActionException When Stripe holds a subscription that
+     *                                needs a payment, or more than one.
+     */
+    protected function reconcileWithStripe(): ?Model
+    {
+        if (! $this->canReadStripeSubscriptions()) {
+            return null;
+        }
+
+        $reconciler = new StripeSubscriptionReconciler($this->billable, $this->subscriptionType());
+        $live       = $reconciler->liveSubscriptions();
+
+        if ($live === []) {
+            return null;
+        }
+
+        if (count($live) > 1) {
+            report(new RuntimeException(sprintf(
+                'Billable [%s:%s] holds %d live Stripe subscriptions of type [%s] (%s); a new one was refused.',
+                $this->billable->getMorphClass(),
+                (string) $this->billable->getKey(),
+                count($live),
+                $this->subscriptionType(),
+                implode(', ', array_map(static fn (array $data): string => (string) ($data['id'] ?? '?'), $live)),
+            )));
+
+            throw BillingActionException::duplicateSubscriptions();
+        }
+
+        $subscription = $reconciler->mirror($live[0]);
+
+        if (method_exists($this->billable, 'forgetCurrentPlan')) {
+            $this->billable->forgetCurrentPlan();
+        }
+
+        if (method_exists($subscription, 'valid') && $subscription->valid()) {
+            return $subscription;
+        }
+
+        throw BillingActionException::subscriptionNeedsAttention();
+    }
+
+    /**
+     * A Stripe secret, a real customer and a Cashier billable: without any of
+     * them there is no Stripe subscription to find.
+     */
+    protected function canReadStripeSubscriptions(): bool
+    {
+        if (! $this->stripeConfigured() || ! $this->hasStripeCustomer()) {
+            return false;
+        }
+
+        return method_exists($this->billable, 'stripe') && method_exists($this->billable, 'subscriptions');
+    }
+
+    /**
+     * Calls the `billing.before_new_subscription` callback, given the
+     * billable, the plan, the price and the subscription type. It may check
+     * anything of its own and throw a BillingActionException to refuse.
+     */
+    protected function runBeforeNewSubscription(Plan $plan, string $priceId): void
+    {
+        $callback = ConfigCallback::resolve(config('kinetix.billing.before_new_subscription'));
+
+        if ($callback === null) {
+            return;
+        }
+
+        $callback($this->billable, $plan, $priceId, $this->subscriptionType());
+    }
+
+    /**
+     * Runs a subscription change while holding a lock for the billable, so
+     * two clicks (or two tabs) cannot both create a subscription. The second
+     * is refused; it does not wait.
+     *
+     * A cache store without locks, or one that fails (a database store with no
+     * `cache_locks` table, Redis down), runs the change unlocked, the failure
+     * reported: the lock guards against a double click and must not take
+     * subscribing down with it.
+     */
+    protected function whileHoldingSubscribeLock(callable $callback): void
+    {
+        $lock     = null;
+        $acquired = false;
+
+        try {
+            $store = Cache::store()->getStore();
+
+            if ($store instanceof LockProvider) {
+                $lock     = $store->lock($this->subscribeLockKey(), 60);
+                $acquired = $lock->get();
+            }
+        } catch (Throwable $e) {
+            report($e);
+            $lock = null;
+        }
+
+        if ($lock === null) {
+            $callback();
+
+            return;
+        }
+
+        if (! $acquired) {
+            throw BillingActionException::subscriptionInProgress();
+        }
+
+        try {
+            $callback();
+        } finally {
+            try {
+                $lock->release();
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+    }
+
+    protected function subscribeLockKey(): string
+    {
+        return implode(':', [
+            'kinetix',
+            'billing',
+            'subscribe',
+            $this->billable->getMorphClass(),
+            (string) $this->billable->getKey(),
+            $this->subscriptionType(),
+        ]);
     }
 
     /**
@@ -973,8 +1131,14 @@ class BillingManager
 
     protected function swapExistingSubscription(string $priceId): void
     {
-        $subscription = $this->subscription();
+        $this->swapSubscription($this->subscription(), $priceId);
+    }
 
+    /**
+     * Resume a subscription set to cancel, then move it to the price.
+     */
+    protected function swapSubscription(object $subscription, string $priceId): void
+    {
         if ($subscription->onGracePeriod()) {
             $subscription->resume();
         }
@@ -1037,6 +1201,13 @@ class BillingManager
         // needs confirming throws IncompletePayment as before.
         if (method_exists($builder, 'allowPaymentFailures')) {
             $builder->allowPaymentFailures();
+        }
+
+        // The type travels in the metadata, as Cashier's Checkout does, so a
+        // webhook that creates the local row types it right and the Stripe
+        // subscription can be told apart from others of the customer.
+        if (method_exists($builder, 'withMetadata')) {
+            $builder->withMetadata(['type' => $this->subscriptionType(), 'name' => $this->subscriptionType()]);
         }
 
         if (! $this->isTrialGenericEnabled() && $plan->trial_days !== null && $plan->trial_days > 0) {

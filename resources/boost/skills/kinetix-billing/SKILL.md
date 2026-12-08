@@ -184,3 +184,11 @@ php artisan kinetix:make-billing --seeder
 - `cancel()` only cancels the Stripe subscription. A no-card (generic) trial keeps running, and `KinetixSubscriptionStatus` shows no Cancel/Resume without a Stripe `status`. Never clear `trial_ends_at` to "cancel": `trial_taken_at` stays, so the trial can't be reopened.
 - `billing.lock_plans_during_trial` (env `KINETIX_BILLING_LOCK_PLANS_DURING_TRIAL`, default false): while a generic trial runs, `subscribe()` throws `BillingActionException::plansLockedDuringTrial()` for any plan except the trial's own `trial_plan`. The page gets `plansLocked`.
 - `<KinetixPricingTable :can-subscribe="bool | (plan) => bool" :disabled-reason="string|null">`: the buttons are disabled (with `aria-describedby` pointing at the reason) and the reason shows above the plans.
+
+## One subscription per billable
+
+- `subscribe()` never creates a second live subscription of the `billing.subscription` type. When the local Cashier row is not valid, it lists the customer's Stripe subscriptions first: one live → mirrored onto the local row and swapped (resumed if set to cancel); `past_due`/`unpaid` → `BillingActionException::subscriptionNeedsAttention()`; more than one → `BillingActionException::duplicateSubscriptions()` plus a reported exception with the ids; none → created as before. A Stripe read failure throws, so nothing is created.
+- New subscriptions carry `metadata.type`/`name`. Older ones without it match by the local row's type or by a catalog price.
+- A paid subscribe holds a cache lock per billable and type (`kinetix:billing:subscribe:{morph}:{key}:{type}`); a concurrent one gets `BillingActionException::subscriptionInProgress()`.
+- `billing.before_new_subscription` (callable array, `($billable, Plan $plan, string $priceId, string $type)`) runs right before a new subscription is created, never on swaps; throw `BillingActionException` to refuse with a message the customer sees.
+- Create paid subscriptions through `BillingManager::subscribe()`, not a bare `newSubscription()->create()`, so the Stripe check and the lock run.

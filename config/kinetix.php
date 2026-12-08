@@ -1368,6 +1368,10 @@ return [
         // replaces the built-in rules.
         'authorize' => null,
 
+        // Callback given ($billable, $plan, $priceId, $type) before a new
+        // subscription is created; throw BillingActionException to refuse it.
+        'before_new_subscription' => null,
+
         'auto_routes'  => env('KINETIX_BILLING_AUTO_ROUTES', false),
         'route_prefix' => env('KINETIX_BILLING_ROUTE_PREFIX', 'billing'),
         'route_name'   => env('KINETIX_BILLING_ROUTE_NAME', 'billing.'),
