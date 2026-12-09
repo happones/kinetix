@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Tests\Feature;
 
+use Happones\Kinetix\Support\KinetixSharedProps;
 use Happones\Kinetix\Support\KinetixTeams;
 use Happones\Kinetix\Tests\Concerns\ResolvesTeamRoutes;
 use Happones\Kinetix\Tests\TestCase;
@@ -131,6 +132,26 @@ class SharedPropsForeignTeamTest extends TestCase
 
         $response->assertNotFound();
         $this->assertSame('Error', $response->json('component'));
+    }
+
+    public function test_a_prop_kept_between_visits_resolves_without_aborting_too(): void
+    {
+        // A once prop is resolved by Inertia after the share closure returned.
+        config()->set('kinetix.shared_props.once', ['kinetix_probe']);
+        Inertia::share('kinetix_probe', static fn (): mixed => KinetixSharedProps::once(
+            'kinetix_probe',
+            [],
+            static fn (): int|string|null => KinetixTeams::currentTeamKey(),
+        ));
+
+        $this->renderNotFoundAsAnInertiaPage();
+        $this->actingAs($this->memberOfAlphaOnly());
+
+        $response = $this->withHeader('X-Inertia', 'true')->get('/beta/dashboard');
+
+        $response->assertNotFound();
+        $this->assertSame('Error', $response->json('component'));
+        $this->assertNull($response->json('props.kinetix_probe'));
     }
 
     public function test_a_members_page_still_shares_its_team(): void

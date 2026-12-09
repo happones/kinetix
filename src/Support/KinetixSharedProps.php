@@ -102,6 +102,11 @@ final class KinetixSharedProps
      * else the resolved value. Called INSIDE the share closure, so the key is
      * computed per request.
      *
+     * The resolver runs inside {@see KinetixTeams::withoutAborting()} either
+     * way: a once prop is resolved by Inertia after the share closure has
+     * returned, so the closure's own scope no longer covers it, and a 404
+     * thrown while an error page renders the prop is uncaught.
+     *
      * @internal
      *
      * @param list<string>      $configSections `kinetix.*` sections whose values are part of the key
@@ -109,6 +114,8 @@ final class KinetixSharedProps
      */
     public static function once(string $prop, array $configSections, callable $resolve): mixed
     {
+        $resolve = static fn (): mixed => KinetixTeams::withoutAborting($resolve);
+
         if (! self::enabledFor($prop)) {
             return $resolve();
         }

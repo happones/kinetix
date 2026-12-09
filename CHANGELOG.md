@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.296.2] - 2026-12-09
+
+### Fixed
+
+- **The error page for another team's URL could still end in a fatal error on inertia-laravel 3.** The 0.296.1 fix ran each `kinetix_*` share closure without aborting, but a prop kept between visits (`kinetix.shared_props.once`, which lists `kinetix_tours` and others by default) hands Inertia a once prop that Inertia resolves after the closure has returned, outside that scope. Such a prop that reads the team (the tours a host registers per team, features, onboarding, permissions) aborted 404 inside the exception handler again. `KinetixSharedProps::once()` now runs its resolver without aborting, whether or not the prop is kept.
+
+### Upgrade notes
+
+- Nothing to re-publish.
+
 ## [0.296.1] - 2026-12-09
 
 ### Fixed
