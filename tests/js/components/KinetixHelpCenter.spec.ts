@@ -23,10 +23,15 @@ vi.mock('@inertiajs/vue3', () => ({
     }),
 }));
 
-vi.mock('@/composables/useKinetixHttp', () => ({
+vi.mock('@/composables/useKinetixHttp', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/composables/useKinetixHttp')>()),
     kinetixFetch: (...args: unknown[]) => fetchMock(...args),
     kinetixRoutePrefix: () => '_kinetix',
 }));
+
+/** What kinetixFetch throws for a non-2xx answer. */
+const httpError = (status: number) =>
+    Object.assign(new Error(`HTTP ${status}`), { status });
 
 import KinetixHelpCenter from '@/components/KinetixHelpCenter.vue';
 import {
@@ -47,6 +52,8 @@ const i18n = createI18n({
                 help_grid_view: 'Card view',
                 help_list_view: 'List view',
                 help_untranslated: 'Not translated yet',
+                help_load_failed: "We couldn't load the manual. Try again.",
+                help_retry: 'Try again',
             },
         },
     },
@@ -182,6 +189,28 @@ describe('KinetixHelpCenter', () => {
         await flushPromises();
 
         expect(w.text()).toContain('No help articles yet.');
+    });
+
+    // A server error must not read as an empty manual.
+    it('tells a failed load apart from an empty manual and retries it', async () => {
+        fetchMock.mockRejectedValueOnce(httpError(500));
+        const w = mountCenter();
+        await flushPromises();
+
+        expect(w.get('[role="alert"]').text()).toContain(
+            "We couldn't load the manual. Try again.",
+        );
+        expect(w.text()).not.toContain('No help articles yet.');
+
+        await w
+            .findAll('button')
+            .find((b) => b.text() === 'Try again')!
+            .trigger('click');
+        await flushPromises();
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(w.find('[role="alert"]').exists()).toBe(false);
+        expect(w.text()).toContain('Dashboard');
     });
 
     it('reloads the index when the app language changes', async () => {

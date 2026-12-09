@@ -419,6 +419,10 @@ buttons, ten plan-gated [feature flags](/feature-flags), a page of
 
 What to get right:
 
+- **The entry holds the plans' attributes, not the models**, hydrated as a
+  fresh query would be. It works whatever your `cache.serializable_classes`
+  allows (new Laravel 13 apps set it to `false`), and an entry in any other
+  shape falls back to the query.
 - **Writes through the model invalidate it automatically** — `$plan->save()`,
   `$plan->delete()` and bulk `Plan::query()->update([...])` all flush the
   catalog, so a price or feature edit applies immediately.

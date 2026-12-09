@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Tests\Feature;
 
+use Happones\Kinetix\Help\HelpManager;
 use Happones\Kinetix\Tests\TestCase;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -514,5 +516,78 @@ MD);
         $this->article('01-a.md', "# After\n\nBody.");
         touch("{$this->helpPath}/01-a.md", time() + 5);
         $this->getJson(route('kinetix.help.index'))->assertJsonPath('articles.0.title', 'After');
+    }
+
+    /**
+     * Laravel 13's skeleton sets `cache.serializable_classes` to false, so a
+     * store that serializes hands every object back as an incomplete class.
+     * The index must survive a second request under that setting.
+     */
+    public function test_the_cached_index_survives_a_cache_that_rebuilds_no_classes(): void
+    {
+        $this->useStrictFileCache();
+
+        $this->article('01-a.md', "---\ngroup: Basics\norder: 3\n---\n# Getting started\n\nWelcome aboard.");
+
+        foreach ([1, 2] as $request) {
+            $this->app->make(HelpManager::class)->flushMemo();
+
+            $this->getJson(route('kinetix.help.index'))
+                ->assertOk()
+                ->assertJsonPath('articles.0.title', 'Getting started')
+                ->assertJsonPath('articles.0.group', 'Basics');
+
+            $this->getJson(route('kinetix.help.search', ['q' => 'aboard']))
+                ->assertOk()
+                ->assertJsonPath('results.0.slug', '01-a');
+        }
+    }
+
+    public function test_an_unreadable_cached_index_is_rebuilt(): void
+    {
+        $this->useStrictFileCache();
+
+        $this->article('01-a.md', "# Getting started\n\nWelcome aboard.");
+        $this->getJson(route('kinetix.help.index'))->assertOk();
+
+        $store = Cache::store();
+
+        // Whatever the store hands back under the key, the index is rebuilt.
+        foreach ($this->helpCacheKeys() as $cacheKey) {
+            $store->put($cacheKey, ['articles' => [['slug' => 7]], 'bodies' => 'nope'], 60);
+        }
+
+        $this->app->make(HelpManager::class)->flushMemo();
+
+        $this->getJson(route('kinetix.help.index'))
+            ->assertOk()
+            ->assertJsonPath('articles.0.title', 'Getting started');
+    }
+
+    private function useStrictFileCache(): void
+    {
+        $path = sys_get_temp_dir().'/kinetix-help-cache-'.uniqid();
+        File::ensureDirectoryExists($path);
+        $this->beforeApplicationDestroyed(static fn () => File::deleteDirectory($path));
+
+        config([
+            'kinetix.help.cache.enabled'  => true,
+            'kinetix.help.cache.strategy' => 'ttl',
+            'cache.default'               => 'file',
+            'cache.stores.file.path'      => $path,
+            'cache.serializable_classes'  => false,
+        ]);
+
+        Cache::forgetDriver('file');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function helpCacheKeys(): array
+    {
+        $locale = app()->getLocale();
+
+        return ["kinetix.help.index.v2.{$locale}@ttl", "kinetix.help.index.v3.{$locale}@ttl"];
     }
 }

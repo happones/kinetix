@@ -2,7 +2,11 @@ import { usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
+import {
+    isKinetixFetchError,
+    kinetixFetch,
+    kinetixRoutePrefix,
+} from '@/composables/useKinetixHttp';
 import {
     useKinetixSearch,
     useKinetixSearchAnnouncer,
@@ -64,10 +68,17 @@ export function useKinetixHelp() {
 
     const articles = ref<KinetixHelpArticleSummary[]>([]);
     const loading = ref(false);
+    /** The list failed to load: not the same thing as a manual with no articles. */
+    const articlesError = ref(false);
 
     const article = ref<KinetixHelpArticleDetail | null>(null);
     const articleLoading = ref(false);
     const articleError = ref(false);
+    /**
+     * The article is missing or denied (404/403), as opposed to a request that
+     * failed and is worth retrying. Only meaningful while `articleError` is set.
+     */
+    const articleNotFound = ref(false);
 
     const limits = useKinetixSearchLimits();
     const searcher = useKinetixSearch<KinetixHelpSearchResult[]>({
@@ -120,11 +131,13 @@ export function useKinetixHelp() {
 
         if (cached) {
             articles.value = cached;
+            articlesError.value = false;
 
             return;
         }
 
         loading.value = true;
+        articlesError.value = false;
 
         try {
             const data = await kinetixFetch<{
@@ -133,6 +146,10 @@ export function useKinetixHelp() {
 
             articles.value = data?.articles ?? [];
             articleListCache.set(code, articles.value);
+        } catch {
+            // Nothing is cached, so a retry asks the server again.
+            articles.value = [];
+            articlesError.value = true;
         } finally {
             loading.value = false;
         }
@@ -156,12 +173,14 @@ export function useKinetixHelp() {
         if (cached) {
             article.value = cached;
             articleError.value = false;
+            articleNotFound.value = false;
 
             return;
         }
 
         articleLoading.value = true;
         articleError.value = false;
+        articleNotFound.value = false;
 
         try {
             const data = await kinetixFetch<KinetixHelpArticleDetail>(
@@ -176,11 +195,24 @@ export function useKinetixHelp() {
             if (data) {
                 articleCache.set(key, data);
             }
-        } catch {
+        } catch (error) {
             article.value = null;
             articleError.value = true;
+            articleNotFound.value =
+                isKinetixFetchError(error) &&
+                (error.status === 404 || error.status === 403);
         } finally {
             articleLoading.value = false;
+        }
+    }
+
+    /** Ask again for the article last requested, in the same language. */
+    async function reloadArticle(): Promise<void> {
+        if (loadedSlug.value !== null) {
+            await loadArticle(
+                loadedSlug.value,
+                loadedArticleLocale.value ?? undefined,
+            );
         }
     }
 
@@ -228,14 +260,17 @@ export function useKinetixHelp() {
         locale,
         articles,
         loading,
+        articlesError,
         article,
         articleLoading,
         articleError,
+        articleNotFound,
         results,
         searching,
         searchError,
         loadArticles,
         loadArticle,
+        reloadArticle,
         search,
         searchDebounced,
     };

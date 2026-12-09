@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.296.4] - 2026-12-09
+
+### Fixed
+
+- **Help showed no articles and its search failed for everyone on Laravel 13 with the help cache on.** Laravel 13's skeleton sets `cache.serializable_classes` to `false`, so a store that serializes (redis, file, database) hands every object back as `__PHP_Incomplete_Class`. The help index cached `HelpArticle` objects, and from the second request on `{team}/_kinetix/help` and `{team}/_kinetix/help/search` answered 500 with a `TypeError`. The index is now cached as plain arrays (`HelpArticle::toArray()` / `fromArray()`) under a new key, and an entry in any other shape is rebuilt instead of trusted. Hosts that allowed `HelpArticle::class` in `serializable_classes` as a workaround can remove it.
+- **The same setting broke billing when `kinetix.billing.cache.ttl` was set.** The plan catalog cached the `Plan` models, and the incomplete class it got back failed outside the fallback, so every plan lookup threw a `TypeError`. It now caches the rows' attributes and hydrates them as a fresh query would; an unreadable entry falls back to the query.
+- **A help request that failed read as an empty manual (published).** `<KinetixHelpCenter>` showed "No help articles yet." when the list request failed. It now shows an error with a retry button. `<KinetixHelpArticle>` showed "This article is not available." for any failure; it now says so only for a 404 or 403 and offers a retry otherwise. `useKinetixHelp()` exposes `articlesError`, `articleNotFound` and `reloadArticle()`.
+
+### Upgrade notes
+
+- Re-publish the components (`php artisan vendor:publish --tag=kinetix-components --force`) for the Help Center error states. Three new strings ship in every locale: `help_load_failed`, `help_article_load_failed`, `help_retry`.
+- The help index and plan catalog use new cache keys, so the old entries are never read again and expire on their TTL. Nothing to clear.
+
 ## [0.296.3] - 2026-12-09
 
 ### Fixed

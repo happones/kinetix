@@ -435,14 +435,83 @@ class HelpManager
             return $this->buildIndex($files, $locale);
         }
 
-        /** @var array{articles: array<int, HelpArticle>, bodies: array<string, array{public: string, gated: list<array{ability: string, text: string}>}>} $index */
-        $index = Cache::remember(
-            'kinetix.help.index.v2.'.($memoKey ?? $locale.'@ttl'),
-            (int) config('kinetix.help.cache.ttl', 3600),
-            fn (): array => $this->buildIndex($files, $locale),
-        );
+        // v3: plain arrays. A v2 entry held HelpArticle objects, which a store
+        // under `cache.serializable_classes => false` hands back incomplete.
+        $key   = 'kinetix.help.index.v3.'.($memoKey ?? $locale.'@ttl');
+        $index = $this->thawIndex(Cache::get($key));
+
+        if ($index !== null) {
+            return $index;
+        }
+
+        $index = $this->buildIndex($files, $locale);
+
+        Cache::put($key, $this->freezeIndex($index), (int) config('kinetix.help.cache.ttl', 3600));
 
         return $index;
+    }
+
+    /**
+     * The index as plain arrays, so any cache store can hold it whatever the
+     * host's `cache.serializable_classes` allows.
+     *
+     * @param  array{articles: array<int, HelpArticle>, bodies: array<string, array{public: string, gated: list<array{ability: string, text: string}>}>}    $index
+     * @return array{articles: list<array<string, mixed>>, bodies: array<string, array{public: string, gated: list<array{ability: string, text: string}>}>}
+     */
+    private function freezeIndex(array $index): array
+    {
+        return [
+            'articles' => array_values(array_map(static fn (HelpArticle $article): array => $article->toArray(), $index['articles'])),
+            'bodies'   => $index['bodies'],
+        ];
+    }
+
+    /**
+     * The index a cache entry holds, or null when the entry is missing or is
+     * not one {@see freezeIndex()} wrote: the caller rebuilds it then, instead
+     * of failing on whatever the store handed back.
+     *
+     * @return array{articles: array<int, HelpArticle>, bodies: array<string, array{public: string, gated: list<array{ability: string, text: string}>}>}|null
+     */
+    private function thawIndex(mixed $entry): ?array
+    {
+        if (! is_array($entry) || ! is_array($entry['articles'] ?? null) || ! is_array($entry['bodies'] ?? null)) {
+            return null;
+        }
+
+        $articles = [];
+
+        foreach ($entry['articles'] as $data) {
+            $article = is_array($data) ? HelpArticle::fromArray($data) : null;
+
+            if ($article === null) {
+                return null;
+            }
+
+            $articles[] = $article;
+        }
+
+        $bodies = [];
+
+        foreach ($entry['bodies'] as $slug => $body) {
+            if (! is_string($slug) || ! is_array($body) || ! is_string($body['public'] ?? null) || ! is_array($body['gated'] ?? null)) {
+                return null;
+            }
+
+            $gated = [];
+
+            foreach ($body['gated'] as $segment) {
+                if (! is_array($segment) || ! is_string($segment['ability'] ?? null) || ! is_string($segment['text'] ?? null)) {
+                    return null;
+                }
+
+                $gated[] = ['ability' => $segment['ability'], 'text' => $segment['text']];
+            }
+
+            $bodies[$slug] = ['public' => $body['public'], 'gated' => $gated];
+        }
+
+        return ['articles' => $articles, 'bodies' => $bodies];
     }
 
     /**

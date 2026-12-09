@@ -13,7 +13,9 @@ use Happones\Kinetix\Tests\TestCase;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
 class CatalogUser extends Authenticatable
@@ -264,5 +266,61 @@ class PlanCatalogTest extends TestCase
         $user->forgetCurrentPlan();
 
         $this->assertTrue($user->planAllows('api'));
+    }
+
+    /**
+     * Laravel 13's skeleton sets `cache.serializable_classes` to false: a
+     * cached catalog of models would come back as incomplete classes. The
+     * catalog must answer from the cache on the next request all the same.
+     */
+    public function test_the_cached_catalog_survives_a_cache_that_rebuilds_no_classes(): void
+    {
+        $path = sys_get_temp_dir().'/kinetix-plan-cache-'.uniqid();
+        File::ensureDirectoryExists($path);
+        $this->beforeApplicationDestroyed(static fn () => File::deleteDirectory($path));
+
+        config([
+            'kinetix.billing.cache.ttl'  => 600,
+            'cache.default'              => 'file',
+            'cache.stores.file.path'     => $path,
+            'cache.serializable_classes' => false,
+        ]);
+        Cache::forgetDriver('file');
+
+        Plan::create([
+            'name'                    => 'Pro',
+            'slug'                    => 'pro',
+            'stripe_monthly_price_id' => 'price_pro',
+            'features'                => ['projects' => 5],
+        ]);
+        PlanCatalog::flush();
+
+        PlanCatalog::all();
+        PlanCatalog::flushMemo();
+
+        $queries = $this->planQueriesDuring(function (): void {
+            $plan = PlanCatalog::byPriceId('price_pro');
+
+            $this->assertInstanceOf(Plan::class, $plan);
+            $this->assertTrue($plan->exists);
+            $this->assertSame('pro', $plan->slug);
+            $this->assertSame(['projects' => 5], $plan->features);
+        });
+
+        $this->assertSame(0, $queries, 'The second request answers from the cache.');
+    }
+
+    public function test_an_unreadable_cached_catalog_falls_back_to_the_query(): void
+    {
+        config(['kinetix.billing.cache.ttl' => 600, 'cache.default' => 'array']);
+
+        Plan::create(['name' => 'Pro', 'slug' => 'pro', 'stripe_monthly_price_id' => 'price_pro']);
+        PlanCatalog::flush();
+
+        foreach (['kinetix.billing.plans', 'kinetix.billing.plans.v2'] as $key) {
+            Cache::put($key, ['rows' => 'nope'], 600);
+        }
+
+        $this->assertSame('pro', PlanCatalog::byPriceId('price_pro')?->slug);
     }
 }

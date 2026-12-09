@@ -23,10 +23,15 @@ vi.mock('@inertiajs/vue3', () => ({
     }),
 }));
 
-vi.mock('@/composables/useKinetixHttp', () => ({
+vi.mock('@/composables/useKinetixHttp', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/composables/useKinetixHttp')>()),
     kinetixFetch: (...args: unknown[]) => fetchMock(...args),
     kinetixRoutePrefix: () => '_kinetix',
 }));
+
+/** What kinetixFetch throws for a non-2xx answer. */
+const httpError = (status: number) =>
+    Object.assign(new Error(`HTTP ${status}`), { status });
 
 import KinetixHelpArticle from '@/components/KinetixHelpArticle.vue';
 import { clearKinetixHelpCache } from '@/composables/useKinetixHelp';
@@ -42,6 +47,9 @@ const i18n = createI18n({
                 help_previous: 'Previous',
                 help_next: 'Next',
                 help_not_found: 'This article is not available.',
+                help_article_load_failed:
+                    "We couldn't load this article. Try again.",
+                help_retry: 'Try again',
                 help_translation_missing:
                     'This article has not been translated yet — showing the {language} version.',
                 help_read_in: 'Read in',
@@ -137,12 +145,35 @@ describe('KinetixHelpArticle', () => {
         );
     });
 
-    it('shows the not-found message when the fetch fails', async () => {
-        fetchMock.mockRejectedValueOnce(new Error('404'));
+    it('shows the not-found message for a missing or denied article', async () => {
+        fetchMock.mockRejectedValueOnce(httpError(404));
         const w = mountArticle();
         await flushPromises();
 
         expect(w.text()).toContain('This article is not available.');
+        expect(w.text()).not.toContain('Try again');
+    });
+
+    it('tells a failed request apart from a missing article and retries it', async () => {
+        fetchMock.mockRejectedValueOnce(httpError(500));
+        const w = mountArticle();
+        await flushPromises();
+
+        expect(w.get('[role="alert"]').text()).toContain(
+            "We couldn't load this article. Try again.",
+        );
+        expect(w.text()).not.toContain('This article is not available.');
+
+        fetchMock.mockResolvedValueOnce(DETAIL);
+        await w
+            .findAll('button')
+            .find((b) => b.text() === 'Try again')!
+            .trigger('click');
+        await flushPromises();
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(w.find('[role="alert"]').exists()).toBe(false);
+        expect(w.text()).toContain('Products');
     });
 
     it('refetches in the new language when the app locale changes', async () => {

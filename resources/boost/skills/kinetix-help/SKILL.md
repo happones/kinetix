@@ -36,7 +36,7 @@ For full details, reference `docs/help-center.md` (published at https://happones
         'enabled'  => env('KINETIX_HELP_CACHE', false),
         'ttl'      => env('KINETIX_HELP_CACHE_TTL', 3600),
         'strategy' => env('KINETIX_HELP_CACHE_STRATEGY', 'fingerprint'), // fingerprint | ttl
-    ],
+    ], // stored as plain arrays: safe under cache.serializable_classes = false
     'screenshots' => [ /* disk, path_prefix, pages, credentials, selectors */ ],
 ],
 ```
@@ -145,7 +145,9 @@ an authenticated route) and cached for `screenshots.cache_ttl` seconds (default
 ```
 
 `useKinetixHelp()` is the data layer (`articles`, `article`, `results`,
-`loadArticles`, `loadArticle(slug, locale?)`, `search`, `locale`) — it caches
+`loadArticles`, `loadArticle(slug, locale?)`, `search`, `locale`, plus
+`articlesError`, `articleNotFound` and `reloadArticle()` to tell a failed
+request from an empty manual or a missing article) — it caches
 per language client-side and re-fetches on a language switch;
 `clearKinetixHelpCache()` drops those caches. Heading anchors are
 Unicode-aware, so translated headings stay addressable.

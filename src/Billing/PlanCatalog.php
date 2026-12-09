@@ -74,13 +74,24 @@ final class PlanCatalog
             return self::$memo = self::query();
         }
 
+        // A store that is down, or hands back an entry this version did not
+        // write, must never take billing with it: fall back to the query.
         try {
-            /** @var Collection<int, Plan> $plans */
-            $plans = $store->remember(self::cacheKey(), $ttl, static fn (): Collection => self::query());
+            $plans = self::thaw($store->get(self::cacheKey()));
         } catch (Throwable) {
-            // A cache store that can't serialize the models (or is simply
-            // down) must never take billing with it — fall back to the query.
-            $plans = self::query();
+            $plans = null;
+        }
+
+        if ($plans !== null) {
+            return self::$memo = $plans;
+        }
+
+        $plans = self::query();
+
+        try {
+            $store->put(self::cacheKey(), self::freeze($plans), $ttl);
+        } catch (Throwable) {
+            // Served from the query; the next request tries the store again.
         }
 
         return self::$memo = $plans;
@@ -191,8 +202,54 @@ final class PlanCatalog
         }
     }
 
+    /**
+     * v2: the rows' attributes. The first key held the models themselves,
+     * which a store under `cache.serializable_classes => false` (the Laravel 13
+     * default) hands back as incomplete classes.
+     */
     private static function cacheKey(): string
     {
-        return 'kinetix.billing.plans';
+        return 'kinetix.billing.plans.v2';
+    }
+
+    /**
+     * The catalog as the rows' raw attributes: plain values any cache store
+     * can hold, whatever the host's `cache.serializable_classes` allows.
+     *
+     * @param  Collection<int, Plan>                   $plans
+     * @return array{rows: list<array<string, mixed>>}
+     */
+    private static function freeze(Collection $plans): array
+    {
+        return ['rows' => array_values($plans->map(static fn (Plan $plan): array => $plan->getAttributes())->all())];
+    }
+
+    /**
+     * The catalog a cache entry holds, hydrated as a fresh query would be
+     * (casts apply on read), or null when the entry is not one
+     * {@see freeze()} wrote.
+     *
+     * @return Collection<int, Plan>|null
+     */
+    private static function thaw(mixed $entry): ?Collection
+    {
+        if (! is_array($entry) || ! is_array($entry['rows'] ?? null)) {
+            return null;
+        }
+
+        /** @var class-string<Plan> $model */
+        $model = config('kinetix.billing.plan_model', Plan::class);
+        $key   = (new $model)->getKeyName();
+
+        foreach ($entry['rows'] as $row) {
+            if (! is_array($row) || ! array_key_exists($key, $row)) {
+                return null;
+            }
+        }
+
+        /** @var Collection<int, Plan> $plans */
+        $plans = $model::hydrate(array_values($entry['rows']));
+
+        return $plans;
     }
 }

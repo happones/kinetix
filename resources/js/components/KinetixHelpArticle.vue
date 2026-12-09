@@ -6,6 +6,8 @@ import { useI18n } from 'vue-i18n';
 import { useKinetixHelp } from '@/composables/useKinetixHelp';
 import { useKinetixHelpToc } from '@/composables/useKinetixHelpToc';
 import { useKinetixLocale } from '@/composables/useKinetixLocale';
+import KinetixAlert from './KinetixAlert.vue';
+import KinetixButton from './KinetixButton.vue';
 import KinetixMarkdownContent from './KinetixMarkdownContent.vue';
 import KinetixPageToc from './KinetixPageToc.vue';
 import Alert from './primitives/Alert.vue';
@@ -47,7 +49,14 @@ const props = withDefaults(
 );
 
 const { t } = useI18n();
-const { article, articleLoading, articleError, loadArticle } = useKinetixHelp();
+const {
+    article,
+    articleLoading,
+    articleError,
+    articleNotFound,
+    loadArticle,
+    reloadArticle,
+} = useKinetixHelp();
 const { locales } = useKinetixLocale();
 
 const markdown = ref<InstanceType<typeof KinetixMarkdownContent> | null>(null);
@@ -147,11 +156,28 @@ const onContentClick = (event: MouseEvent): void => {
             </div>
 
             <p
-                v-else-if="articleError"
+                v-else-if="articleError && articleNotFound"
                 class="text-sm max-w-3xl mx-auto text-muted-foreground"
             >
                 {{ t('kinetix.help_not_found') }}
             </p>
+
+            <KinetixAlert
+                v-else-if="articleError"
+                color="danger"
+                class="max-w-3xl mx-auto"
+                :description="t('kinetix.help_article_load_failed')"
+            >
+                <template #actions>
+                    <KinetixButton
+                        variant="outline"
+                        size="sm"
+                        @click="reloadArticle"
+                    >
+                        {{ t('kinetix.help_retry') }}
+                    </KinetixButton>
+                </template>
+            </KinetixAlert>
 
             <template v-else-if="article">
                 <!-- Language: which one you're reading, and the others available -->

@@ -10,6 +10,8 @@ import {
     inputClass,
 } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixHelpArticleSummary } from '@/types/kinetix';
+import KinetixAlert from './KinetixAlert.vue';
+import KinetixButton from './KinetixButton.vue';
 import { cn } from './primitives/cn';
 import KinetixBadge from './primitives/KinetixBadge.vue';
 
@@ -43,6 +45,7 @@ const { t } = useI18n();
 const {
     articles,
     loading,
+    articlesError,
     results,
     searching,
     searchError,
@@ -211,6 +214,22 @@ const groups = computed(() => {
                     class="h-28 animate-pulse rounded-xl bg-muted"
                 ></div>
             </div>
+
+            <KinetixAlert
+                v-else-if="articlesError"
+                color="danger"
+                :description="t('kinetix.help_load_failed')"
+            >
+                <template #actions>
+                    <KinetixButton
+                        variant="outline"
+                        size="sm"
+                        @click="loadArticles"
+                    >
+                        {{ t('kinetix.help_retry') }}
+                    </KinetixButton>
+                </template>
+            </KinetixAlert>
 
             <p
                 v-else-if="articles.length === 0"
