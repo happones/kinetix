@@ -325,6 +325,35 @@ Kinetix does this itself after the membership module's `attach_member` and
 `detach_member` callbacks. Switching teams needs nothing: the memo follows the
 URL's segment.
 
+### Display code: no team instead of a 404
+
+An error page renders your layout and the shared props for the very URL that
+failed. When that URL names a team that isn't the user's (another team, or an
+old slug after the team was renamed), a 404 thrown while rendering the 404 is
+not caught, and PHP ends the request with a fatal error. So every `kinetix_*`
+shared prop resolves the team without aborting: on such a URL they get no team
+(`kinetix_config.team_id` is `null`, team-scoped feeds are empty), the same as
+for a user without a team. The membership check stays where it answers the
+request: route middleware and every data read through `keyFor()` /
+`currentTeam()`.
+
+Do the same in your own shared props and layout code:
+
+```php
+// HandleInertiaRequests::share()
+'teamId' => fn () => KinetixTeams::currentTeamKeyOrNull(),
+'team'   => fn () => KinetixTeams::currentTeamOrNull()?->only(['id', 'name']),
+
+// or around code that reads the team several times
+KinetixTeams::withoutAborting(fn () => $this->sidebar());
+```
+
+Nothing is remembered for the refused team, so a later `currentTeamKey()` on
+the same request still answers 404. A page whose route has no membership
+middleware is no longer 404'd by the shared props alone: give team routes a
+middleware that resolves the team (`SetPermissionsTeam` does), or read the
+team through `keyFor()` / `currentTeam()` in the controller.
+
 ## Teams on subdomains
 
 By default the team rides in the path (`/acme/projects`). To serve each team on

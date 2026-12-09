@@ -13,6 +13,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.296.1] - 2026-12-09
+
+### Fixed
+
+- **The error page for another team's URL ended in a PHP fatal error.** An error page renders the shared props for the URL that failed. When that URL named a team that isn't the user's (another team, a team the user was removed from, or the old slug of a renamed team), `kinetix_config.team_id` resolved the team through `KinetixTeams::currentTeamKey()`, which aborted 404 again inside the exception handler; nothing catches that, so the request died with an uncaught `NotFoundHttpException` and an empty 500 instead of the 404 page. Every `kinetix_*` shared prop now resolves the team without aborting: on such a URL it gets no team (`team_id` null, team-scoped feeds empty), as for a user without a team. Nothing is memoized for the refused team, so `currentTeamKey()`, `currentTeam()` and `keyFor()` still answer 404 on the same request.
+
+### Added
+
+- `KinetixTeams::currentTeamKeyOrNull()` and `KinetixTeams::currentTeamOrNull()`: the current team like `currentTeamKey()` / `currentTeam()`, but null instead of a 404 for a team that isn't the user's. For a host's own shared props and layout code. `KinetixTeams::withoutAborting($callback)` runs any code that way. See [Display code: no team instead of a 404](docs/team-switcher.md#display-code-no-team-instead-of-a-404).
+
+### Changed
+
+- A page whose route has no membership middleware is no longer 404'd by Kinetix's shared props alone. Its own reads through `keyFor()` / `currentTeam()` still are, and so is any route behind `SetPermissionsTeam`.
+
+### Upgrade notes
+
+- Nothing to re-publish. If your own `HandleInertiaRequests::share()` resolves the team with `currentTeamKey()` / `currentTeam()`, switch it to `currentTeamKeyOrNull()` / `currentTeamOrNull()`, or the error page for another team's URL still dies the same way.
+
 ## [0.296.0] - 2026-12-08
 
 ### Fixed

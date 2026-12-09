@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix;
 
+use Closure;
 use Happones\Kinetix\Accessibility\AccessibilityController;
 use Happones\Kinetix\Accessibility\AccessibilityManager;
 use Happones\Kinetix\Activity\ActivityController;
@@ -3167,6 +3168,15 @@ class KinetixServiceProvider extends ServiceProvider
                 'unlockedUntil' => $unlockedUntil?->toIso8601String(),
             ];
         });
+
+        // Shared props are display, never the gate: a URL naming a team that
+        // isn't the user's gives them no team instead of a 404, which an
+        // error page rendering them for that same URL could not catch.
+        foreach ((array) Inertia::getShared() as $key => $value) {
+            if (str_starts_with((string) $key, 'kinetix_') && $value instanceof Closure) {
+                Inertia::share((string) $key, static fn (): mixed => KinetixTeams::withoutAborting($value));
+            }
+        }
 
         static::$sharedProps = array_filter(
             (array) Inertia::getShared(),

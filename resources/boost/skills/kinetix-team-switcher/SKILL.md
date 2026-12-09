@@ -75,6 +75,14 @@ You provide `teams.switch` (e.g. a controller calling `$user->switchTeam($team)`
   no user or no relation → the key is trusted, like the scalar path. Never
   return a bound model's key without it, and never use the `current_team_id`
   fallback of `userBelongsTo()` for a URL segment.
+- **Display code never aborts.** Every `kinetix_*` shared prop runs inside
+  `KinetixTeams::withoutAborting()`: a URL naming a team that isn't the
+  user's gives it no team (`kinetix_config.team_id` null) instead of a 404,
+  because an error page renders the shared props for the URL that failed and
+  a 404 thrown there is uncaught (fatal). Host shared props and layouts use
+  `currentTeamKeyOrNull()` / `currentTeamOrNull()`. Nothing is memoized for
+  the refused team, so the strict read still aborts. Data and authorization
+  keep `keyFor()` / `currentTeam()` (strict).
 - **Which route parameters are the team.** `{current_team}` always, plus
   `kinetix.tenancy.team_parameters` (default `['team']`), plus a parameter a
   route declares with the `kinetix_team_parameter` action key (the Billing

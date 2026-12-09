@@ -14,6 +14,7 @@ use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Routing\RouteRegistrar;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Resolves team scoping per module with tri-state inheritance: a module's
@@ -25,6 +26,9 @@ class KinetixTeams
 {
     /** The {@see Memo} store team resolutions live in. */
     private const MEMO = 'kinetix.teams.current';
+
+    /** How many {@see withoutAborting()} calls are running (they nest). */
+    private static int $lenient = 0;
 
     /**
      * Whether the given module scopes its data per team.
@@ -273,6 +277,51 @@ class KinetixTeams
     }
 
     /**
+     * The current team's key like {@see currentTeamKey()}, but null instead
+     * of a 404 when the URL names a team that isn't the user's (another
+     * team, or a slug that no longer exists). For display code that must
+     * never answer the request: layouts, shared props, error pages. Data
+     * scoping keeps using {@see currentTeamKey()} / {@see keyFor()}.
+     */
+    public static function currentTeamKeyOrNull(?Request $request = null): int|string|null
+    {
+        return self::withoutAborting(static fn (): int|string|null => self::currentTeamKey($request));
+    }
+
+    /**
+     * The current team model like {@see currentTeam()}, but null instead of
+     * a 404 for a team that isn't the user's ({@see currentTeamKeyOrNull()}).
+     */
+    public static function currentTeamOrNull(?Request $request = null): ?Model
+    {
+        return self::withoutAborting(static fn (): ?Model => self::currentTeam($request));
+    }
+
+    /**
+     * Run `$callback` with a team resolution that answers "no team" instead
+     * of aborting 404 when the URL names a team that isn't the user's. Every
+     * `kinetix_*` shared prop runs this way: an error page renders them for
+     * the very URL that failed, and a 404 thrown while rendering a 404 is
+     * uncaught. Nothing is remembered for the refused team, so a later
+     * {@see currentTeamKey()} still aborts.
+     *
+     * @template TResult
+     *
+     * @param  callable(): TResult $callback
+     * @return TResult
+     */
+    public static function withoutAborting(callable $callback): mixed
+    {
+        self::$lenient++;
+
+        try {
+            return $callback();
+        } finally {
+            self::$lenient--;
+        }
+    }
+
+    /**
      * Drop every memoized team resolution (all requests). Call after changing
      * a user's team membership mid-request.
      */
@@ -332,13 +381,45 @@ class KinetixTeams
             return [$team instanceof Model ? $team : null, $team instanceof Model ? $team->getKey() : null];
         }
 
+        $memoKey = self::memoKey($param, $user);
+
+        if (self::$lenient > 0) {
+            return self::resolveSegmentLeniently($request, $param, $user, $memoKey);
+        }
+
         /** @var array{0: Model|null, 1: int|string|null} */
         return Memo::remember(
             self::MEMO,
             $request,
-            self::memoKey($param, $user),
+            $memoKey,
             static fn (): array => self::resolveSegment($param, $user),
         );
+    }
+
+    /**
+     * {@see resolveSegment()} for {@see withoutAborting()}: a team that isn't
+     * the user's resolves to no team and is not memoized, so the strict path
+     * asks again and aborts. A member's team is memoized as usual.
+     *
+     * @return array{0: Model|null, 1: int|string|null}
+     */
+    private static function resolveSegmentLeniently(Request $request, mixed $param, mixed $user, string $memoKey): array
+    {
+        $resolved = Memo::peek(self::MEMO, $request, $memoKey);
+
+        if (is_array($resolved)) {
+            /** @var array{0: Model|null, 1: int|string|null} $resolved */
+            return $resolved;
+        }
+
+        try {
+            $resolved = self::resolveSegment($param, $user);
+        } catch (NotFoundHttpException) {
+            return [null, null];
+        }
+
+        /** @var array{0: Model|null, 1: int|string|null} */
+        return Memo::remember(self::MEMO, $request, $memoKey, static fn (): array => $resolved);
     }
 
     /**
