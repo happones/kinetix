@@ -55,6 +55,10 @@ Advancing is blocked until the current step's **required** fields are filled
 - `steps: { key?, label, description?, icon?, color? }[]`, `variant`, `slug?`,
   `v-model:step`, `linear` (default true), `beforeNext(fromIndex) => bool|Promise`
   (return false to block — per-step validation).
+- **Saving on `finish`:** the event can't be awaited, so pass the save's state
+  back: `<KinetixWizard :busy="form.processing" @finish="form.post(url)">`. While
+  `busy` is true, Back/Finish/indicator are locked and Finish shows a spinner;
+  without it a second click sends the form twice.
 - Content slot per `step.key` or scoped `#default="{ step, index, stepKey }"`;
   `#actions="{ next, prev, finish, isFirst, isLast, busy, current }"` overrides
   the nav bar. Events: `update:step`, `step-change`, `finish`.

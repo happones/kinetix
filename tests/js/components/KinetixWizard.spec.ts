@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import { h } from 'vue';
@@ -286,5 +286,108 @@ describe('KinetixWizard', () => {
         await wrapper.vm.$nextTick();
 
         expect(wrapper.find('#panel-a').exists()).toBe(true);
+    });
+
+    // A host that saves on `finish` hands its request state back through
+    // `busy`: the Finish button must stay locked until the save ends, or a
+    // second click sends the form again.
+    describe('busy (the host save state)', () => {
+        const finishButton = (w: any) =>
+            w.findAll('button').find((b: any) => b.text() === 'Finish');
+
+        it('sends finish once while the host save is pending', async () => {
+            const wrapper = mountWizard({ step: 1 });
+
+            await finishButton(wrapper)!.trigger('click');
+            await flushPromises();
+            expect(wrapper.emitted('finish')).toHaveLength(1);
+
+            // The handler started `form.post()`: processing is now true.
+            await wrapper.setProps({ busy: true });
+
+            expect(finishButton(wrapper)!.attributes('disabled')).toBeDefined();
+            expect(finishButton(wrapper)!.attributes('aria-busy')).toBe('true');
+            expect(backButton(wrapper)!.attributes('disabled')).toBeDefined();
+
+            await finishButton(wrapper)!.trigger('click');
+            await flushPromises();
+            expect(wrapper.emitted('finish')).toHaveLength(1);
+
+            // The save failed (validation): the user can finish again.
+            await wrapper.setProps({ busy: false });
+            expect(
+                finishButton(wrapper)!.attributes('disabled'),
+            ).toBeUndefined();
+
+            await finishButton(wrapper)!.trigger('click');
+            await flushPromises();
+            expect(wrapper.emitted('finish')).toHaveLength(2);
+        });
+
+        it('ignores finish called from a custom actions bar while busy', async () => {
+            let slotProps: any = null;
+            const wrapper = mount(KinetixWizard, {
+                props: { steps, step: 1, busy: true, slug: 'busy-setup' },
+                slots: {
+                    a: () => h('div', 'A'),
+                    b: () => h('div', 'B'),
+                    actions: (props: any) => {
+                        slotProps = props;
+
+                        return h('div');
+                    },
+                },
+                global: { plugins: [i18n] },
+            });
+
+            expect(slotProps.busy).toBe(true);
+
+            await slotProps.next();
+            await slotProps.finish();
+            await flushPromises();
+            expect(wrapper.emitted('finish')).toBeUndefined();
+            expect(completeMock).not.toHaveBeenCalledWith('busy-setup');
+
+            slotProps.prev();
+            await wrapper.vm.$nextTick();
+            expect(wrapper.emitted('step-change')).toBeUndefined();
+        });
+
+        it('keeps the indicator from changing the step while busy', async () => {
+            const wrapper = mountWizard({
+                variant: 'panels',
+                step: 1,
+                busy: true,
+            });
+
+            await wrapper
+                .findAll('button')
+                .find((b) => b.text().includes('Account'))!
+                .trigger('click');
+            await wrapper.vm.$nextTick();
+
+            expect(wrapper.find('#panel-b').exists()).toBe(true);
+            expect(wrapper.emitted('step-change')).toBeUndefined();
+        });
+
+        it('shows the spinner on Next while the beforeNext guard runs', async () => {
+            let release!: (ok: boolean) => void;
+            const wrapper = mountWizard({
+                beforeNext: () =>
+                    new Promise<boolean>((resolve) => (release = resolve)),
+            });
+
+            await nextButton(wrapper)!.trigger('click');
+            await wrapper.vm.$nextTick();
+            expect(nextButton(wrapper)!.attributes('aria-busy')).toBe('true');
+
+            release(true);
+            await flushPromises();
+
+            expect(wrapper.find('#panel-b').exists()).toBe(true);
+            expect(
+                nextButton(wrapper)?.attributes('aria-busy'),
+            ).toBeUndefined();
+        });
     });
 });

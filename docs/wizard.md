@@ -103,6 +103,7 @@ function onFinish() {
 | `step`        | `number`                                                          | `0`          | Controlled current step (`v-model:step`) |
 | `linear`      | `boolean`                                                          | `true`       | Restrict indicator jumps to reached steps |
 | `beforeNext`  | `(fromIndex) => boolean \| Promise<boolean>`                      | —            | Return `false` / reject to block advancing (per-step validation) |
+| `busy`        | `boolean`                                                          | `false`      | Your own pending state, such as `form.processing` of the save run on `finish`. While `true`, Back, Finish and the step indicator are locked and the primary button shows a spinner. See [Saving on finish](#saving-on-finish) |
 | `errorSteps`  | `number[]`                                                        | `[]`         | Step indexes holding a validation error — their indicator is marked destructive, they stay navigable even under `linear`, and when new errors arrive the wizard **auto-jumps to the first errored step** (unless the current step already holds one) — the same contract as form Tabs. Set automatically for form wizards; see [Forms → Error Focus](/forms#_8-error-focus-in-tabs-wizards) |
 
 ### Events & slots
@@ -110,7 +111,34 @@ function onFinish() {
 - Events: `update:step`, `step-change`, `finish`.
 - Slots: `#<step.key>` (or scoped `#default="{ step, index, stepKey }"`) for
   content; `#actions="{ next, prev, finish, isFirst, isLast, busy, current }"`
-  to replace the Back/Next/Finish bar.
+  to replace the Back/Next/Finish bar. The slot's `busy` already includes the
+  `busy` prop, and its `next`, `prev` and `finish` do nothing while it is `true`.
+
+### Saving on finish
+
+`finish` is a plain event: the wizard can't wait for the request its handler
+starts. Pass the request's state back through `busy`, so the Finish button stays
+locked until the save ends and a second click can't send the form again:
+
+```vue
+<script setup lang="ts">
+const form = useForm({ name: "", plan: "" });
+
+function submit() {
+  form.post("/setup");
+}
+</script>
+
+<template>
+  <KinetixWizard :steps="steps" :busy="form.processing" @finish="submit">
+    …
+  </KinetixWizard>
+</template>
+```
+
+When the save fails (a validation error), `form.processing` turns back to
+`false` and the user can fix the step and finish again. While a `beforeNext`
+guard or the `slug` completion call runs, the wizard locks itself the same way.
 
 ### Variants
 

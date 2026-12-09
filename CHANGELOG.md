@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.296.3] - 2026-12-09
+
+### Fixed
+
+- **A second click on Finish sent a wizard's form again (published).** `<KinetixWizard>` emits `finish` and can't wait for the request its handler starts, so the Finish button was enabled again while `form.post()` was still running. A second click sent the form twice, and when the first save renamed the team, the second went to the old slug's URL and failed. The wizard now takes the save's state through a new `busy` prop (`:busy="form.processing"`). While it is `true`, Back, Finish and the step indicator are locked, the actions slot's `next`/`prev`/`finish` do nothing, and Finish shows a spinner. The default Back/Next buttons now render through `KinetixButton`, so the `beforeNext` guard and the `slug` completion call show the same spinner.
+
+### Upgrade notes
+
+- Re-publish the components (`php artisan vendor:publish --tag=kinetix-components --force`) if you use `<KinetixWizard>`, then pass `:busy="form.processing"` wherever `@finish` saves a form. A wizard whose `finish` handler only navigates needs no change.
+
 ## [0.296.2] - 2026-12-09
 
 ### Fixed

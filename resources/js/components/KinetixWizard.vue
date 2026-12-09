@@ -2,7 +2,6 @@
 import { computed, ref, useSlots, watch } from 'vue';
 import type { Component } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import { useKinetixWizard } from '@/composables/useKinetixWizard';
 import { useKinetixWizardStatus } from '@/composables/useKinetixWizardStatus';
 import type {
@@ -10,7 +9,7 @@ import type {
     KinetixWizardStepLayout,
     KinetixWizardVariant,
 } from '@/types/kinetix';
-import { cn } from './primitives/cn';
+import KinetixButton from './KinetixButton.vue';
 import WizardDefaultIndicator from './Wizard/WizardDefaultIndicator.vue';
 import WizardPanelsIndicator from './Wizard/WizardPanelsIndicator.vue';
 import WizardSimpleIndicator from './Wizard/WizardSimpleIndicator.vue';
@@ -25,6 +24,11 @@ import WizardVerticalIndicator from './Wizard/WizardVerticalIndicator.vue';
  * Advancing runs the optional `beforeNext` guard (return false / reject to
  * block), enabling per-step validation. When a `slug` is set, finishing marks
  * the wizard complete server-side, releasing the `kinetix.wizard:<slug>` gate.
+ *
+ * `finish` is a plain event: the wizard cannot wait for what its handler
+ * starts. A handler that saves passes the save's state back through `busy`
+ * (`:busy="form.processing"`), which keeps Back, Finish and the indicator
+ * locked until the request ends, so a second click never sends it again.
  */
 const props = withDefaults(
     defineProps<{
@@ -58,6 +62,12 @@ const props = withDefaults(
          * `linear` gating, so a user can jump straight to the failing step.
          */
         errorSteps?: number[];
+        /**
+         * The host's own pending state, such as `form.processing` of the save
+         * run on `finish`. While true, navigation is locked and the primary
+         * button shows a spinner.
+         */
+        busy?: boolean;
     }>(),
     {
         variant: 'stepper',
@@ -68,6 +78,7 @@ const props = withDefaults(
         linear: true,
         fullWidth: true,
         errorSteps: () => [],
+        busy: false,
     },
 );
 
@@ -83,7 +94,9 @@ const wizard = useKinetixWizard();
 
 const internal = ref(props.step ?? 0);
 const maxReached = ref(internal.value);
-const busy = ref(false);
+/** The wizard's own work: the `beforeNext` guard and the completion call. */
+const working = ref(false);
+const busy = computed(() => props.busy || working.value);
 
 watch(
     () => props.step,
@@ -166,12 +179,12 @@ async function runGuard(): Promise<boolean> {
         return true;
     }
 
-    busy.value = true;
+    working.value = true;
 
     try {
         return (await props.beforeNext(current.value)) !== false;
     } finally {
-        busy.value = false;
+        working.value = false;
     }
 }
 
@@ -194,19 +207,23 @@ async function next(): Promise<void> {
 }
 
 function prev(): void {
-    if (!isFirst.value) {
+    if (!isFirst.value && !busy.value) {
         setStep(current.value - 1);
     }
 }
 
 async function finish(): Promise<void> {
+    if (busy.value) {
+        return;
+    }
+
     if (props.slug) {
-        busy.value = true;
+        working.value = true;
 
         try {
             await wizard.complete(props.slug);
         } finally {
-            busy.value = false;
+            working.value = false;
         }
     }
 
@@ -215,7 +232,7 @@ async function finish(): Promise<void> {
 
 /** Jump to a step from the indicator (only backwards / reached steps when linear). */
 function goTo(index: number): void {
-    if (index === current.value) {
+    if (index === current.value || busy.value) {
         return;
     }
 
@@ -278,28 +295,21 @@ function goTo(index: number): void {
                 <div
                     class="mt-6 pt-4 flex items-center justify-between border-t border-border"
                 >
-                    <button
-                        type="button"
-                        :class="
-                            buttonVariants({ variant: 'outline', size: 'sm' })
-                        "
+                    <KinetixButton
+                        variant="outline"
+                        size="sm"
                         :disabled="isFirst || busy"
                         @click="prev"
                     >
                         {{ t('kinetix.wizard_back') }}
-                    </button>
-                    <button
-                        type="button"
-                        :class="cn(buttonVariants({ size: 'sm' }))"
-                        :disabled="busy"
-                        @click="next"
-                    >
+                    </KinetixButton>
+                    <KinetixButton size="sm" :loading="busy" @click="next">
                         {{
                             isLast
                                 ? t('kinetix.wizard_finish')
                                 : t('kinetix.wizard_next')
                         }}
-                    </button>
+                    </KinetixButton>
                 </div>
             </slot>
         </div>
