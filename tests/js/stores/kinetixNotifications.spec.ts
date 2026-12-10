@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 
 const reload = vi.fn();
+const visit = vi.fn();
 const pageProps: Record<string, unknown> = {
     kinetix_config: { database: true, route_prefix: '_kinetix' },
     kinetix_notifications: [],
@@ -10,7 +11,10 @@ const pageProps: Record<string, unknown> = {
 };
 
 vi.mock('@inertiajs/vue3', () => ({
-    router: { reload: (...args: unknown[]) => reload(...args) },
+    router: {
+        reload: (...args: unknown[]) => reload(...args),
+        visit: (...args: unknown[]) => visit(...args),
+    },
     usePage: () => ({ props: pageProps }),
 }));
 
@@ -608,5 +612,119 @@ describe('notifications store — session mode storage', () => {
         store.syncFromProps([item('new', 'New')]);
 
         expect(store.notifications.map((n) => n.id)).toEqual(['new', 'old']);
+    });
+});
+
+describe('notifications store — actions close the drawer when they leave the page', () => {
+    const action = (overrides: Record<string, unknown>) =>
+        ({
+            name: 'open',
+            label: 'Review request',
+            shouldClose: false,
+            shouldMarkAsRead: false,
+            shouldMarkAsUnread: false,
+            shouldOpenInNewTab: false,
+            ...overrides,
+        }) as never;
+
+    /** Settle the visit the store started, as Inertia would on success. */
+    const land = (url: string) => {
+        const [, options] = visit.mock.calls.at(-1)!;
+        (options as { onSuccess: (page: { url: string }) => void }).onSuccess({
+            url,
+        });
+    };
+
+    beforeEach(() => {
+        setActivePinia(createPinia());
+        visit.mockReset();
+        window.history.replaceState({}, '', '/acme/dashboard');
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(null)));
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('closes the drawer once an internal url opens another page', () => {
+        const store = useNotificationsStore();
+        store.openDrawer();
+
+        store.handleAction(
+            item('n1', 'Leave request') as never,
+            action({ url: '/acme/requests/7', shouldMarkAsRead: true }),
+        );
+
+        expect(visit).toHaveBeenCalledWith(
+            '/acme/requests/7',
+            expect.objectContaining({ onSuccess: expect.any(Function) }),
+        );
+        // Still open while the page loads: a failed visit leaves it in place.
+        expect(store.isOpen).toBe(true);
+
+        land('/acme/requests/7');
+
+        expect(store.isOpen).toBe(false);
+    });
+
+    it('closes it after an inertiaVisit that lands elsewhere, keeping the visit options', () => {
+        const store = useNotificationsStore();
+        store.openDrawer();
+
+        store.handleAction(
+            item('n1', 'Leave request') as never,
+            action({
+                url: '/acme/requests/7',
+                inertiaVisit: { method: 'get', preserveScroll: true },
+            }),
+        );
+
+        expect(visit).toHaveBeenCalledWith(
+            '/acme/requests/7',
+            expect.objectContaining({ method: 'get', preserveScroll: true }),
+        );
+
+        land('/acme/requests/7?tab=history');
+
+        expect(store.isOpen).toBe(false);
+    });
+
+    it('keeps it open when the action ends back on the same page', () => {
+        const store = useNotificationsStore();
+        store.openDrawer();
+
+        store.handleAction(
+            item('n1', 'Leave request') as never,
+            action({
+                url: '/acme/requests/7/approve',
+                inertiaVisit: { method: 'post' },
+            }),
+        );
+
+        // The POST redirected back: the reader stays on the list.
+        land('/acme/dashboard');
+
+        expect(store.isOpen).toBe(true);
+    });
+
+    it('keeps it open for a new tab and for actions that do not navigate', () => {
+        const open = vi.fn();
+        vi.stubGlobal('open', open);
+
+        const store = useNotificationsStore();
+        store.openDrawer();
+
+        store.handleAction(
+            item('n1', 'Report') as never,
+            action({ url: '/acme/reports/1', shouldOpenInNewTab: true }),
+        );
+        store.handleAction(
+            item('n1', 'Report') as never,
+            action({ shouldMarkAsRead: true, dispatchEvent: 'refresh' }),
+        );
+
+        expect(open).toHaveBeenCalledWith('/acme/reports/1', '_blank');
+        expect(visit).not.toHaveBeenCalled();
+        expect(store.isOpen).toBe(true);
     });
 });

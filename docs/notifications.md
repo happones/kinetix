@@ -390,6 +390,14 @@ Notification::make()
 | `->markAsRead()` | Mark the parent notification as read on click |
 | `->markAsUnread()` | Mark the parent notification as unread on click |
 
+An action that opens another page (`->url()` to an internal URL, or
+`->inertiaVisit()`) closes the drawer once the page has loaded, so it isn't left
+on top of what the click opened. The drawer stays open when the visit fails,
+when it ends back on the same page (a `post` that redirects back, like an
+"Approve" button), for `->url($url, true)` in a new tab, and for actions that
+don't navigate (`->markAsRead()`, `->dispatch()`). `->close()` is unrelated: it
+removes the notification from the list.
+
 ### Listening to Dispatched Events
 
 When an action uses `->dispatch('my-event', ['id' => 42])`, listen in Vue:

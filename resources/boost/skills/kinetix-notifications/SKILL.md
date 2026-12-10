@@ -213,6 +213,8 @@ php artisan vendor:publish --tag=kinetix-components --force
 
 ## Best Practices
 
+- A notification action that opens another page (internal `->url()` or `->inertiaVisit()`) closes the drawer once that page loads; one that ends back on the same page (a `post` redirecting back), opens a new tab or doesn't navigate keeps it open. `->close()` removes the notification, it doesn't close the drawer.
+
 - **Translations & Documentation**: Do not hardcode strings; always define them in translations and keep documentation updated for any new components or options.
 - **Polling fallback (database mode)**: without Echo the bell polls `kinetix_notifications` on `kinetix.notifications.poll` ms (default `30000`, `0` = off) through `useKinetixPolling` (no overlap, paused while the tab is hidden, refresh on return); a genuinely new unread item found by a poll toasts + plays the sound, the initial page load stays silent. Do not add ad-hoc `setInterval` reloads.
 - **Toast limits**: at most `kinetix.notifications.max_toasts` bell toasts on screen (default `3`, `0` = off; shared as `kinetix_config.max_toasts`); the rest update one summary toast ("N more notifications" + View, which opens the drawer). Opening the drawer closes bell toasts; a burst plays the sound once. A team (or user) switch is silent: the new team's first list is a baseline, the old team's toasts close and its in-flight poll is dropped. Session-mode `localStorage` is keyed per user + team. Don't toast bell notifications yourself with `vue-sonner`; go through the store so the limit applies.

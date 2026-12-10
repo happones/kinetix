@@ -565,6 +565,35 @@ export const useNotificationsStore = defineStore('kinetixNotifications', () => {
         }
     };
 
+    /** A URL's page identity: path and query, without the origin or the hash. */
+    const pageKey = (url: string): string => {
+        const parsed = new URL(url, window.location.origin);
+
+        return parsed.pathname + parsed.search;
+    };
+
+    /**
+     * Visit a page from an action and close the drawer once the visit lands
+     * somewhere else, so the page it opened isn't left behind the panel. An
+     * action that ends back on the same page (a POST that redirects back)
+     * keeps the drawer open for the next notification.
+     */
+    const visitFromAction = (
+        url: string,
+        options: Record<string, unknown> = {},
+    ): void => {
+        const from = pageKey(window.location.href);
+
+        router.visit(url, {
+            ...options,
+            onSuccess: (next: { url: string }) => {
+                if (pageKey(next.url) !== from) {
+                    closeDrawer();
+                }
+            },
+        });
+    };
+
     const handleAction = (
         notif: KinetixNotification,
         action: KinetixAction,
@@ -593,8 +622,8 @@ export const useNotificationsStore = defineStore('kinetixNotifications', () => {
 
         if (action.inertiaVisit && action.url) {
             const { method = 'get', ...visitOptions } = action.inertiaVisit;
-            router.visit(action.url, {
-                method: method as any,
+            visitFromAction(action.url, {
+                method,
                 ...visitOptions,
             });
         }
@@ -609,7 +638,7 @@ export const useNotificationsStore = defineStore('kinetixNotifications', () => {
                 (action.url.startsWith('/') ||
                     action.url.startsWith(window.location.origin))
             ) {
-                router.visit(action.url);
+                visitFromAction(action.url);
             }
 
             if (

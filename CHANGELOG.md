@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.296.5] - 2026-12-09
+
+### Fixed
+
+- **A notification action that opened a page left the drawer on top of it (published).** Clicking an action with an internal `url` or an `inertiaVisit` (such as "Review request") visited the page, but the notifications drawer stayed open over it, so the click looked like it had done nothing. The drawer now closes once the visit lands on another page. It stays open when the visit fails, when it ends back on the same page (a `post` that redirects back), for a new tab, and for actions that don't navigate.
+
+### Upgrade notes
+
+- Re-publish the stores (`php artisan vendor:publish --tag=kinetix-components --force`, which includes `stores/kinetixNotifications.ts`).
+
 ## [0.296.4] - 2026-12-09
 
 ### Fixed
