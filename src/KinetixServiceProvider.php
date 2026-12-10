@@ -191,6 +191,7 @@ use Happones\Kinetix\Support\KinetixSharedProps;
 use Happones\Kinetix\Support\KinetixStateReset;
 use Happones\Kinetix\Support\KinetixTeams;
 use Happones\Kinetix\Support\KinetixThrottle;
+use Happones\Kinetix\Support\ModuleAccess;
 use Happones\Kinetix\Support\WeeklySchedule;
 use Happones\Kinetix\Tables\AggregatesController;
 use Happones\Kinetix\Tables\BulkActionController;
@@ -1925,9 +1926,7 @@ class KinetixServiceProvider extends ServiceProvider
             return;
         }
 
-        if (! Gate::has('viewKinetixPdf')) {
-            Gate::define('viewKinetixPdf', fn ($user = null): bool => $this->app->environment('local'));
-        }
+        ModuleAccess::define('viewKinetixPdf', $this->app->environment('local'));
 
         $this->routes(function (): void {
             $prefix     = config('kinetix.route_prefix', '_kinetix');
@@ -2027,9 +2026,7 @@ class KinetixServiceProvider extends ServiceProvider
             return;
         }
 
-        if (! Gate::has('viewKinetixApiLogs')) {
-            Gate::define('viewKinetixApiLogs', fn ($user = null): bool => $this->app->environment('local'));
-        }
+        ModuleAccess::define('viewKinetixApiLogs', $this->app->environment('local'));
 
         $this->routes(function (): void {
             $prefix     = config('kinetix.route_prefix', '_kinetix');
@@ -2467,9 +2464,7 @@ class KinetixServiceProvider extends ServiceProvider
 
         // Authoring is opt-in: without a host definition only `local` may write,
         // so publishing an announcement can never be an accident in production.
-        if (! Gate::has('manageKinetixAnnouncements')) {
-            Gate::define('manageKinetixAnnouncements', fn ($user = null): bool => $this->app->environment('local'));
-        }
+        ModuleAccess::define('manageKinetixAnnouncements', $this->app->environment('local'));
 
         $this->routes(function (): void {
             $prefix     = config('kinetix.route_prefix', '_kinetix');
@@ -2570,9 +2565,7 @@ class KinetixServiceProvider extends ServiceProvider
             return;
         }
 
-        if (! Gate::has('viewKinetixQueue')) {
-            Gate::define('viewKinetixQueue', fn ($user = null): bool => $this->app->environment('local'));
-        }
+        ModuleAccess::define('viewKinetixQueue', $this->app->environment('local'));
 
         $this->routes(function (): void {
             $prefix     = config('kinetix.route_prefix', '_kinetix');
@@ -2603,9 +2596,7 @@ class KinetixServiceProvider extends ServiceProvider
             return;
         }
 
-        if (! Gate::has('viewKinetixMail')) {
-            Gate::define('viewKinetixMail', fn ($user = null): bool => $this->app->environment('local'));
-        }
+        ModuleAccess::define('viewKinetixMail', $this->app->environment('local'));
 
         $this->routes(function (): void {
             $prefix     = config('kinetix.route_prefix', '_kinetix');
@@ -2639,9 +2630,7 @@ class KinetixServiceProvider extends ServiceProvider
             return;
         }
 
-        if (! Gate::has('viewKinetixHealth')) {
-            Gate::define('viewKinetixHealth', fn ($user = null): bool => $this->app->environment('local'));
-        }
+        ModuleAccess::define('viewKinetixHealth', $this->app->environment('local'));
 
         $this->routes(function (): void {
             $prefix     = config('kinetix.route_prefix', '_kinetix');
@@ -2672,9 +2661,7 @@ class KinetixServiceProvider extends ServiceProvider
             return;
         }
 
-        if (! Gate::has('viewKinetixReportsCenter')) {
-            Gate::define('viewKinetixReportsCenter', fn ($user = null): bool => $this->app->environment('local'));
-        }
+        ModuleAccess::define('viewKinetixReportsCenter', $this->app->environment('local'));
 
         $this->routes(function (): void {
             $prefix     = config('kinetix.route_prefix', '_kinetix');
@@ -2721,9 +2708,7 @@ class KinetixServiceProvider extends ServiceProvider
             return;
         }
 
-        if (! Gate::has('revealKinetixConfidential')) {
-            Gate::define('revealKinetixConfidential', fn ($user = null): bool => $this->app->environment('local'));
-        }
+        ModuleAccess::define('revealKinetixConfidential', $this->app->environment('local'));
 
         // Seal values to their row once it has a key, and re-seal a
         // replica's values before it is saved.

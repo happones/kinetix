@@ -36,8 +36,28 @@ in this order):
 | `barryvdh` | `barryvdh/laravel-dompdf` | Popular dompdf wrapper |
 | `dompdf` | `dompdf/dompdf` | Used directly — no wrapper needed (same engine as Kinetix PDF exports) |
 
-The configurator endpoints are gated by **`viewKinetixPdf`** (local-only by
-default — define the gate in production).
+### Who may open it
+
+`viewKinetixPdf` decides who may use the template configurator endpoints. Until your app decides, Kinetix
+answers it **only in the `local` environment**: in production every request
+gets a 403, and `kinetix:doctor` reports it (a warning in local, an error
+anywhere else). Decide in one place, in config:
+
+```php
+// config/kinetix.php
+'pdf' => [
+    // A permission, asked in the current team…
+    'authorize' => 'pdf.manage',
+    // …or a callback, ($user): bool.
+    // 'authorize' => [App\Kinetix\Access::class, 'pdf'],
+],
+```
+
+or define the ability yourself, which always wins over `authorize`:
+
+```php
+Gate::define('viewKinetixPdf', fn ($user) => $user->isAdmin());
+```
 
 ---
 

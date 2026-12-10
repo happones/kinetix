@@ -38,6 +38,7 @@ use Happones\Kinetix\Support\KinetixLookupSlots;
 use Happones\Kinetix\Support\KinetixSharedProps;
 use Happones\Kinetix\Support\KinetixTeams;
 use Happones\Kinetix\Support\KinetixThrottle;
+use Happones\Kinetix\Support\ModuleAccess;
 use Happones\Kinetix\Support\PublishedFiles;
 use Happones\Kinetix\Support\TailwindSourceExclusions;
 use Happones\Kinetix\Tokens\KinetixTokens;
@@ -94,6 +95,7 @@ class DoctorCommand extends Command
 
         $this->checkRouting();
         $this->checkModules();
+        $this->checkModuleAccess();
         $this->checkPermissions();
         $this->checkPolicyDelegation();
         $this->checkEntitlements();
@@ -190,6 +192,59 @@ class DoctorCommand extends Command
         ));
 
         $this->ok('Modules', $enabled === [] ? 'none enabled (every module is opt-in)' : implode(', ', $enabled));
+    }
+
+    /**
+     * A module guarded by one ability (Reports Center, PDF templates…) that
+     * the app never opened: Kinetix's own definition answers "local only",
+     * so the module works on a laptop and answers 403 in production.
+     */
+    protected function checkModuleAccess(): void
+    {
+        $localOnly  = [];
+        $unusable   = [];
+        $unanswered = [];
+
+        foreach (ModuleAccess::ABILITIES as $ability => $module) {
+            if (! config("kinetix.{$module}.enabled", false)) {
+                continue;
+            }
+
+            if (! ModuleAccess::ruleIsUsable($ability)) {
+                $unusable[] = "kinetix.{$module}.authorize";
+            } elseif (! ModuleAccess::ruleIsAnswered($ability)) {
+                $unanswered[] = "kinetix.{$module}.authorize";
+            } elseif (ModuleAccess::isLocalOnly($ability)) {
+                $localOnly[] = "{$module} ({$ability})";
+            }
+        }
+
+        if ($unusable !== []) {
+            $this->error_('Module access', count($unusable).' authorize option(s) hold neither a permission name nor a callback',
+                'Nobody gets in. Use a permission name (not the ability itself), [Class::class, \'method\'] or an invokable class.', $unusable);
+        }
+
+        if ($unanswered !== []) {
+            $this->error_('Module access', count($unanswered).' authorize permission(s) that nothing answers',
+                'Nobody gets in: no Gate::define() exists for the name and spatie/laravel-permission is not installed. '
+                .'Define it, install the package, or use [Class::class, \'method\'].', $unanswered);
+        }
+
+        if ($localOnly === []) {
+            return;
+        }
+
+        $hint = 'Define the ability with Gate::define() or set kinetix.{module}.authorize to a permission name or [Class::class, \'method\'].';
+
+        if ($this->laravel->environment('local')) {
+            $this->warn_('Module access', count($localOnly).' module(s) open only because this environment is local',
+                'Outside local every request gets a 403. '.$hint, $localOnly);
+
+            return;
+        }
+
+        $this->error_('Module access', count($localOnly).' module(s) answer 403 to everyone outside local',
+            $hint, $localOnly);
     }
 
     protected function checkPermissions(): void

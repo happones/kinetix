@@ -31,16 +31,26 @@ reads Horizon's metrics; otherwise it falls back to queue sizes + the
 When Horizon **is** installed, the `queues` list is ignored — the widget reads
 Horizon's live workload (every queue, with wait times) instead.
 
-### Authorization
+### Who may open it
 
-The metrics endpoint is gated by the `viewKinetixQueue` ability. Kinetix defines
-a default that **allows it only in `local`** — define your own to open it up in
-production:
+`viewKinetixQueue` decides who may read the metrics endpoint. Until your app decides, Kinetix
+answers it **only in the `local` environment**: in production every request
+gets a 403, and `kinetix:doctor` reports it (a warning in local, an error
+anywhere else). Decide in one place, in config:
 
 ```php
-// app/Providers/AppServiceProvider.php
-use Illuminate\Support\Facades\Gate;
+// config/kinetix.php
+'queue' => [
+    // A permission, asked in the current team…
+    'authorize' => 'queue.view',
+    // …or a callback, ($user): bool.
+    // 'authorize' => [App\Kinetix\Access::class, 'queue'],
+],
+```
 
+or define the ability yourself, which always wins over `authorize`:
+
+```php
 Gate::define('viewKinetixQueue', fn ($user) => $user->isAdmin());
 ```
 

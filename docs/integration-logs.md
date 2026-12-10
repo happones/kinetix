@@ -78,8 +78,26 @@ stored as a truncation marker) and the response body (truncated at
 `body_limit`).
 
 The feed (`GET {prefix}/api-logs`, filters `?result=` / `?search=`) is gated by
-**`viewKinetixApiLogs`** — local-only by default, so define the gate in
-production:
+**`viewKinetixApiLogs`**.
+
+### Who may open it
+
+`viewKinetixApiLogs` decides who may read the feed. Until your app decides, Kinetix
+answers it **only in the `local` environment**: in production every request
+gets a 403, and `kinetix:doctor` reports it (a warning in local, an error
+anywhere else). Decide in one place, in config:
+
+```php
+// config/kinetix.php
+'api_logs' => [
+    // A permission, asked in the current team…
+    'authorize' => 'api-logs.view',
+    // …or a callback, ($user): bool.
+    // 'authorize' => [App\Kinetix\Access::class, 'apiLogs'],
+],
+```
+
+or define the ability yourself, which always wins over `authorize`:
 
 ```php
 Gate::define('viewKinetixApiLogs', fn ($user) => $user->isAdmin());

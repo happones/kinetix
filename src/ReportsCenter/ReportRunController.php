@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Happones\Kinetix\ReportsCenter;
 
 use Happones\Kinetix\Actions\Action;
+use Happones\Kinetix\Permissions\PermissionTeam;
 use Happones\Kinetix\Support\KinetixTeams;
 use Happones\Kinetix\Tables\Columns\ProgressColumn;
 use Happones\Kinetix\Tables\Columns\TextColumn;
 use Happones\Kinetix\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -166,9 +168,11 @@ class ReportRunController
 
     public function download(Request $request): StreamedResponse
     {
-        Gate::authorize('viewKinetixReportsCenter');
-
         $run = $this->findDownloadableRun($request);
+
+        // The link carries no team: the Reports Center is opened in the run's
+        // own team, so a permission held there counts.
+        abort_unless($this->opensInItsTeam($run, $request), 403);
 
         abort_unless($run->isDownloadable(), 404);
         abort_unless($this->mayRunInItsTeam($run, $request), 403);
@@ -196,6 +200,21 @@ class ReportRunController
             ->filter(static fn (mixed $class): bool => is_string($class) && ReportAccess::allowsClass($class, $user))
             ->values()
             ->all();
+    }
+
+    /**
+     * Whether `viewKinetixReportsCenter` lets the viewer in, asked inside the
+     * run's team (whose membership findDownloadableRun() checked).
+     */
+    protected function opensInItsTeam(ReportRun $run, Request $request): bool
+    {
+        $user = $request->user();
+
+        return (bool) PermissionTeam::run(
+            $run->team_id,
+            static fn (): bool => Gate::forUser($user)->allows('viewKinetixReportsCenter'),
+            $user instanceof Model ? $user : null,
+        );
     }
 
     /**

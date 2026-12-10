@@ -99,6 +99,29 @@ DB::table(config('cache.stores.database.table', 'cache'))
 ```
 :::
 
+### Who may open it
+
+`revealKinetixConfidential` decides who may unlock and reveal confidential fields. Until your app decides, Kinetix
+answers it **only in the `local` environment**: in production every request
+gets a 403, and `kinetix:doctor` reports it (a warning in local, an error
+anywhere else). Decide in one place, in config:
+
+```php
+// config/kinetix.php
+'confidential' => [
+    // A permission, asked in the current team…
+    'authorize' => 'confidential.reveal',
+    // …or a callback, ($user): bool.
+    // 'authorize' => [App\Kinetix\Access::class, 'confidential'],
+],
+```
+
+or define the ability yourself, which always wins over `authorize`:
+
+```php
+Gate::define('revealKinetixConfidential', fn ($user) => $user->isAdmin());
+```
+
 ---
 
 ## 1. Add the cast to a model

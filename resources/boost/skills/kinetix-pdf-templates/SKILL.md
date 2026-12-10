@@ -15,6 +15,10 @@ Activate this skill when:
 - Mounting `<KinetixPdfTemplate template="…" />` (configurator + live preview + download).
 - Generating real documents (`KinetixPdf::render/pdf`) or choosing a driver (`kinetix.pdf.driver`).
 
+## Access (REQUIRED)
+
+The host must decide who passes `viewKinetixPdf`: until it does, Kinetix answers it **only in `local`**, so the module works on a laptop and answers 403 to everyone in production (`kinetix:doctor`: warning in local, error elsewhere). Decide in one place — `'pdf' => ['authorize' => 'pdf.manage']` (a permission, asked in the current team) or `[Class::class, 'method']` / an invokable class, `($user): bool` — or `Gate::define('viewKinetixPdf', …)`, which always wins. A test that defines the gate itself hides a missing one: run `kinetix:doctor` in CI.
+
 ## Documentation
 
 For full details, reference `docs/pdf-templates.md` (published at https://happones.github.io/kinetix/pdf-templates).
@@ -36,7 +40,7 @@ $pdf = KinetixPdf::pdf('quote', $quote);        // binary, stored settings appli
 
 - Default `fields()` = standard knobs (accent/text color, font, title, logo, status, SKU, striped, footer, signature); override with `PdfField::color/text/select/toggle/number`.
 - Default layout = built-in generic document (`DocumentBuilder`, dompdf-safe inline CSS). Custom: override `html()` (PHP) or `view()` (Blade, receives settings/data/template).
-- Settings persist in `kinetix_pdf_templates` (publish `--tag=kinetix-pdf-migrations`), per team when team scoping applies. Endpoints gated by `viewKinetixPdf` (local-only default).
+- Settings persist in `kinetix_pdf_templates` (publish `--tag=kinetix-pdf-migrations`), per team when team scoping applies. Endpoints gated by `viewKinetixPdf` (see Access).
 - Drivers auto-detected: spatie/laravel-pdf → barryvdh/laravel-dompdf → dompdf/dompdf. Only DECLARED fields are read from requests (undeclared keys never reach the store/renderer).
 
 ## UUID / ULID Host Models

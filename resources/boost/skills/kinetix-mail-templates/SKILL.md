@@ -14,6 +14,10 @@ Activate this skill when:
 - Building editable/configurable email templates (admins edit copy without code).
 - Rendering or sending templated emails with variable placeholders.
 
+## Access (REQUIRED)
+
+The host must decide who passes `viewKinetixMail`: until it does, Kinetix answers it **only in `local`**, so the module works on a laptop and answers 403 to everyone in production (`kinetix:doctor`: warning in local, error elsewhere). Decide in one place — `'mail_templates' => ['authorize' => 'mail-templates.manage']` (a permission, asked in the current team) or `[Class::class, 'method']` / an invokable class, `($user): bool` — or `Gate::define('viewKinetixMail', …)`, which always wins. A test that defines the gate itself hides a missing one: run `kinetix:doctor` in CI.
+
 ## Documentation
 
 For full details, reference `docs/mail-templates.md` (published at https://happones.github.io/kinetix/mail-templates).

@@ -41,9 +41,24 @@ import KinetixAnnouncementManager from '@/components/kinetix/KinetixAnnouncement
 </template>
 ```
 
-Authoring is gated by the **`manageKinetixAnnouncements`** ability, which
-defaults to `local` only — so nobody publishes to production by accident before
-you've decided who may. Define it in `AppServiceProvider`:
+### Who may write announcements
+
+`manageKinetixAnnouncements` decides who may write, schedule and delete announcements (reading needs no ability), so nobody publishes to production by accident before you have decided who may. Until your app decides, Kinetix
+answers it **only in the `local` environment**: in production every request
+gets a 403, and `kinetix:doctor` reports it (a warning in local, an error
+anywhere else). Decide in one place, in config:
+
+```php
+// config/kinetix.php
+'announcements' => [
+    // A permission, asked in the current team…
+    'authorize' => 'announcements.manage',
+    // …or a callback, ($user): bool.
+    // 'authorize' => [App\Kinetix\Access::class, 'announcements'],
+],
+```
+
+or define the ability yourself, which always wins over `authorize`:
 
 ```php
 Gate::define('manageKinetixAnnouncements', fn ($user) => $user->isAdmin());

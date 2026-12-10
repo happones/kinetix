@@ -13,6 +13,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.298.0] - 2026-12-09
+
+### Added
+
+- **`authorize` for the modules that opened only in `local`.** Eight modules are guarded by one ability that Kinetix defines when the app doesn't: `viewKinetixReportsCenter`, `viewKinetixPdf`, `viewKinetixApiLogs`, `manageKinetixAnnouncements`, `viewKinetixQueue`, `viewKinetixMail`, `viewKinetixHealth` and `revealKinetixConfidential`. That definition allows only the `local` environment, so a module that worked on a laptop answered 403 to everyone in production. Each module now takes `authorize` next to `enabled` (`reports_center.authorize`, `pdf.authorize`, `api_logs.authorize`, `announcements.authorize`, `queue.authorize`, `mail_templates.authorize`, `health.authorize`, `confidential.authorize`) **(published)**: a permission name, asked with the user's `can()` in the current team, or a callable array / invokable class `($user, ...$arguments): bool`. `null` (the default) keeps the local-only behaviour, and an app's own `Gate::define()` still wins over it.
+- **`kinetix:doctor` reports a module that is on and still opens only in `local`**: an error outside `local`, a warning in `local` (where it works only because of the environment). It also reports an `authorize` value nobody can pass: neither a permission name nor a callback, the ability's own name, or a permission name nothing answers (no `Gate::define()` for it and spatie/laravel-permission not installed). Running the doctor in CI catches a missing definition that tests hide by defining the gate themselves.
+- Every module's docs page and skill now say up front who may open it and how to decide.
+
+### Fixed
+
+- **A report's download link refused users whose access comes from a team role.** The link the notification sends has no team segment, and `viewKinetixReportsCenter` was asked before the run was found, outside any team: a permission or role held per team never counted, so the download answered 403. The ability is now asked inside the run's own team, after the membership check.
+
+### Upgrade notes
+
+- Nothing changes until you set an `authorize` option. Run `php artisan kinetix:doctor` in your production-like environment: an error under "Module access" means that module answers 403 to everyone there today. Set its `authorize` option or define its ability.
+
 ## [0.297.0] - 2026-12-09
 
 ### Added

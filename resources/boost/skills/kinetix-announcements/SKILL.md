@@ -16,6 +16,10 @@ Activate this skill when:
 - Showing announcements inside a page as a banner/carousel
   (`<KinetixAnnouncementBanner>`) instead of a header popover.
 
+## Access (REQUIRED)
+
+The host must decide who passes `manageKinetixAnnouncements`: until it does, Kinetix answers it **only in `local`**, so the module works on a laptop and answers 403 to everyone in production (`kinetix:doctor`: warning in local, error elsewhere). Decide in one place — `'announcements' => ['authorize' => 'announcements.manage']` (a permission, asked in the current team) or `[Class::class, 'method']` / an invokable class, `($user): bool` — or `Gate::define('manageKinetixAnnouncements', …)`, which always wins. A test that defines the gate itself hides a missing one: run `kinetix:doctor` in CI.
+
 ## Documentation
 
 For full details, reference `docs/announcements.md` (published at https://happones.github.io/kinetix/announcements).

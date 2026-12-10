@@ -67,6 +67,29 @@ disk setting to configure. Queue placement follows the same per-class
 `->queue()` override `Exporter` already has (see below) — there's no separate
 global queue connection setting either.
 
+### Who may open it
+
+`viewKinetixReportsCenter` decides who may open the Reports Center (its report types, runs and schedules endpoints). Until your app decides, Kinetix
+answers it **only in the `local` environment**: in production every request
+gets a 403, and `kinetix:doctor` reports it (a warning in local, an error
+anywhere else). Decide in one place, in config:
+
+```php
+// config/kinetix.php
+'reports_center' => [
+    // A permission, asked in the current team…
+    'authorize' => 'reports.view',
+    // …or a callback, ($user): bool.
+    // 'authorize' => [App\Kinetix\Access::class, 'reports'],
+],
+```
+
+or define the ability yourself, which always wins over `authorize`:
+
+```php
+Gate::define('viewKinetixReportsCenter', fn ($user) => $user->isAdmin());
+```
+
 ---
 
 ## 1. Define a report type
@@ -138,7 +161,8 @@ KinetixReportsCenter::register(\App\Reports\SomeOtherReport::class);
 
 ### Who may run a report
 
-The `viewKinetixReportsCenter` gate opens the Reports Center. Each report then
+The `viewKinetixReportsCenter` ability opens the Reports Center (see
+[Who may open it](#who-may-open-it)). Each report then
 answers for itself through the `authorize()` it inherits from `Exporter`: the
 `viewAny` policy of its model when the model has one, the ability `ability()`
 names, or your own override.

@@ -661,7 +661,12 @@ return [
     // Add `kinetix.api-log` to your API group; schedule kinetix:api-logs:prune.
     // With teams on, a row belongs to the caller's team.
     'api_logs' => [
-        'enabled'           => env('KINETIX_API_LOGS_ENABLED', false),
+        'enabled' => env('KINETIX_API_LOGS_ENABLED', false),
+
+        // Who may open it when the app defines no gate: null = local only,
+        // a permission name, or [Class::class, 'method'].
+        'authorize' => null,
+
         'teams'             => env('KINETIX_API_LOGS_TEAMS'),
         'log_request_body'  => env('KINETIX_API_LOGS_REQUEST_BODY', false),
         'log_response_body' => env('KINETIX_API_LOGS_RESPONSE_BODY', false),
@@ -675,8 +680,13 @@ return [
     // driver: auto | spatie | barryvdh | dompdf ('auto' = first installed).
     'pdf' => [
         'enabled' => env('KINETIX_PDF_ENABLED', false),
-        'driver'  => env('KINETIX_PDF_DRIVER', 'auto'),
-        'teams'   => env('KINETIX_PDF_TEAMS'),
+
+        // Who may open it when the app defines no gate: null = local only,
+        // a permission name, or [Class::class, 'method'].
+        'authorize' => null,
+
+        'driver' => env('KINETIX_PDF_DRIVER', 'auto'),
+        'teams'  => env('KINETIX_PDF_TEAMS'),
     ],
 
     // ── Search ──────────────────────────────────────────────────── docs: search
@@ -898,6 +908,10 @@ return [
     // ── Announcements ("What's new") ─────────────────────── docs: announcements
     'announcements' => [
         'enabled' => env('KINETIX_ANNOUNCEMENTS_ENABLED', false),
+
+        // Who may open it when the app defines no gate: null = local only,
+        // a permission name, or [Class::class, 'method'].
+        'authorize' => null,
 
         // Entries per feed request without `?limit=` (max 50).
         'feed_limit' => env('KINETIX_ANNOUNCEMENTS_FEED_LIMIT', 20),
@@ -1394,6 +1408,10 @@ return [
     'queue' => [
         'enabled' => env('KINETIX_QUEUE_ENABLED', false),
 
+        // Who may open it when the app defines no gate: null = local only,
+        // a permission name, or [Class::class, 'method'].
+        'authorize' => null,
+
         // Watched without Horizon; connection null = default.
         'queues' => [
             ['connection' => null, 'queue' => 'default'],
@@ -1406,6 +1424,10 @@ return [
     // ── Health widget (spatie/laravel-health) ────────────────────── docs: health
     'health' => [
         'enabled' => env('KINETIX_HEALTH_ENABLED', false),
+
+        // Who may open it when the app defines no gate: null = local only,
+        // a permission name, or [Class::class, 'method'].
+        'authorize' => null,
 
         // ms
         'poll' => env('KINETIX_HEALTH_POLL', 30000),
@@ -1421,7 +1443,12 @@ return [
     // With teams on, a NULL-team template is the global default a team can override.
     'mail_templates' => [
         'enabled' => env('KINETIX_MAIL_TEMPLATES_ENABLED', false),
-        'teams'   => env('KINETIX_MAIL_TEMPLATES_TEAMS'),
+
+        // Who may open it when the app defines no gate: null = local only,
+        // a permission name, or [Class::class, 'method'].
+        'authorize' => null,
+
+        'teams' => env('KINETIX_MAIL_TEMPLATES_TEAMS'),
 
         // Test emails go to 'self' (the user's address) or 'any'.
         'test_recipients' => env('KINETIX_MAIL_TEMPLATES_TEST_RECIPIENTS', 'self'),
@@ -1455,6 +1482,10 @@ return [
     'reports_center' => [
         'enabled' => env('KINETIX_REPORTS_CENTER_ENABLED', false),
 
+        // Who may open it when the app defines no gate: null = local only,
+        // a permission name, or [Class::class, 'method'].
+        'authorize' => null,
+
         // Where Report subclasses are discovered.
         'discover_path'      => app_path('Kinetix/Reports'),
         'discover_namespace' => 'App\\Kinetix\\Reports',
@@ -1473,6 +1504,10 @@ return [
     // ConfidentialCast encrypts a column and masks it until the session unlocks it.
     'confidential' => [
         'enabled' => env('KINETIX_CONFIDENTIAL_ENABLED', false),
+
+        // Who may open it when the app defines no gate: null = local only,
+        // a permission name, or [Class::class, 'method'].
+        'authorize' => null,
 
         // 'local' (APP_KEY) or a KeyManager class (your KMS or Vault).
         'key_manager' => env('KINETIX_CONFIDENTIAL_KEY_MANAGER', 'local'),

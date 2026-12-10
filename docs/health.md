@@ -51,10 +51,24 @@ The widget reads the **stored** results, so it reflects the last scheduled run.
 ],
 ```
 
-### Authorization
+### Who may open it
 
-The endpoint is gated by the `viewKinetixHealth` ability. Kinetix defines a
-default that **allows it only in `local`** — define your own for production:
+`viewKinetixHealth` decides who may read the health endpoint. Until your app decides, Kinetix
+answers it **only in the `local` environment**: in production every request
+gets a 403, and `kinetix:doctor` reports it (a warning in local, an error
+anywhere else). Decide in one place, in config:
+
+```php
+// config/kinetix.php
+'health' => [
+    // A permission, asked in the current team…
+    'authorize' => 'health.view',
+    // …or a callback, ($user): bool.
+    // 'authorize' => [App\Kinetix\Access::class, 'health'],
+],
+```
+
+or define the ability yourself, which always wins over `authorize`:
 
 ```php
 Gate::define('viewKinetixHealth', fn ($user) => $user->isAdmin());

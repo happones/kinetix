@@ -26,6 +26,10 @@ productized version — every run is tracked, cancellable, retryable, and
 downloadable from a UI. The two systems are independent; use whichever fits,
 or both.
 
+## Access (REQUIRED)
+
+The host must decide who passes `viewKinetixReportsCenter`: until it does, Kinetix answers it **only in `local`**, so the module works on a laptop and answers 403 to everyone in production (`kinetix:doctor`: warning in local, error elsewhere). Decide in one place — `'reports_center' => ['authorize' => 'reports.view']` (a permission, asked in the current team) or `[Class::class, 'method']` / an invokable class, `($user): bool` — or `Gate::define('viewKinetixReportsCenter', …)`, which always wins. A test that defines the gate itself hides a missing one: run `kinetix:doctor` in CI.
+
 ## Documentation
 
 For full details, reference `docs/reports-center.md` (published at

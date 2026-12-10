@@ -21,8 +21,24 @@ php artisan migrate
 'mail_templates' => ['enabled' => env('KINETIX_MAIL_TEMPLATES_ENABLED', true)],
 ```
 
-The manager and test endpoints are gated by the `viewKinetixMail` ability
-(defaults to allow in `local` — define your own for production):
+### Who may open it
+
+`viewKinetixMail` decides who may use the manager and test endpoints. Until your app decides, Kinetix
+answers it **only in the `local` environment**: in production every request
+gets a 403, and `kinetix:doctor` reports it (a warning in local, an error
+anywhere else). Decide in one place, in config:
+
+```php
+// config/kinetix.php
+'mail_templates' => [
+    // A permission, asked in the current team…
+    'authorize' => 'mail-templates.manage',
+    // …or a callback, ($user): bool.
+    // 'authorize' => [App\Kinetix\Access::class, 'mailTemplates'],
+],
+```
+
+or define the ability yourself, which always wins over `authorize`:
 
 ```php
 Gate::define('viewKinetixMail', fn ($user) => $user->isAdmin());
