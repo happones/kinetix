@@ -401,11 +401,19 @@ For a custom layout, compose the presentational
 
 ### 2. Activation page
 
-Render `<KinetixMemberActivation :email="email" :action="action">` from the page
-named by `membership.activation_view` (default `Kinetix/MemberActivation`),
-forwarding the `email` and `action` props the controller passes. Email is fixed
-(from the provision); the member only sets a name + password, posting back to the
-signed `action` URL.
+Render `<KinetixMemberActivation>` from the page named by
+`membership.activation_view` (default `Kinetix/MemberActivation`), forwarding the
+`identifier`, `email`, `team`, `name` and `action` props the controller passes.
+The identifier is fixed (from the provision); the name field starts with the name
+given at invitation (editable, required); the form posts back to the signed
+`action` URL.
+
+After activating, the member lands on the intended URL, else
+`membership.redirect_after`: a path (default `/`), a route name (its
+`{current_team}` / `tenancy.team_parameters` parameter filled with the
+invitation's team route key), or `[Class::class, 'method']` given
+`($user, MemberProvision $provision)` returning a URL. The team comes from the
+invitation, never the session; an unbuildable route lands on `/` (reported).
 
 ---
 

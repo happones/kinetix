@@ -86,7 +86,9 @@ Enable the module in `config/kinetix.php`:
     // Inertia page rendered for the set-password screen
     'activation_view'   => env('KINETIX_MEMBERSHIP_ACTIVATION_VIEW', 'Kinetix/MemberActivation'),
 
-    // Where to send a member after a successful activation
+    // Where a member lands after activating: a path, a route name (its team
+    // parameter filled from the invitation) or [Class::class, 'method'].
+    // See "Where the member lands" below.
     'redirect_after'    => env('KINETIX_MEMBERSHIP_REDIRECT', '/'),
 
     // Optional callables to (de)attach the activated user to the host's own team
@@ -1002,8 +1004,9 @@ file at **`resources/js/pages/Kinetix/MemberActivation.vue`** (that's what the
 default `membership.activation_view` resolves to — or change the config to any
 page you already have), forwarding the props the controller passes —
 `identifier` (the email, username or phone the member is known by), `email`,
-`team` (the name of the business they are joining, `null` without teams) and
-the signed `action` URL:
+`team` (the name of the business they are joining, `null` without teams),
+`name` (the name typed when they were invited, `null` when none was) and the
+signed `action` URL:
 
 ```vue
 <script setup lang="ts">
@@ -1013,6 +1016,7 @@ defineProps<{
   identifier?: string | null;
   email?: string | null;
   team?: string | null;
+  name?: string | null;
   action: string;
 }>();
 </script>
@@ -1022,6 +1026,7 @@ defineProps<{
     :identifier="identifier"
     :email="email"
     :team="team"
+    :name="name"
     :action="action"
   />
 </template>
@@ -1032,8 +1037,34 @@ a set-password form that names no business reads like any phishing page.
 
 <Screenshot name="member-activation" alt="Member activation — set password" />
 
-Email is fixed (it came from the provision); the member only sets a name and
-password, and the form posts back to the signed `action` URL.
+Email is fixed (it came from the provision). The name field starts with the
+name given at invitation, so the member only checks it (they can still change
+it; it stays required) and sets a password. The form posts back to the signed
+`action` URL.
+
+### 7.3 Where the member lands
+
+Once activated, the member is signed in and sent to the page they were trying
+to open before, if any, else to `membership.redirect_after`, which takes one of:
+
+| Value | Lands on |
+|---|---|
+| A path (`'/'`, the default, or `'/start'`) | that path |
+| A route name (`'dashboard'`) | that route. Its team parameter (`{current_team}`, or one in `tenancy.team_parameters`) is filled with the team of the invitation, by the team's route key, so `/{current_team}/dashboard` becomes `/abarrotes/dashboard`. A route with no team parameter gets none. |
+| A callable array `[Class::class, 'method']` | the URL it returns, given `($user, MemberProvision $provision)`; an empty answer lands on `/` |
+
+```php
+// config/kinetix.php
+'membership' => [
+    'redirect_after' => 'dashboard',
+    // or: [App\Support\AfterActivation::class, 'url'],
+],
+```
+
+The team always comes from the invitation, never from the session, so a member
+invited to one team never lands in another. A route that can't be built with
+the team alone (it needs other parameters, or the invitation has no team
+because teams are off) lands on `/`, and the error is reported to your log.
 
 ---
 

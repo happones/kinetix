@@ -454,7 +454,9 @@ return [
         // 'email' | 'username' | 'phone'; one of `credentials.identity.fields`.
         'identifier'      => env('KINETIX_MEMBERSHIP_IDENTIFIER', 'email'),
         'activation_view' => env('KINETIX_MEMBERSHIP_ACTIVATION_VIEW', 'Kinetix/MemberActivation'),
-        'redirect_after'  => env('KINETIX_MEMBERSHIP_REDIRECT', '/'),
+        // After activation: a path, a route name (team filled from the
+        // invitation) or [Class::class, 'method'] given ($user, $provision).
+        'redirect_after' => env('KINETIX_MEMBERSHIP_REDIRECT', '/'),
 
         // Callbacks that (de)attach the user to your team pivot, given
         // ($user, MemberProvision). Required with teams on.

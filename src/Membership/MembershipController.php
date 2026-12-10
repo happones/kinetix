@@ -24,12 +24,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\UrlGenerationException;
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Enumerable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
@@ -441,6 +444,8 @@ class MembershipController
                 // Who is inviting them: a set-password page that names no
                 // business reads like any phishing form.
                 'team' => $this->teamName($provision),
+                // The name typed at invitation, as the field's starting value.
+                'name' => $provision->name,
             ],
         );
     }
@@ -451,15 +456,85 @@ class MembershipController
      */
     protected function teamName(MemberProvision $provision): ?string
     {
+        $name = $this->provisionTeam($provision)?->getAttribute('name');
+
+        return is_string($name) && $name !== '' ? $name : null;
+    }
+
+    /**
+     * The team a provision joins, when the app has a Team model. Null without
+     * teams, or when the team is gone.
+     */
+    protected function provisionTeam(MemberProvision $provision): ?Model
+    {
         $model = $provision->team_id !== null ? HostKeys::teamModel() : null;
 
         if ($model === null) {
             return null;
         }
 
-        $name = $model::query()->find($provision->team_id)?->getAttribute('name');
+        $team = $model::query()->find($provision->team_id);
 
-        return is_string($name) && $name !== '' ? $name : null;
+        return $team instanceof Model ? $team : null;
+    }
+
+    /**
+     * Where a member lands once activated, per
+     * `kinetix.membership.redirect_after`: a callable array given
+     * ($user, MemberProvision) and returning a URL, a route name (its team
+     * parameter filled with the provision's team), or a URL path.
+     */
+    protected function redirectAfterActivation(mixed $user, MemberProvision $provision): string
+    {
+        $setting  = config('kinetix.membership.redirect_after', '/');
+        $callback = ConfigCallback::resolve($setting);
+
+        if ($callback !== null) {
+            $url = $callback($user, $provision);
+
+            return is_string($url) && $url !== '' ? $url : '/';
+        }
+
+        if (! is_string($setting) || $setting === '') {
+            return '/';
+        }
+
+        $route = Route::getRoutes()->getByName($setting);
+
+        if ($route === null) {
+            return $setting;
+        }
+
+        try {
+            return route($setting, $this->teamRouteParameters($route, $provision));
+        } catch (UrlGenerationException $e) {
+            // A route needing more than the team (or a team the provision
+            // lacks): the member is signed in already, so land them home.
+            report($e);
+
+            return '/';
+        }
+    }
+
+    /**
+     * The provision's team for each team parameter the route carries.
+     *
+     * @return array<string, mixed>
+     */
+    protected function teamRouteParameters(RoutingRoute $route, MemberProvision $provision): array
+    {
+        if ($provision->team_id === null) {
+            return [];
+        }
+
+        $key        = $this->provisionTeam($provision)?->getRouteKey() ?? $provision->team_id;
+        $parameters = [];
+
+        foreach (array_intersect(KinetixTeams::teamParametersOf($route), $route->parameterNames()) as $name) {
+            $parameters[$name] = $key;
+        }
+
+        return $parameters;
     }
 
     /**
@@ -540,7 +615,7 @@ class MembershipController
 
         MemberActivated::dispatch($provision, $user, $stored, false);
 
-        return redirect()->intended((string) config('kinetix.membership.redirect_after', '/'));
+        return redirect()->intended($this->redirectAfterActivation($user, $provision));
     }
 
     /**

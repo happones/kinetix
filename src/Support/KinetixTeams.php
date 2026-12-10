@@ -119,6 +119,19 @@ class KinetixTeams
     public static function teamParameters(?Request $request = null): array
     {
         $request ??= request();
+        $route = $request->route();
+
+        return static::teamParametersOf($route instanceof RoutingRoute ? $route : null);
+    }
+
+    /**
+     * {@see teamParameters()} for a given route rather than the request's:
+     * what to fill with a team when building a URL to that route.
+     *
+     * @return list<string>
+     */
+    public static function teamParametersOf(?RoutingRoute $route): array
+    {
         $parameters = ['current_team'];
 
         foreach ((array) config('kinetix.tenancy.team_parameters', ['team']) as $parameter) {
@@ -127,8 +140,7 @@ class KinetixTeams
             }
         }
 
-        $route    = $request->route();
-        $declared = $route instanceof RoutingRoute ? $route->getAction('kinetix_team_parameter') : null;
+        $declared = $route?->getAction('kinetix_team_parameter');
 
         if (is_string($declared) && $declared !== '') {
             $parameters[] = $declared;

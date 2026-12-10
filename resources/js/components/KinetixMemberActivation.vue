@@ -11,12 +11,12 @@ import KinetixLabel from './KinetixLabel.vue';
 /**
  * The public set-password screen a provisioned member lands on from their
  * activation link. The identifier is fixed (it came from the provision); the
- * member only picks a name and password. `action` is the signed URL the server passed in —
+ * member only confirms their name and picks a password. `action` is the signed URL the server passed in —
  * the form posts back to it, so the signature is preserved.
  *
  * Mount it from the page named by `kinetix.membership.activation_view`
- * (default `Kinetix/MemberActivation`), passing the `identifier` and `action`
- * props the Membership controller provides.
+ * (default `Kinetix/MemberActivation`), passing the `identifier`, `team`,
+ * `name` and `action` props the Membership controller provides.
  */
 const props = withDefaults(
     defineProps<{
@@ -29,8 +29,10 @@ const props = withDefaults(
         action: string;
         /** The business they are joining, so the page says who is asking. */
         team?: string | null;
+        /** The name typed when they were invited: the field starts with it. */
+        name?: string | null;
     }>(),
-    { identifier: null, email: null, team: null },
+    { identifier: null, email: null, team: null, name: null },
 );
 
 /** What to show the person so they know whose account they are activating. */
@@ -39,7 +41,7 @@ const shownIdentifier = computed(() => props.identifier ?? props.email ?? '');
 const { t } = useI18n();
 
 const form = useForm({
-    name: '',
+    name: props.name ?? '',
     password: '',
     password_confirmation: '',
 });

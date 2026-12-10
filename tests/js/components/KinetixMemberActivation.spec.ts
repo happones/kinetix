@@ -33,4 +33,25 @@ describe('KinetixMemberActivation', () => {
 
         expect(wrapper.text()).not.toContain('You were invited');
     });
+
+    it('starts the name field with the name typed at invitation', () => {
+        const wrapper = mountWith({
+            identifier: 'jane@example.com',
+            name: 'Jane Doe',
+        });
+
+        const input = wrapper.find('#activation-name')
+            .element as HTMLInputElement;
+
+        expect(input.value).toBe('Jane Doe');
+    });
+
+    it('leaves the name empty when the invitation had none', () => {
+        const wrapper = mountWith({ identifier: 'jane@example.com' });
+
+        const input = wrapper.find('#activation-name')
+            .element as HTMLInputElement;
+
+        expect(input.value).toBe('');
+    });
 });

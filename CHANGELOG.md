@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.301.0] - 2026-12-09
+
+### Added
+
+- **The activation page starts with the name given at invitation.** The name typed when inviting was stored on the provision but never reached the page, so the person typed it again (the field is required). `showActivation()` now passes `name`, and `<KinetixMemberActivation>` takes a `name` prop as the field's starting value; the field stays editable and required.
+- **`membership.redirect_after` takes a route name or a callback.** Every activation landed on one fixed path, so an app with the team in its URLs (`/{team}/dashboard`) had nowhere to send the new member but its public home. It now takes a path (as before), a route name, whose team parameter (`{current_team}` or one in `tenancy.team_parameters`) is filled with the invitation's team by its route key, or `[Class::class, 'method']` given `($user, MemberProvision $provision)` and returning a URL. The team comes from the invitation, never the session. A route that can't be built with the team alone lands on `/` and is reported. The intended URL still wins, as before.
+- `KinetixTeams::teamParametersOf($route)`: the team parameters of a given route, for building URLs to it.
+
+### Upgrade notes
+
+- **(published)** If your `Kinetix/MemberActivation` page declares its props, add `name?: string | null` and pass `:name="name"` (see the docs' activation page). A page whose root is `<KinetixMemberActivation>` already receives it through attribute fallthrough.
+- A `redirect_after` that is also the name of a route now goes to that route rather than being used as a relative path.
+
 ## [0.300.0] - 2026-12-09
 
 ### Added
