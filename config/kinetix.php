@@ -157,6 +157,10 @@ return [
     'formats' => [
         'date'     => env('KINETIX_DATE_FORMAT', 'll'),
         'datetime' => env('KINETIX_DATETIME_FORMAT', 'lll'),
+
+        // Timezone dates are shown in: an IANA name, or [Class::class, 'method']
+        // given the current team. Null = as they come (app.timezone). Display only.
+        'display_timezone' => env('KINETIX_DISPLAY_TIMEZONE'),
     ],
 
     // ── Notifications ──────────────────────────────────── docs: notifications

@@ -82,7 +82,7 @@ class TextEntry extends Entry
         $value = $this->resolveEnumState($value);
 
         // Apply date formatting (localized isoFormat or plain PHP format).
-        $value = $this->formatDateValue($value);
+        $value = $this->formatDateValue($value, $record);
 
         // Apply money formatting (localized intl currency).
         $value = $this->formatMoneyValue($value);

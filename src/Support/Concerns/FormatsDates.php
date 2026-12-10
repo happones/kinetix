@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Support\Concerns;
 
 use Carbon\CarbonInterface;
+use Closure;
+use Happones\Kinetix\Support\DisplayTimezone;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
@@ -30,6 +33,12 @@ trait FormatsDates
     protected ?string $isoDateFormat = null;
 
     protected ?string $dateLocale = null;
+
+    /**
+     * The timezone to show this value in, or a closure given the record.
+     * Null falls back to `config('kinetix.formats.display_timezone')`.
+     */
+    protected string|Closure|null $displayTimezone = null;
 
     /**
      * Format as a date. With no argument, uses the localized default from
@@ -98,6 +107,20 @@ trait FormatsDates
         return $this;
     }
 
+    /**
+     * Show the value in this timezone (an IANA name such as
+     * `America/Mexico_City`), or a closure given the record that returns one.
+     * Overrides `config('kinetix.formats.display_timezone')` for this
+     * column/entry. A date without a time (a `date` cast or a `Y-m-d`
+     * string) is never shifted.
+     */
+    public function timezone(string|Closure|null $timezone): static
+    {
+        $this->displayTimezone = $timezone;
+
+        return $this;
+    }
+
     protected function hasDateFormatting(): bool
     {
         return $this->dateFormat !== null || $this->isoDateFormat !== null;
@@ -107,11 +130,13 @@ trait FormatsDates
      * Apply the configured date formatting to a raw value (Carbon instance or
      * parseable string). Non-date values pass through untouched.
      */
-    protected function formatDateValue(mixed $value): mixed
+    protected function formatDateValue(mixed $value, ?Model $record = null): mixed
     {
         if (! $this->hasDateFormatting()) {
             return $value;
         }
+
+        $dateOnly = $this->isDateOnly($value, $record);
 
         if (! $value instanceof CarbonInterface) {
             if (! is_string($value)) {
@@ -121,10 +146,56 @@ trait FormatsDates
             $value = Carbon::parse($value);
         }
 
+        if (! $dateOnly && ($zone = $this->resolveDisplayTimezone($record)) !== null) {
+            // A copy: the model's own attribute must keep its timezone.
+            $value = $value->copy()->setTimezone($zone);
+        }
+
         if ($this->isoDateFormat !== null) {
             return $value->locale($this->dateLocale ?? app()->getLocale())->isoFormat($this->isoDateFormat);
         }
 
         return $value->format((string) $this->dateFormat);
+    }
+
+    /**
+     * The timezone this value is shown in: the column's own, else the app's
+     * `kinetix.formats.display_timezone`, else null (as it comes).
+     */
+    protected function resolveDisplayTimezone(?Model $record): ?string
+    {
+        $zone = $this->displayTimezone instanceof Closure
+            ? ($this->displayTimezone)($record)
+            : $this->displayTimezone;
+
+        return DisplayTimezone::valid($zone) ?? DisplayTimezone::current();
+    }
+
+    /**
+     * A calendar date with no time of day: shifting it to another timezone
+     * would move it to the day before or after. Known from a `Y-m-d` string,
+     * or from a `date` / `immutable_date` cast on the attribute.
+     */
+    protected function isDateOnly(mixed $value, ?Model $record): bool
+    {
+        if (is_string($value)) {
+            return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1;
+        }
+
+        if ($record === null) {
+            return false;
+        }
+
+        $segments  = explode('.', $this->getName());
+        $attribute = array_pop($segments);
+        $owner     = $segments === [] ? $record : data_get($record, implode('.', $segments));
+
+        if (! $owner instanceof Model) {
+            return false;
+        }
+
+        $cast = $owner->getCasts()[$attribute] ?? null;
+
+        return is_string($cast) && preg_match('/^(immutable_)?date(:|$)/', $cast) === 1;
     }
 }

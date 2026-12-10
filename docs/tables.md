@@ -292,6 +292,7 @@ Displays text strings with additional formatting structures:
 - `dateTime(?string $format = null)`: Same semantics, defaulting to `config('kinetix.formats.datetime')` (default `lll`, includes the time).
 - `isoDate(?string $format = null)` / `isoDateTime(?string $format = null)`: Format with explicit Carbon isoFormat tokens, localized (`->isoDate('LL')` → "9 de julio de 2026" in `es`).
 - `locale(string $locale)`: Override the formatting locale for this column (defaults to `app()->getLocale()`).
+- `timezone(string|Closure|null $timezone)`: Show the date in this timezone (`'America/Mexico_City'`), or a closure given the record that returns one. Without it, dates show in `config('kinetix.formats.display_timezone')`, and with that null, as they come (`app.timezone` for Eloquent dates). See [Timezone of displayed dates](#timezone-of-displayed-dates).
 - `money(string $currency = 'USD', int $divideBy = 1, ?string $locale = null)`: Formats as **localized currency** via intl (`$1,234.50` in `en`, `1.234,50 €` in `de`). `$divideBy` converts minor units (`100` for cents); the locale resolves from the argument, then the column `->locale()`, then the app locale.
 - `limit(int $limit)`: Truncates text.
 - `description(string|Closure $description, string $position = 'below')`: Displays secondary description lines.
@@ -300,6 +301,48 @@ Displays text strings with additional formatting structures:
 - `html(bool $condition = true)`: Render the value as HTML (a `RichEditor` attribute). **The value is trusted as-is — sanitize user-generated content server-side.** Combined with `limit()`, tags are stripped BEFORE truncating so the cut never breaks markup mid-tag.
 - `url(string|Closure $url, bool $openUrlInNewTab = false)`: Turns the cell value into a link, per record (`->url(fn (Post $p) => route('posts.show', $p))`). Unlike `Table::recordUrl()` (the whole row), this links just this column. `openUrlInNewTab()` also exists standalone.
 - `wrap(bool $condition = true)`: Lets long values wrap onto multiple lines instead of the table's single-line nowrap default.
+
+#### Timezone of displayed dates
+
+Eloquent dates arrive in `app.timezone`, UTC on most servers. Shown as they
+are, anything a team in Mexico City records after 18:00 reads as the next day.
+Set the zone dates are **shown** in:
+
+```php
+// config/kinetix.php
+'formats' => [
+    // An IANA name, or [Class::class, 'method'] given the current team (null outside one).
+    'display_timezone' => [App\Support\TeamClock::class, 'zone'],
+],
+```
+
+```php
+namespace App\Support;
+
+use Illuminate\Database\Eloquent\Model;
+
+class TeamClock
+{
+    public static function zone(?Model $team): ?string
+    {
+        return $team?->timezone ?? 'America/Mexico_City';
+    }
+}
+```
+
+It applies to every `date()`, `dateTime()`, `isoDate()` and `isoDateTime()`
+column and infolist entry; `->timezone()` overrides it for one of them. The
+callback runs once per request and team. An unknown zone name counts as none.
+
+- **A calendar date is never shifted.** A value cast as `date` or
+  `immutable_date` (any format), or a `Y-m-d` string, has no time of day, and
+  moving it to another zone would show the day before. Only values with a time
+  are converted.
+- **Display only.** Stored values, queries, filters, exports and the date
+  pickers stay in `app.timezone`; the pickers' *Today*/*Now* presets still
+  read that clock.
+- `Happones\Kinetix\Support\DisplayTimezone::current()` returns the zone for
+  the current request, for dates you format yourself.
 
 > **Rating recipe** — no dedicated column needed:
 > `TextColumn::make('score')->formatStateUsing(fn ($v) => str_repeat('★', (int) $v) . str_repeat('☆', 5 - (int) $v))`.

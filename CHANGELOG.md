@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.303.0] - 2026-12-09
+
+### Added
+
+- **Dates can be shown in the reader's timezone.** Columns and infolist entries showed a date in the zone it came in, `app.timezone` (UTC on most servers), so anything a team in Mexico City recorded after 18:00 read as the next day. New `kinetix.formats.display_timezone` (`KINETIX_DISPLAY_TIMEZONE`): an IANA name, or `[Class::class, 'method']` given the current team (null outside one) and returning one, run once per request and team. `TextColumn` and `TextEntry` get `->timezone(string|Closure)`, a zone or a closure given the record, which overrides it. Null (the default) keeps today's output.
+- A calendar date is never shifted: a `date` / `immutable_date` cast (any format) or a `Y-m-d` string is shown as stored. Stored values, queries, filters, exports and the date pickers stay in `app.timezone`.
+- `Happones\Kinetix\Support\DisplayTimezone::current()`: the zone for the current request, for dates the app formats itself.
+
+### Upgrade notes
+
+- `FormatsDates::formatDateValue()` (protected) takes an optional `?Model $record` second argument. A subclass of `TextColumn` or `TextEntry` that overrides it must accept that argument.
+
 ## [0.302.0] - 2026-12-09
 
 ### Added
