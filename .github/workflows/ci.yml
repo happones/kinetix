@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
 
+# Composer downloads dist zips from GitHub: anonymous, they hit GitHub's rate
+# limit (HTTP 429) on busy runners. The workflow's own token lifts it.
+env:
+  COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.GITHUB_TOKEN }}"}}'
+
 jobs:
   php-tests:
     name: PHP ${{ matrix.php }} - ${{ matrix.dependency-version }}
@@ -16,7 +21,7 @@ jobs:
         php: ['8.3', '8.4']
         dependency-version: [prefer-lowest, prefer-stable]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -26,7 +31,10 @@ jobs:
           coverage: none
 
       - name: Install dependencies
-        run: composer update --${{ matrix.dependency-version }} --prefer-dist --no-interaction --no-progress
+        # One retry: a transient network or rate-limit failure is not a test failure.
+        run: |
+          composer update --${{ matrix.dependency-version }} --prefer-dist --no-interaction --no-progress \
+            || (sleep 30 && composer update --${{ matrix.dependency-version }} --prefer-dist --no-interaction --no-progress)
 
       - name: Run tests
         run: vendor/bin/testbench package:test
@@ -35,32 +43,32 @@ jobs:
     name: PHPStan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
           coverage: none
-      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: composer install --prefer-dist --no-interaction --no-progress || (sleep 30 && composer install --prefer-dist --no-interaction --no-progress)
       - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
   code-style:
     name: Pint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
           coverage: none
-      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: composer install --prefer-dist --no-interaction --no-progress || (sleep 30 && composer install --prefer-dist --no-interaction --no-progress)
       - run: vendor/bin/pint --test
 
   frontend:
     name: Front-end (Vitest + vue-tsc)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
