@@ -11,6 +11,8 @@ vi.mock('@/composables/useKinetixHttp', async (importOriginal) => ({
 
 import {
     memberFieldErrors,
+    memberRoleLabel,
+    roleLabel,
     useKinetixMembers,
 } from '@/composables/useKinetixMembers';
 import type { KinetixMemberProvision } from '@/types/kinetix';
@@ -117,5 +119,38 @@ describe('memberFieldErrors', () => {
         expect(memberFieldErrors(httpError(500))).toEqual({});
         expect(memberFieldErrors(new Error('network'))).toEqual({});
         expect(memberFieldErrors(null)).toEqual({});
+    });
+});
+
+/**
+ * `\b\w` knows only ASCII, so an accented letter split the word:
+ * `Nóminas QA1209` showed as `NóMinas QA1209` in the invitations.
+ */
+describe('roleLabel', () => {
+    it('capitalizes accented and ñ words without splitting them', () => {
+        expect(roleLabel('nóminas')).toBe('Nóminas');
+        expect(roleLabel('dirección')).toBe('Dirección');
+        expect(roleLabel('compañía_central')).toBe('Compañía Central');
+        expect(roleLabel('árbitro-único')).toBe('Árbitro Único');
+    });
+
+    it('keeps headline-casing slugs', () => {
+        expect(roleLabel('support-agent')).toBe('Support Agent');
+        expect(roleLabel('billing_admin')).toBe('Billing Admin');
+        expect(roleLabel('admin team')).toBe('Admin Team');
+        expect(roleLabel('qa1209')).toBe('Qa1209');
+    });
+
+    it('shows a name a person wrote with capitals as it is', () => {
+        expect(roleLabel('Nóminas QA1209')).toBe('Nóminas QA1209');
+        expect(roleLabel('iPhone ventas')).toBe('iPhone ventas');
+        expect(roleLabel('billing_Admin')).toBe('billing_Admin');
+    });
+
+    it('is the fallback when the app gave no label', () => {
+        expect(memberRoleLabel('nóminas')).toBe('Nóminas');
+        expect(
+            memberRoleLabel('nóminas', [{ name: 'nóminas', label: 'Payroll' }]),
+        ).toBe('Payroll');
     });
 });

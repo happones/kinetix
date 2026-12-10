@@ -38,12 +38,25 @@ const ALL_ABILITIES: KinetixMemberAbilities = {
 };
 
 /**
- * Headline-case a role slug for display (`support-agent` → `Support Agent`).
+ * Headline-case a role slug for display (`support-agent` → `Support Agent`,
+ * `nóminas` → `Nóminas`). A name that already has a capital letter was written
+ * by a person (`Nóminas QA1209`, `iPhone ventas`) and is shown as it is.
  * Shared by every role select in the membership UI, so the provisioner and the
  * member list render the same labels on the same screen.
  */
 export function roleLabel(name: string): string {
-    return name.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    if (name !== name.toLowerCase()) {
+        return name;
+    }
+
+    // `\p{L}`, not `\b\w`: those know only ASCII, so `ó` split a word in two.
+    // `toUpperCase()`, not the locale one, so a Turkish browser shows the same.
+    return name
+        .replace(/[-_]+/g, ' ')
+        .replace(
+            /(^|\s)(\p{L})/gu,
+            (_, space: string, letter: string) => space + letter.toUpperCase(),
+        );
 }
 
 /**

@@ -319,8 +319,10 @@ public static function for(string $name, int|string|null $teamId): ?string
 ```
 
 Return `null` to defer. Next come the seeder's presets, translated in every
-shipped locale (`admin`, `editor`, `viewer`), and finally the name itself
-(headline-cased by the picker). Labels are resolved per request, in the user's
+shipped locale (`admin`, `editor`, `viewer`), and finally the name itself:
+an all-lowercase slug is headline-cased by the picker (`support-agent` →
+`Support Agent`, `nóminas` → `Nóminas`), and a name that already has a capital
+letter (`Nóminas QA1209`) is shown as written. Labels are resolved per request, in the user's
 locale. The Roles screen itself is unchanged.
 
 #### Enforcing a field-level permission (`->can()`)

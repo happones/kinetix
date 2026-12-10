@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.301.1] - 2026-12-09
+
+### Fixed
+
+- **A role name with accents or ñ showed a capital in the middle of a word** (`Nóminas QA1209` read `NóMinas QA1209` in the invitations' role picker and member cards). `roleLabel()` capitalized with `\b\w`, which knows only ASCII letters, so `ó` split the word. It now capitalizes the first letter of each word with Unicode letter classes (`nóminas` → `Nóminas`, `support-agent` → `Support Agent`, as before), and shows a name that already has a capital letter as it is, since a person wrote it that way. **(published)** `resources/js/composables/useKinetixMembers.ts`.
+
 ## [0.301.0] - 2026-12-09
 
 ### Added
