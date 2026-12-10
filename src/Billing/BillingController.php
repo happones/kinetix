@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Billing;
 
+use Closure;
 use Happones\Kinetix\Billing\Exceptions\BillingActionException;
 use Happones\Kinetix\Data\BillingAbilitiesData;
 use Happones\Kinetix\Data\PlanData;
@@ -92,7 +93,13 @@ class BillingController
         $manager = $this->authorizedManager($request, 'manage');
 
         $validated = $request->validate([
-            'plan_slug'      => ['required', 'string', 'exists:plans,slug'],
+            // One answer for an unknown slug and for a plan this billable may
+            // not pick, so a guessed slug never confirms that the plan exists.
+            'plan_slug' => ['required', 'string', static function (string $attribute, mixed $value, Closure $fail) use ($manager): void {
+                if (! is_string($value) || ! $manager->mayChoosePlan($value)) {
+                    $fail('validation.exists')->translate();
+                }
+            }],
             'payment_method' => ['nullable', 'string'],
             'cycle'          => ['nullable', 'in:monthly,yearly'],
         ]);

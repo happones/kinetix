@@ -13,6 +13,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.302.0] - 2026-12-09
+
+### Added
+
+- **`billing.plan_available`: which plans each billable may pick.** A callable array (or invokable class) given `($billable, Plan $plan)` and returning bool; null keeps the default, the active plans. The billing page lists the plans it allows and `POST billing/subscribe` accepts only those, so a plan negotiated for one team can stay inactive (out of the public catalog) and be offered to that team alone. `BillingManager::planAvailable($plan)` and `mayChoosePlan($slug)` expose the same answer to app code.
+- **Each role in `GET permissions/roles` carries `label`**, resolved like the members screen (`permissions.role_label`, then the translated presets, else null). `<KinetixRolesOverview>`, `<KinetixRoleMatrix>`, `<KinetixRoleManager>` and the delete dialog title roles with it, else with the name made readable (`night-shift` → `Night Shift`); the role editor still edits the `name`. New `roleTitle(role)` in `useKinetixMembers`. **(published)** those components, `resources/js/composables/useKinetixMembers.ts` and `resources/js/types/kinetix.ts`.
+
+### Security
+
+- **`POST billing/subscribe` took any plan in the table, active or not.** The only check was that the slug existed, so a customer who sent the slug of a retired plan, an old price row or another team's custom plan got that plan, with its price and limits. Subscribe now takes only the plans the billable may pick (active ones by default), plus the plan it is already on, so a customer on a retired price can still change its billing cycle. An unknown slug and a refused one get the same validation error, so a guessed slug never confirms that a plan exists. `BillingManager::subscribe()` called from app code does not apply the rule.
+- **Every team saw how many people hold the super-admin role.** Inside a team the Roles screen listed the protected roles, with a count that included assignments made without a team: platform staff, who are not members of that team. Inside a team, protected roles (`permissions.protected_roles`, the super-admin by default) are now listed only to a super-admin, and `usersCount` counts only the current team's assignments. A teamless assignment grants nothing inside a team, so it was never a member there. Outside any team the teamless ones are counted, as before. The in-use check before a delete still counts both.
+
+### Upgrade notes
+
+- A host that lets customers subscribe to inactive plans on purpose must allow them in `billing.plan_available`.
+- A screen of your own that reads `usersCount` for a global role now gets the current team's members only.
+
 ## [0.301.1] - 2026-12-09
 
 ### Fixed

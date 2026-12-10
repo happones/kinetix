@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Data;
 
+use Happones\Kinetix\Permissions\RoleLabels;
 use Happones\Kinetix\Permissions\SuperAdmin;
 use Spatie\LaravelData\Data;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 #[TypeScript]
@@ -27,6 +29,12 @@ class RoleData extends Data
          * check, so a UI listing its permissions would show it as having none.
          */
         public bool $isSuperAdmin = false,
+        /**
+         * The name people read: the host's `permissions.role_label`, else the
+         * translated preset (admin, editor, viewer), else null and the UI
+         * makes the name readable itself.
+         */
+        public ?string $label = null,
     ) {}
 
     /**
@@ -47,6 +55,15 @@ class RoleData extends Data
             $usersCount !== null ? (int) $usersCount : null,
             $isGlobal,
             $role->name === SuperAdmin::role(),
+            RoleLabels::label($role->name, self::currentTeamId()),
         );
+    }
+
+    /** The permissions team the request runs in, or null outside one. */
+    protected static function currentTeamId(): int|string|null
+    {
+        $teamId = app(PermissionRegistrar::class)->getPermissionsTeamId();
+
+        return is_int($teamId) || is_string($teamId) ? $teamId : null;
     }
 }

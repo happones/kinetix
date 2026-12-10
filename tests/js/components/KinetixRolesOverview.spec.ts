@@ -103,18 +103,44 @@ describe('KinetixRolesOverview', () => {
         remove.mockClear();
     });
 
+    it('titles each role with its label, else its name made readable', () => {
+        roles.value = [
+            {
+                id: 1,
+                name: 'editor',
+                label: 'Editor de contenido',
+                permissions: [],
+                usersCount: 1,
+            },
+            {
+                id: 2,
+                name: 'night-shift',
+                label: null,
+                permissions: [],
+                usersCount: 2,
+            },
+        ];
+
+        const w = mountOverview();
+
+        expect(w.text()).toContain('Editor de contenido');
+        expect(w.text()).toContain('Night Shift');
+        expect(w.text()).not.toContain('night-shift');
+        w.unmount();
+    });
+
     it('renders role cards with member counts and granted-module summary', () => {
         const w = mountOverview();
 
-        expect(w.text()).toContain('admin');
+        expect(w.text()).toContain('Admin');
         expect(w.text()).toContain('3 members');
-        expect(w.text()).toContain('nurse');
+        expect(w.text()).toContain('Nurse');
         expect(w.text()).toContain('12 members');
 
         // nurse's card lists Patients (granted) but not Billing (none granted).
         const nurseCard = w
             .findAll('.grid > div')
-            .find((card) => card.text().includes('nurse'));
+            .find((card) => card.text().includes('Nurse'));
         expect(nurseCard?.text()).toContain('Patients');
         expect(nurseCard?.text()).not.toContain('Billing');
         w.unmount();
@@ -184,7 +210,7 @@ describe('KinetixRolesOverview', () => {
 
         const nurseHeader = [
             ...document.body.querySelectorAll('thead th button'),
-        ].find((btn) => btn.textContent?.trim() === 'nurse') as HTMLElement;
+        ].find((btn) => btn.textContent?.trim() === 'Nurse') as HTMLElement;
         nurseHeader.click();
         await w.vm.$nextTick();
 

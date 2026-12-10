@@ -294,10 +294,13 @@ escalating past their own level — **all bypassed for a super-admin**:
 3. **Protected roles & self-lockout** — roles in `permissions.protected_roles`
    (default: the super-admin role) can't be created/renamed/edited/deleted here,
    and any change that would revoke the actor's own `roles.manage` is rolled back
-   (403). This runs inside a DB transaction.
+   (403). This runs inside a DB transaction. Inside a team they are not even
+   listed, except to a super-admin.
 4. **Roles in use can't be deleted** — a role with members (counted in the
-   current team + global assignments; `usersCount` is team-scoped the same way)
-   422s on delete; the delete dialog shows the count.
+   current team + teamless assignments) 422s on delete; the delete dialog shows
+   the count. `usersCount` on the cards counts only the current team's
+   assignments (teamless ones grant nothing inside a team). Each listed role
+   carries `label` (`permissions.role_label`, then the presets, else null).
 5. **Global roles** — a super-admin can create one from the editor's
    "Global role (all teams)" toggle (`global: true` on POST; 403 for anyone
    else). A role's team never changes after creation. For invite pickers use

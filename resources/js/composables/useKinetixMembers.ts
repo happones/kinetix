@@ -60,6 +60,17 @@ export function roleLabel(name: string): string {
 }
 
 /**
+ * The title of a listed role (the roles screens): its label when the server
+ * resolved one, else the humanized name.
+ */
+export function roleTitle(role: {
+    name: string;
+    label?: string | null;
+}): string {
+    return role.label || roleLabel(role.name);
+}
+
+/**
  * A role's display label: the app's own label when it gave one (roles from
  * the app's own logic), else the humanized name.
  */

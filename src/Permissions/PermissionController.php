@@ -74,8 +74,9 @@ class PermissionController
         Gate::authorize('roles.manage');
 
         $roles = $this->visibleRoles()
+            ->when($this->hidesProtectedRoles(request()->user()), fn (Builder $query) => $query->whereNotIn('name', $this->protectedRoles()))
             ->with('permissions')
-            ->withCount(['users' => fn (Builder $query) => $this->scopeAssignmentsToTeam($query)])
+            ->withCount(['users' => fn (Builder $query) => $this->scopeMembersToTeam($query)])
             ->get()
             ->map(static fn ($role): RoleData => RoleData::fromModel($role))
             ->values();
@@ -84,12 +85,43 @@ class PermissionController
     }
 
     /**
+     * Inside a team, the protected roles (the super-admin) belong to the
+     * platform: nobody can assign or edit them there, and listing one would
+     * tell every team how many people run the platform. A super-admin still
+     * sees them.
+     */
+    protected function hidesProtectedRoles(mixed $user): bool
+    {
+        return $this->teamsActive()
+            && app(PermissionRegistrar::class)->getPermissionsTeamId() !== null
+            && ! SuperAdmin::check($user);
+    }
+
+    /**
      * Constrain a role→users pivot query to the current team's assignments
-     * (plus global, team-NULL ones). Spatie's `Role::users()` relation is
-     * team-blind, so without this a GLOBAL role's `usersCount` would leak the
-     * total across every tenant.
+     * (plus teamless ones). Spatie's `Role::users()` relation is team-blind,
+     * so without this a GLOBAL role's count would span every tenant. The
+     * in-use check before a delete reads it: a delete would strip the
+     * teamless holders too.
      */
     protected function scopeAssignmentsToTeam(Builder $query): Builder
+    {
+        return $this->constrainAssignments($query, withTeamless: true);
+    }
+
+    /**
+     * The assignments that make someone a member holding the role here: the
+     * current team's only. A teamless assignment grants nothing inside a team
+     * (spatie reads the team's own rows), so platform staff holding a global
+     * role are not counted in every team. Outside any team the teamless ones
+     * are the ones that count.
+     */
+    protected function scopeMembersToTeam(Builder $query): Builder
+    {
+        return $this->constrainAssignments($query, withTeamless: false);
+    }
+
+    protected function constrainAssignments(Builder $query, bool $withTeamless): Builder
     {
         if (! $this->teamsActive()) {
             return $query;
@@ -99,8 +131,10 @@ class PermissionController
         $teamsKey = $this->teamsKey();
         $teamId   = app(PermissionRegistrar::class)->getPermissionsTeamId();
 
-        return $query->where(function (Builder $inner) use ($pivot, $teamsKey, $teamId): void {
-            $inner->whereNull("{$pivot}.{$teamsKey}");
+        return $query->where(function (Builder $inner) use ($pivot, $teamsKey, $teamId, $withTeamless): void {
+            if ($teamId === null || $withTeamless) {
+                $inner->whereNull("{$pivot}.{$teamsKey}");
+            }
 
             if ($teamId !== null) {
                 $inner->orWhere("{$pivot}.{$teamsKey}", $teamId);
@@ -249,7 +283,10 @@ class PermissionController
 
         if ($count > 0) {
             throw ValidationException::withMessages([
-                'role' => [(string) __('kinetix.permissions_role_in_use', ['role' => $role->name, 'count' => $count])],
+                'role' => [(string) __('kinetix.permissions_role_in_use', [
+                    'role'  => RoleLabels::label($role->name, app(PermissionRegistrar::class)->getPermissionsTeamId()) ?? $role->name,
+                    'count' => $count,
+                ])],
             ]);
         }
     }

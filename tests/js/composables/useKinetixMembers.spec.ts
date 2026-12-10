@@ -13,6 +13,7 @@ import {
     memberFieldErrors,
     memberRoleLabel,
     roleLabel,
+    roleTitle,
     useKinetixMembers,
 } from '@/composables/useKinetixMembers';
 import type { KinetixMemberProvision } from '@/types/kinetix';
@@ -126,6 +127,22 @@ describe('memberFieldErrors', () => {
  * `\b\w` knows only ASCII, so an accented letter split the word:
  * `Nóminas QA1209` showed as `NóMinas QA1209` in the invitations.
  */
+describe('roleTitle', () => {
+    it('prefers the label the server resolved', () => {
+        expect(roleTitle({ name: 'cashiers', label: 'Cajeros' })).toBe(
+            'Cajeros',
+        );
+    });
+
+    it('falls back to the readable name without a label', () => {
+        expect(roleTitle({ name: 'night_shift', label: null })).toBe(
+            'Night Shift',
+        );
+        expect(roleTitle({ name: 'super-admin' })).toBe('Super Admin');
+        expect(roleTitle({ name: 'cashiers', label: '' })).toBe('Cashiers');
+    });
+});
+
 describe('roleLabel', () => {
     it('capitalizes accented and ñ words without splitting them', () => {
         expect(roleLabel('nóminas')).toBe('Nóminas');

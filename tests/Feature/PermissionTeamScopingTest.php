@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tests\Feature;
 
 use Happones\Kinetix\Permissions\PermissionRegistry;
+use Happones\Kinetix\Permissions\SuperAdmin;
 use Happones\Kinetix\Tests\Concerns\CreatesPermissionTables;
 use Happones\Kinetix\Tests\TestCase;
 use Illuminate\Database\Eloquent\Model;
@@ -149,10 +150,17 @@ class PermissionTeamScopingTest extends TestCase
 
     public function test_the_listing_marks_the_super_admin_role(): void
     {
-        $this->actingInTeamA();
+        $manager = $this->actingInTeamA();
 
         $this->roleInTeam(self::TEAM_A, 'a-editors');
         Role::firstOrCreate(['name' => 'super-admin', 'guard_name' => 'web', 'team_id' => null]);
+
+        // Inside a team only a super-admin is shown the role at all.
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId(null);
+        $manager->assignRole('super-admin');
+        $registrar->setPermissionsTeamId(self::TEAM_A);
+        SuperAdmin::flush();
 
         $roles = collect($this->getJson('/_kinetix/permissions/roles')->json())->keyBy('name');
 

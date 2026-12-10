@@ -601,6 +601,8 @@ export interface KinetixRole {
     global?: boolean;
     /** The super-admin role: every permission, though it holds none. */
     isSuperAdmin?: boolean;
+    /** The name people read (`permissions.role_label`, else a preset); null = show the name readably. */
+    label?: string | null;
 }
 
 /** Impersonation state shared from the server (for the banner). */

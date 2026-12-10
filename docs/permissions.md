@@ -320,10 +320,15 @@ public static function for(string $name, int|string|null $teamId): ?string
 
 Return `null` to defer. Next come the seeder's presets, translated in every
 shipped locale (`admin`, `editor`, `viewer`), and finally the name itself:
-an all-lowercase slug is headline-cased by the picker (`support-agent` →
-`Support Agent`, `nóminas` → `Nóminas`), and a name that already has a capital
-letter (`Nóminas QA1209`) is shown as written. Labels are resolved per request, in the user's
-locale. The Roles screen itself is unchanged.
+an all-lowercase slug is headline-cased (`support-agent` → `Support Agent`,
+`nóminas` → `Nóminas`), and a name that already has a capital letter
+(`Nóminas QA1209`) is shown as written. Labels are resolved per request, in
+the user's locale.
+
+The Roles screens (`<KinetixRolesOverview>`, `<KinetixRoleMatrix>`,
+`<KinetixRoleManager>`) title each role the same way: every role in
+`GET permissions/roles` carries `label` (null when nothing labels it). The
+role editor still shows and edits the `name`.
 
 #### Enforcing a field-level permission (`->can()`)
 
@@ -964,9 +969,16 @@ takeover of that role's permissions. A role's team can't change after
 creation — the global toggle only exists on create, and only for super-admins
 (anyone else sending `global: true` gets a 403).
 
-Member counts (`usersCount`) shown on the role cards are scoped the same way:
-the current team's assignments plus global ones — a global role never leaks
-how many users hold it in *other* teams.
+Member counts (`usersCount`) shown on the role cards count only the current
+team's assignments. A global role never leaks how many users hold it in
+*other* teams, and an assignment made without a team (platform staff) is not
+counted either: inside a team it grants nothing, so it is not a member of that
+team. Outside any team, the teamless assignments are the ones counted.
+
+Inside a team, the **protected roles** (`permissions.protected_roles`, the
+super-admin by default) are not listed at all, except to a super-admin. Nobody
+can assign or edit them from a team, and showing one would tell every company
+how many people run the platform. Without teams they are listed as before.
 
 ::: tip The classic accident: a seeder that ran without team context
 `Role::create(['name' => 'admin'])` from a seeder or `tinker` has **no** team id,

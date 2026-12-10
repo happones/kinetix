@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { roleTitle } from '@/composables/useKinetixMembers';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixRole } from '@/types/kinetix';
 import KinetixButton from '../KinetixButton.vue';
@@ -40,7 +41,7 @@ const { t } = useI18n();
         >
             {{
                 t('kinetix.role_delete_members_warning', {
-                    role: role.name,
+                    role: roleTitle(role),
                     count: role.usersCount,
                 })
             }}

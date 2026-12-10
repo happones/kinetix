@@ -3,6 +3,7 @@ import { Globe } from '@lucide/vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixCan } from '@/composables/useKinetixCan';
+import { roleTitle } from '@/composables/useKinetixMembers';
 import { useKinetixRoleEditor } from '@/composables/useKinetixRoleEditor';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixRole } from '@/types/kinetix';
@@ -94,7 +95,7 @@ async function onDelete(role: KinetixRole): Promise<void> {
                     <span class="gap-2 flex items-center">
                         <span
                             class="text-sm font-medium truncate text-foreground"
-                            >{{ role.name }}</span
+                            >{{ roleTitle(role) }}</span
                         >
                         <span
                             v-if="role.isGlobal"

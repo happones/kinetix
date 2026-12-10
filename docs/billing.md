@@ -235,6 +235,7 @@ Users get trial access immediately upon registration without providing their pay
 | `resolve_billable` | `null` | Callable array (or invokable class) receiving `($user)` that returns a non-user billable |
 | `authorize` | `null` | Callable array (or invokable class) receiving `($user, $billable, string $ability)` that decides `view` / `manage`; replaces the built-in rules ([Authorization](#authorization)) |
 | `before_new_subscription` | `null` | Callable array (or invokable class) receiving `($billable, Plan $plan, string $priceId, string $type)` right before a new subscription is created; throw `BillingActionException` to refuse it ([One subscription per billable](#one-subscription-per-billable)) |
+| `plan_available` | `null` | Callable array (or invokable class) receiving `($billable, Plan $plan)` that decides which plans the billable may pick; null = active plans ([Which plans a billable may pick](#which-plans-a-billable-may-pick)) |
 | `auto_routes` | `false` | Auto-register the bundled routes |
 | `route_prefix` / `route_name` | `billing` / `billing.` | Route group prefix + name |
 | `middleware` | `['web', 'auth']` | Route group middleware |
@@ -276,6 +277,55 @@ The slug is generated from the name automatically. Feature-gating helpers:
 | `priceFor('monthly'\|'yearly')` | Float price for the cycle |
 | `stripePriceId('monthly'\|'yearly')` | Stripe price id for the cycle |
 | `isFree()` | `true` when `is_free` column is `true` or `monthly_price <= 0` |
+
+### Which plans a billable may pick
+
+The billing page lists, and `POST billing/subscribe` accepts, only the plans
+the billable may pick. By default those are the **active** ones
+(`is_active = true`): a retired plan or an old price row stays in the table for
+the customers already on it, but nobody can subscribe to it by sending its slug.
+
+A plan the billable is **already on** stays reachable even when it is no longer
+offered, so a customer on a retired price can still switch between monthly and
+yearly billing.
+
+To offer plans per billable, for example a price negotiated with one company,
+keep that plan inactive (so it is not in the public catalog) and decide in
+`billing.plan_available`:
+
+```php
+// config/kinetix.php
+'billing' => [
+    // ($billable, Plan $plan): bool
+    'plan_available' => [App\Billing\CustomPlans::class, 'isAvailableTo'],
+],
+```
+
+```php
+namespace App\Billing;
+
+use Happones\Kinetix\Billing\Plan;
+
+class CustomPlans
+{
+    public static function isAvailableTo($billable, Plan $plan): bool
+    {
+        // With team billing the billable is the team. `custom_for` is a key
+        // this app keeps in the plan's features: the team it was made for.
+        return $plan->is_active
+            || $plan->featureValue('custom_for') === $billable->getKey();
+    }
+}
+```
+
+The same answer drives both places: the page shows that team its own plan next
+to the catalog, and every other team gets a validation error if it sends the
+slug. An unknown slug and a plan the billable may not pick get the **same**
+error, so a guessed slug never confirms that a plan exists.
+
+The rule guards the HTTP endpoint. `BillingManager::subscribe()` called from
+your own code (an admin assigning a plan, a seeder) does not ask it; check
+`$manager->mayChoosePlan($slug)` there if you want the same rule.
 
 ### Feature gating from the billable
 

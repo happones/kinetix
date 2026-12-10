@@ -3,6 +3,7 @@ import { Check, Globe, Pencil, Plus, ShieldCheck, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixCan } from '@/composables/useKinetixCan';
+import { roleTitle } from '@/composables/useKinetixMembers';
 import { useKinetixRoleEditor } from '@/composables/useKinetixRoleEditor';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixPermissionFeature, KinetixRole } from '@/types/kinetix';
@@ -225,7 +226,7 @@ async function confirmDelete(): Promise<void> {
                             <p
                                 class="font-semibold leading-8 break-words text-foreground"
                             >
-                                {{ role.name }}
+                                {{ roleTitle(role) }}
                             </p>
                             <div
                                 v-if="
@@ -363,7 +364,7 @@ async function confirmDelete(): Promise<void> {
                                         :disabled="!canModify(role)"
                                         @click="openEdit(role)"
                                     >
-                                        {{ role.name }}
+                                        {{ roleTitle(role) }}
                                     </button>
                                 </th>
                             </tr>

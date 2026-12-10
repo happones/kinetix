@@ -160,6 +160,31 @@ class HttpBillable extends Authenticatable
     }
 }
 
+/** A billable already subscribed to a given plan (Cashier's currentPlan()). */
+class HttpBillableOnPlan extends HttpBillable
+{
+    public ?Plan $onPlan = null;
+
+    public function currentPlan(): ?Plan
+    {
+        return $this->onPlan;
+    }
+}
+
+/** The host's rule: a custom plan belongs to the billable whose id it names. */
+class HttpCustomPlans
+{
+    /** @var array<int, array{0: mixed, 1: string}> */
+    public static array $calls = [];
+
+    public static function isAvailableTo(mixed $billable, Plan $plan): bool
+    {
+        self::$calls[] = [$billable?->getKey(), $plan->slug];
+
+        return $plan->is_active || $plan->slug === 'custom-'.$billable?->getKey();
+    }
+}
+
 /**
  * The billing routes are the package's money path — subscribe, payment methods,
  * invoices, cancel/resume — and were previously only exercised through the
@@ -279,6 +304,87 @@ class BillingHttpTest extends TestCase
             ->assertSessionHasErrors('plan_slug');
 
         $this->assertSame([], $billable->calls);
+    }
+
+    public function test_an_inactive_plan_is_refused_like_an_unknown_one_and_not_listed(): void
+    {
+        Plan::create(['name' => 'Retired', 'slug' => 'retired', 'monthly_price' => 19, 'stripe_monthly_price_id' => 'price_old', 'is_active' => false]);
+        $billable = $this->billable();
+
+        $unknown = $this->actingAs($billable)
+            ->post(route('billing.subscribe'), ['plan_slug' => 'does-not-exist'])
+            ->assertSessionHasErrors('plan_slug')
+            ->getSession()->get('errors')->get('plan_slug');
+
+        $inactive = $this->actingAs($billable)
+            ->post(route('billing.subscribe'), ['plan_slug' => 'retired', 'payment_method' => 'pm_1'])
+            ->assertSessionHasErrors('plan_slug')
+            ->getSession()->get('errors')->get('plan_slug');
+
+        // A guessed slug learns nothing: the same words as a plan that never was.
+        $this->assertSame($unknown, $inactive);
+        $this->assertSame([], $billable->calls);
+
+        $this->actingAs($billable)
+            ->withHeader('X-Inertia', 'true')
+            ->withHeader('X-Inertia-Version', '1')
+            ->get(route('billing.index'))
+            ->assertJsonCount(1, 'props.plans')
+            ->assertJsonPath('props.plans.0.slug', 'pro');
+    }
+
+    public function test_the_hosts_rule_offers_a_custom_plan_to_its_billable_only(): void
+    {
+        HttpCustomPlans::$calls = [];
+        config()->set('kinetix.billing.plan_available', [HttpCustomPlans::class, 'isAvailableTo']);
+
+        $owner = HttpBillable::create([]);
+        $other = HttpBillable::create([]);
+        Plan::create(['name' => 'Negotiated', 'slug' => 'custom-'.$owner->getKey(), 'monthly_price' => 99, 'stripe_monthly_price_id' => 'price_custom', 'is_active' => false]);
+
+        config()->set('kinetix.billing.resolve_billable', fn () => $owner);
+
+        $this->actingAs($owner)
+            ->withHeader('X-Inertia', 'true')
+            ->withHeader('X-Inertia-Version', '1')
+            ->get(route('billing.index'))
+            ->assertJsonCount(2, 'props.plans');
+
+        $this->actingAs($owner)
+            ->post(route('billing.subscribe'), ['plan_slug' => 'custom-'.$owner->getKey(), 'payment_method' => 'pm_1'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(['create:price_custom:pm_1'], $owner->calls);
+        $this->assertContains([$owner->getKey(), 'custom-'.$owner->getKey()], HttpCustomPlans::$calls);
+
+        config()->set('kinetix.billing.resolve_billable', fn () => $other);
+
+        $this->actingAs($other)
+            ->withHeader('X-Inertia', 'true')
+            ->withHeader('X-Inertia-Version', '1')
+            ->get(route('billing.index'))
+            ->assertJsonCount(1, 'props.plans');
+
+        $this->actingAs($other)
+            ->post(route('billing.subscribe'), ['plan_slug' => 'custom-'.$owner->getKey(), 'payment_method' => 'pm_1'])
+            ->assertSessionHasErrors('plan_slug');
+
+        $this->assertSame([], $other->calls);
+    }
+
+    public function test_the_plan_a_billable_is_on_stays_reachable_after_it_is_retired(): void
+    {
+        $legacy = Plan::create(['name' => 'Pro 2025', 'slug' => 'pro--2025', 'monthly_price' => 25, 'stripe_monthly_price_id' => 'price_pro_2025_m', 'stripe_yearly_price_id' => 'price_pro_2025_y', 'is_active' => false]);
+
+        $billable         = HttpBillableOnPlan::create([]);
+        $billable->onPlan = $legacy;
+        config()->set('kinetix.billing.resolve_billable', fn () => $billable);
+
+        $this->actingAs($billable)
+            ->post(route('billing.subscribe'), ['plan_slug' => 'pro--2025', 'payment_method' => 'pm_1', 'cycle' => 'yearly'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(['create:price_pro_2025_y:pm_1'], $billable->calls);
     }
 
     public function test_subscribing_rejects_an_unknown_billing_cycle(): void

@@ -171,6 +171,70 @@ class PermissionRoleGuardsTest extends TestCase
         $this->assertSame(1, $editor['usersCount']);
     }
 
+    public function test_a_teams_count_leaves_out_teamless_assignments(): void
+    {
+        $this->roleInTeam(null, 'editor');
+
+        // Platform staff hold the global role without a team: that grants
+        // nothing inside team A, so team A must not count it.
+        $staff = GuardedPermUser::create(['name' => 'Staff']);
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+        $staff->assignRole('editor');
+
+        $inA = GuardedPermUser::create(['name' => 'In A']);
+        $this->assignInTeam(self::TEAM_A, $inA, 'editor');
+
+        $this->actingInTeamA();
+
+        $editor = collect($this->getJson('/_kinetix/permissions/roles')->assertOk()->json())->firstWhere('name', 'editor');
+
+        $this->assertSame(1, $editor['usersCount']);
+    }
+
+    public function test_the_super_admin_role_is_not_listed_inside_a_team_except_to_a_super_admin(): void
+    {
+        $this->roleInTeam(null, 'editor');
+        $this->roleInTeam(null, 'super-admin');
+
+        $root = GuardedPermUser::create(['name' => 'Platform']);
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+        $root->assignRole('super-admin');
+
+        $this->actingInTeamA();
+
+        $names = collect($this->getJson('/_kinetix/permissions/roles')->assertOk()->json())->pluck('name');
+
+        $this->assertContains('editor', $names);
+        $this->assertNotContains('super-admin', $names);
+
+        $this->actingAsSuperAdmin();
+
+        $superAdmin = collect($this->getJson('/_kinetix/permissions/roles')->assertOk()->json())->firstWhere('name', 'super-admin');
+
+        $this->assertNotNull($superAdmin);
+        $this->assertTrue($superAdmin['isSuperAdmin']);
+        // Held without a team, so no one in team A holds it here.
+        $this->assertSame(0, $superAdmin['usersCount']);
+    }
+
+    public function test_each_role_carries_the_label_people_read(): void
+    {
+        config()->set('kinetix.permissions.role_label', static fn (string $name, int|string|null $team): ?string => $name === 'cashiers' ? "Cajeros {$team}" : null);
+
+        $this->roleInTeam(null, 'editor');
+        $this->roleInTeam(self::TEAM_A, 'cashiers');
+        $this->roleInTeam(self::TEAM_A, 'night-shift');
+
+        $this->actingInTeamA();
+
+        $roles = collect($this->getJson('/_kinetix/permissions/roles')->assertOk()->json())->keyBy('name');
+
+        $this->assertSame('Cajeros '.self::TEAM_A, $roles['cashiers']['label']);
+        $this->assertSame((string) __('kinetix::kinetix.role_preset_editor'), $roles['editor']['label']);
+        // No label: the screen makes the name readable itself.
+        $this->assertNull($roles['night-shift']['label']);
+    }
+
     public function test_deleting_a_role_still_in_use_is_rejected(): void
     {
         $role   = $this->roleInTeam(self::TEAM_A, 'writers');

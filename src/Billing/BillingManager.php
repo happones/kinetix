@@ -344,17 +344,57 @@ class BillingManager
     }
 
     /**
-     * All active plans, ordered, as DTOs.
+     * The plans this billable may pick, ordered, as DTOs: the active ones, or
+     * what the host's `billing.plan_available` callback allows.
      *
      * @return SupportCollection<int, PlanData>
      */
     public function plans(): SupportCollection
     {
         return PlanCatalog::all()
-            ->filter(static fn (Plan $plan): bool => (bool) $plan->is_active)
+            ->filter(fn (Plan $plan): bool => $this->planAvailable($plan))
             ->sortBy(static fn (Plan $plan): array => [$plan->sort_order, (float) $plan->monthly_price])
             ->map(static fn (Plan $plan): PlanData => PlanData::fromPlan($plan))
             ->values();
+    }
+
+    /**
+     * Whether this billable may pick the plan: the host's
+     * `billing.plan_available` callback, given ($billable, $plan), else
+     * whether the plan is active. A plan negotiated for one team is an
+     * inactive row the callback lets that team (and only it) see.
+     */
+    public function planAvailable(Plan $plan): bool
+    {
+        $callback = ConfigCallback::resolve(config('kinetix.billing.plan_available'));
+
+        if ($callback !== null) {
+            return (bool) $callback($this->billable, $plan);
+        }
+
+        return (bool) $plan->is_active;
+    }
+
+    /**
+     * Whether a subscribe request may name this plan: one the billable may
+     * pick, or the one it is already on (a retired price or a custom plan
+     * stays reachable to change its cycle). An unknown slug is not.
+     */
+    public function mayChoosePlan(string $planSlug): bool
+    {
+        $plan = PlanCatalog::bySlug($planSlug);
+
+        if ($plan === null) {
+            return false;
+        }
+
+        if ($this->planAvailable($plan)) {
+            return true;
+        }
+
+        $current = $this->billableCurrentPlan() ?? $this->genericTrialPlan();
+
+        return $current !== null && $current->slug === $plan->slug;
     }
 
     public function currentPlan(): ?Plan

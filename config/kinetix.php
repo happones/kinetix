@@ -1411,6 +1411,11 @@ return [
         // subscription is created; throw BillingActionException to refuse it.
         'before_new_subscription' => null,
 
+        // Callback given ($billable, $plan) returning whether that billable may
+        // pick the plan: the billing page lists those plans and subscribe takes
+        // only those (or the plan it is already on). Null = active plans.
+        'plan_available' => null,
+
         'auto_routes'  => env('KINETIX_BILLING_AUTO_ROUTES', false),
         'route_prefix' => env('KINETIX_BILLING_ROUTE_PREFIX', 'billing'),
         'route_name'   => env('KINETIX_BILLING_ROUTE_NAME', 'billing.'),

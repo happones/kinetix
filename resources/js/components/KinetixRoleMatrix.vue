@@ -3,6 +3,7 @@ import { Globe, Pencil, Plus, ShieldCheck, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixCan } from '@/composables/useKinetixCan';
+import { roleTitle } from '@/composables/useKinetixMembers';
 import { useKinetixRoleEditor } from '@/composables/useKinetixRoleEditor';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixRole } from '@/types/kinetix';
@@ -108,7 +109,7 @@ async function confirmDelete(): Promise<void> {
                     <div class="gap-2 min-w-0 flex items-center">
                         <ShieldCheck class="size-4 shrink-0 text-primary" />
                         <p class="font-semibold truncate text-foreground">
-                            {{ role.name }}
+                            {{ roleTitle(role) }}
                         </p>
                         <span
                             v-if="role.isGlobal"

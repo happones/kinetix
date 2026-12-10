@@ -103,7 +103,7 @@ describe('KinetixRoleMatrix', () => {
     it('renders role cards with member and permission counts', () => {
         const w = mountMatrix();
 
-        expect(w.text()).toContain('editor');
+        expect(w.text()).toContain('Editor');
         expect(w.text()).toContain('8 members');
         expect(w.text()).toContain('2 permissions');
     });

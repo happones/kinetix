@@ -65,7 +65,7 @@ describe('KinetixRoleManager', () => {
     it('lists roles with their permission and member counts', () => {
         const w = mountManager();
 
-        expect(w.text()).toContain('editor');
+        expect(w.text()).toContain('Editor');
         expect(w.text()).toContain('2 permissions');
         expect(w.text()).toContain('3 members');
     });
