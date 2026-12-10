@@ -10,8 +10,9 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
  * Accepts only values the field offered as options: a scalar among the keys,
- * or an array whose every element is. Empty values pass, so `required` stays
- * the job of `required`.
+ * or, for a field that holds several (a checkbox list), an array whose every
+ * element is. A single-value field refuses an array. Empty values pass, so
+ * `required` stays the job of `required`.
  *
  * @internal Added by {@see Form::strictOptions()}.
  */
@@ -20,10 +21,12 @@ final class InOptions implements ValidationRule
     /**
      * @param array<int, string>|null                             $keys    the accepted keys; null when `$related` decides
      * @param (Closure(array<int, string>): iterable<mixed>)|null $related the given keys that exist in the related table, as the table returns them
+     * @param bool                                                $list    whether the field holds several values (an array of keys)
      */
     public function __construct(
         private readonly ?array $keys,
         private readonly ?Closure $related = null,
+        private readonly bool $list = true,
     ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -39,6 +42,10 @@ final class InOptions implements ValidationRule
 
     private function accepts(mixed $value): bool
     {
+        if (is_array($value) && ! $this->list) {
+            return false;
+        }
+
         $items = is_array($value) ? $value : [$value];
         $ids   = [];
 

@@ -441,10 +441,19 @@ class Select extends Field implements ResolvesRelationships
         if ($query !== null) {
             $key = $query->getModel()->getKeyName();
 
-            return new InOptions(null, static fn (array $ids): Collection => (clone $query)->whereKey($ids)->pluck($key));
+            return new InOptions(null, static fn (array $ids): Collection => (clone $query)->whereKey($ids)->pluck($key), $this->holdsSeveralOptions());
         }
 
-        return new InOptions($this->allowedOptionKeys($record));
+        return new InOptions($this->allowedOptionKeys($record), list: $this->holdsSeveralOptions());
+    }
+
+    /**
+     * Whether the field's value is a list of option keys (a checkbox list)
+     * rather than one key. A strict form refuses a list for a one-key field.
+     */
+    protected function holdsSeveralOptions(): bool
+    {
+        return false;
     }
 
     /**

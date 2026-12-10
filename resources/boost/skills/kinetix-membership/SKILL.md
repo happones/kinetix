@@ -111,7 +111,8 @@ the JSON is cleared: the host is the source of truth from then on.
   then `migrate` adds `kinetix_member_provisions.fields`. Only apps adopting
   fields need it.
 - **Never trust option ids.** Member forms are strict: Select, Radio and
-  CheckboxList only accept their own options, so resolve option lists for
+  CheckboxList only accept their own options (Select and Radio one key, never
+  a list), so resolve option lists for
   `$context->teamId`. A remote `searchUsing()` select is NOT constrained: add a
   team-scoped `Rule::exists()`.
 - **Re-scope ids in `apply()`** by `$provision->team_id` (`whereKey(...)` on a

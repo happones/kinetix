@@ -18,6 +18,11 @@ class CheckboxList extends Select
         return 'checkbox-list';
     }
 
+    protected function holdsSeveralOptions(): bool
+    {
+        return true;
+    }
+
     /**
      * Lay the checkboxes out horizontally instead of stacked.
      */

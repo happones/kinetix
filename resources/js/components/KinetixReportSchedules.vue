@@ -44,12 +44,15 @@ const reportOptions = computed<Record<string, string>>(() =>
     Object.fromEntries(types.value.map((type) => [type.token, type.label])),
 );
 
-const frequencyOptions: Record<string, string> = {
-    once: 'Once',
-    daily: 'Daily',
-    weekly: 'Weekly',
-    monthly: 'Monthly',
-};
+// The schedule's cadences (`ReportFrequency`), in the reader's language.
+const frequencyOptions = computed<Record<string, string>>(() =>
+    Object.fromEntries(
+        (['once', 'daily', 'weekly', 'monthly'] as const).map((frequency) => [
+            frequency,
+            t(`kinetix.report_frequency_${frequency}`),
+        ]),
+    ),
+);
 
 const selectedReport = ref<string | null>(null);
 const selectedFrequency = ref<string>('daily');

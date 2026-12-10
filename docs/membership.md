@@ -596,7 +596,9 @@ and server reactivity (`live()`). Client-side `visibleWhen()` and
 
 Member forms are built in strict-options mode: every `Select`, `Radio` and
 `CheckboxList` whose options come from your `schema()` rejects a value that is
-not one of them, with the error on `fields.<name>`. Resolve option lists for
+not one of them, with the error on `fields.<name>`. A `Select` or `Radio` holds
+one key, so a list is refused even when every item is an option; only a
+`CheckboxList` takes a list. Resolve option lists for
 `$context->teamId`, and a forged id from another team never validates. A
 remote `searchUsing()` select cannot be enumerated and is **not** constrained:
 add a team-scoped `Rule::exists()` to it.

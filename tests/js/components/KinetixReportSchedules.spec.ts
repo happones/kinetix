@@ -54,6 +54,10 @@ const i18n = createI18n({
                     'Could not create the report schedule.',
                 report_launcher_title: 'Reports',
                 report_runs_loading: 'Loading report runs…',
+                report_frequency_once: 'Una vez',
+                report_frequency_daily: 'Diario',
+                report_frequency_weekly: 'Semanal',
+                report_frequency_monthly: 'Mensual',
             },
         },
     },
@@ -126,6 +130,18 @@ describe('KinetixReportSchedules', () => {
             report: 'sales',
             frequency: 'daily',
             parameters: { period: 'previous_week' },
+        });
+    });
+
+    it("offers the frequencies in the reader's language", () => {
+        const w = mountIt();
+        const frequency = w.findAllComponents({ name: 'KinetixSelect' })[1]!;
+
+        expect(frequency.props('options')).toEqual({
+            once: 'Una vez',
+            daily: 'Diario',
+            weekly: 'Semanal',
+            monthly: 'Mensual',
         });
     });
 });

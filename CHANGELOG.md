@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.305.1] - 2026-12-09
+
+### Fixed
+
+- **A strict form held a one-key field to one key.** Under `strictOptions()` (member custom fields, report parameters), a `Select` or `Radio` accepted a list whose items were all options (`color: ['red']`), so the code reading it got an array where it expected a key. Only a `CheckboxList` takes a list now; a list for a one-key field fails with `validation.in`. **Upgrade note:** a `Select` subclass of your own whose value is a list of keys overrides `protected function holdsSeveralOptions(): bool` to return `true`.
+- **The schedule editor's frequencies read in the reader's language.** `<KinetixReportSchedules>` showed *Once / Daily / Weekly / Monthly* in English whatever the locale; it now uses the `kinetix.report_frequency_*` strings the schedules list already used. **(published)** `KinetixReportSchedules.vue`.
+
 ## [0.305.0] - 2026-12-09
 
 ### Added

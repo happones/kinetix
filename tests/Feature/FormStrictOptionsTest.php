@@ -54,6 +54,18 @@ class FormStrictOptionsTest extends TestCase
         $this->assertSame([], $this->failing(['color' => null, 'size' => '', 'tags' => []]));
     }
 
+    /**
+     * A one-key field took a list of its own keys (`color: ['red']`) and the
+     * code reading it got an array where it expected a scalar.
+     */
+    public function test_a_single_value_field_refuses_a_list_of_its_own_keys(): void
+    {
+        $this->assertSame(
+            ['color', 'size', 'grouped'],
+            $this->failing(['color' => ['red'], 'size' => ['1', '2'], 'tags' => ['a'], 'grouped' => ['blue']]),
+        );
+    }
+
     public function test_a_remote_search_select_is_not_constrained(): void
     {
         $this->assertSame([], $this->failing(['remote' => 'anything']));
