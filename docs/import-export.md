@@ -1254,6 +1254,113 @@ class ProductExporter extends Exporter
 > **Warning**: an unscoped `query()` exports every tenant's rows. The context
 > travels in the queue payload — keep it to serializable scalars.
 
+### Export history (opt-in)
+
+By default an export leaves nothing behind but its notification: once the
+download link expires, the user can't get the file back, a failed export can't
+be retried, and nothing lists the exports still running. Turn the history on
+to record one row per export:
+
+```dotenv
+KINETIX_EXPORT_HISTORY=true
+```
+
+```bash
+php artisan vendor:publish --tag=kinetix-exports-migrations
+php artisan migrate
+```
+
+| Config (`kinetix.exports.…`) | Default | |
+|---|---|---|
+| `history.enabled` | `false` (`KINETIX_EXPORT_HISTORY`) | Record each export as an `ExportRun` (table `kinetix_export_runs`). |
+| `history.retention_days` | `7` | How long a finished export and its file are kept. |
+
+Then mount the history wherever it fits (a "Downloads" page, a tab):
+
+```vue
+<script setup lang="ts">
+import KinetixExportRunsTable from '@/components/kinetix/KinetixExportRunsTable.vue';
+</script>
+
+<template>
+    <KinetixExportRunsTable :poll="5000" />
+</template>
+```
+
+| Prop | Default | |
+|---|---|---|
+| `poll` | `5000` | Milliseconds between polls while an export is queued or running (at most once a minute otherwise); `0` turns polling off. |
+
+It lists the export, its status, the rows written and skipped, the format and
+when it started, with **Download**, **Cancel** (queued or running) and
+**Retry** (failed or cancelled). An `ExportAction` on the same page refreshes
+it at once (`kinetix:export-runs-changed`). The composable behind it is
+`useKinetixExportRuns({ poll })`.
+
+With the history on:
+
+- The completion notification links to the run
+  (`GET {prefix}/export-runs/{run}/download`, named `kinetix.export-runs.download`)
+  instead of a token that expires after `download_ttl`: the link works for as
+  long as the file is kept (`retention_days`).
+- A cancel stops the job at its next chunk; nothing is written or notified.
+- A failed run stores only the exception's class, never its message (it can
+  hold row data or SQL).
+- The export's name in the list is `Exporter::exportLabel()`, the model's
+  plural by default (`Products`). Override it for a clearer one:
+
+```php
+public function exportLabel(): string
+{
+    return __('Price list');
+}
+```
+
+**Who sees what.** An export file holds the rows the user who started it could
+see, so a run belongs to that user:
+
+| | Launcher | Holder of `viewAnyKinetixExportRuns` | Other members |
+|---|---|---|---|
+| List | ✓ | ✓ (the whole team) | — |
+| Download | ✓ | ✓ | 404 |
+| Cancel | ✓ | ✓ | 404 |
+| Retry | ✓ | 403 (it would export as them) | 404 |
+
+`viewAnyKinetixExportRuns` is a gate that answers `false` until the app
+defines it:
+
+```php
+Gate::define('viewAnyKinetixExportRuns', fn ($user) => $user->hasRole('admin'));
+```
+
+Download and retry ask the exporter's own `authorize()` again, so a user who
+lost access to the export since can't fetch or rerun it. Retry also re-checks
+the `view` policy of a relation manager's parent record.
+
+**Teams.** Each run stores the team it was started in
+(`KinetixTeams::keyFor('exports')`, so `kinetix.exports.teams` can turn it
+off for this module). The list, cancel and retry endpoints sit under
+`{current_team}` and only reach that team's runs. The download link has no team
+segment (the queued job builds it), so the run is found by id and held to its
+own team: the user must still be a member, and `authorize()` and the gate are
+asked inside that team. With teams off, a user sees only their own runs.
+
+### Cleaning up export files
+
+Exports, an import's failed rows and personal-data exports are written to
+`kinetix-exports/` on the private disk and opened through links that expire
+after `download_ttl` minutes. `kinetix:exports:prune` deletes:
+
+- loose files in `kinetix-exports/` older than `download_ttl`, which no link can
+  open any more, unless an export history run still keeps them;
+- completed history runs past their expiry, with their file;
+- failed and cancelled history runs older than `retention_days` (`--days=` overrides it).
+
+With `download_ttl` set to `null` links never expire, so no loose file is
+deleted. Kinetix schedules the command daily; it runs as long as the app runs
+`schedule:run`. Set `kinetix.exports.auto_prune` to `false`
+(`KINETIX_EXPORTS_AUTO_PRUNE`) to schedule it yourself, or not at all.
+
 ---
 
 ## 8. Notifications: lifecycle & custom messages

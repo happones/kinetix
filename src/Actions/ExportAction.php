@@ -53,6 +53,9 @@ class ExportAction extends Action
             ['method' => 'post', 'toast' => $exporter->getStartedNotificationBody()],
         );
 
+        // An open export history (`<KinetixExportRunsTable>`) catches up at once.
+        $this->dispatch('export-runs-changed');
+
         return $this;
     }
 
@@ -85,6 +88,6 @@ class ExportAction extends Action
                 'relation' => $descriptor,
             ]),
             ['method' => 'post', 'toast' => $exporter->getStartedNotificationBody()],
-        );
+        )->dispatch('export-runs-changed');
     }
 }

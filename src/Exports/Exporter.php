@@ -6,6 +6,7 @@ namespace Happones\Kinetix\Exports;
 
 use Closure;
 use Happones\Kinetix\Exports\Jobs\ExportProcessor;
+use Happones\Kinetix\ReportsCenter\ReportRunStatus;
 use Happones\Kinetix\Support\Concerns\CarriesQueueContext;
 use Happones\Kinetix\Support\DescriptorAudience;
 use Happones\Kinetix\Support\EloquentRelation;
@@ -489,24 +490,31 @@ abstract class Exporter
      *
      * The notification team and {@see context()} are read from the current
      * request: from the export endpoint, that request is bound to the team
-     * the export token was minted in.
+     * the export token was minted in. With `kinetix.exports.history.enabled`
+     * the export is also recorded as an {@see ExportRun}.
      *
      * @param array<string, mixed> $parameters
      */
     public function export(?Model $recipient = null, array $parameters = []): void
     {
+        $parameters = $parameters    !== [] ? $parameters : $this->parameters;
+        $context    = $this->context !== [] ? $this->context : $this->context(request());
+
+        $run = ExportRun::enabled() ? $this->recordRun($recipient, $parameters, $context) : null;
+
         $pending = ExportProcessor::dispatch(
             static::class,
             $recipient !== null ? $recipient::class : null,
             $recipient?->getKey(),
-            $parameters !== [] ? $parameters : $this->parameters,
+            $parameters,
             // The worker has no request, so the team the export was started
             // from must be captured now (null when notifications aren't
             // team-scoped — the notification then stays global).
             KinetixTeams::keyFor('notifications'),
             // What the exporter's query needs from the request it was started
             // in (its team), restored on the worker before query() runs.
-            $this->context !== [] ? $this->context : $this->context(request()),
+            $context,
+            $run?->getKey(),
         );
 
         // Only pin a specific queue when the exporter defines one; otherwise use
@@ -515,5 +523,36 @@ abstract class Exporter
         if (($queue = $this->queue()) !== null) {
             $pending->onQueue($queue);
         }
+    }
+
+    /**
+     * The name of this export in the export history: the model's plural
+     * (`Products`). Override it for a clearer one (`Price list`).
+     */
+    public function exportLabel(): string
+    {
+        return (string) str(class_basename(static::getModel()))->plural()->headline();
+    }
+
+    /**
+     * Record the export about to be queued. The context is kept only when it
+     * fits a JSON column; a retry rebuilds it from its own request otherwise.
+     *
+     * @param array<string, mixed> $parameters
+     * @param array<string, mixed> $context
+     */
+    protected function recordRun(?Model $recipient, array $parameters, array $context): ExportRun
+    {
+        $storableContext = json_encode($context) === false ? null : $context;
+
+        return ExportRun::query()->create([
+            'team_id'        => KinetixTeams::keyFor(ExportRun::kinetixTeamModule()),
+            'exporter_class' => static::class,
+            'status'         => ReportRunStatus::Pending,
+            'format'         => $this->format(),
+            'parameters'     => $parameters,
+            'context'        => $storableContext,
+            'launched_by_id' => $recipient?->getKey(),
+        ]);
     }
 }

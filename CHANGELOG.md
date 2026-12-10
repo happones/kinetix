@@ -13,6 +13,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.297.0] - 2026-12-09
+
+### Added
+
+- **Export history (opt-in).** With `kinetix.exports.history.enabled` (`KINETIX_EXPORT_HISTORY`, default `false`) every export is recorded as an `Exports\ExportRun`: who started it, in which team, its status, the rows written and skipped, and the file. The new `<KinetixExportRunsTable :poll>` **(published)** (composable `useKinetixExportRuns`) lists the current member's exports in the current team, with download, cancel (queued or running; the job stops at its next chunk) and retry (failed or cancelled). The completion notification then links to the run (`kinetix.export-runs.download`), which works for as long as the file is kept (`history.retention_days`, default 7), instead of a token that expires after `download_ttl`. A run belongs to the user who started it, since its file holds the rows they could see: other members get a 404, and the new `viewAnyKinetixExportRuns` gate (false until the app defines it) lets admins list, download and cancel the whole team's. Retry stays with the launcher. Download and retry ask the exporter's `authorize()` again inside the run's team, and retry re-checks a relation manager parent's `view` policy. A failed run stores only the exception's class, never its message. Migration `2026_01_01_000056_create_kinetix_export_runs_table` **(published)**, tag `kinetix-exports-migrations`; `kinetix:doctor` reports the history switched on without its table.
+- **`Exporter::exportLabel()`**: the export's name in the history, the model's plural by default.
+- **Export files are cleaned up.** Files in `kinetix-exports/` (exports, an import's failed rows, personal-data exports) stayed on the disk forever, though their links expire after `download_ttl`. The new `kinetix:exports:prune` deletes loose files older than `download_ttl` that no history run keeps (none when `download_ttl` is `null`), expired history runs with their files, and failed or cancelled runs past retention. Kinetix schedules it daily, so it runs wherever the app runs `schedule:run`; `kinetix.exports.auto_prune` (`KINETIX_EXPORTS_AUTO_PRUNE`) `false` turns that off.
+- `ExportAction` dispatches `kinetix:export-runs-changed`, so an open history refreshes at once.
+- TypeScript: `KinetixExportRunsPayload` **(published)**. New strings in every locale: `export_runs_export_column`, `export_runs_failed_column`, `export_runs_loading`, `export_runs_load_failed`, `export_runs_empty`, `export_run_not_cancellable`, `export_run_not_retryable` **(published)**.
+
+### Changed
+
+- `useKinetixReportRuns` now delegates to a shared `useKinetixRunsTable` composable **(published)**; its API and behaviour are unchanged.
+- `ExportProcessor`'s constructor takes a new trailing `?int $runId = null`. Code that builds the job itself keeps working.
+
+### Upgrade notes
+
+- **Old export files are deleted after this upgrade** once the scheduler runs: anything in `kinetix-exports/` on the private disk older than `kinetix.exports.download_ttl` (24 h by default), whose links had already expired. Set `KINETIX_EXPORTS_AUTO_PRUNE=false` first if you need to keep them.
+- To use the history: `php artisan vendor:publish --tag=kinetix-exports-migrations`, `php artisan migrate`, set `KINETIX_EXPORT_HISTORY=true`, re-publish the components (`php artisan vendor:publish --tag=kinetix-components --force`) and mount `<KinetixExportRunsTable />`.
+
 ## [0.296.5] - 2026-12-09
 
 ### Fixed

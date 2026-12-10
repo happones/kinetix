@@ -210,6 +210,30 @@ class ContactExporter extends Exporter
 (new ContactExporter())->export($request->user());
 ```
 
+### 2b. Export history (opt-in) and file cleanup
+
+```php
+// .env: KINETIX_EXPORT_HISTORY=true, then:
+// php artisan vendor:publish --tag=kinetix-exports-migrations && php artisan migrate
+// config kinetix.exports: history.enabled (false), history.retention_days (7), auto_prune (true)
+
+// Name shown in the history (default: the model's plural, e.g. "Contacts"):
+public function exportLabel(): string { return __('Contact list'); }
+
+// Let admins see (download, cancel) every member's exports in the team — false until defined:
+Gate::define('viewAnyKinetixExportRuns', fn ($user) => $user->hasRole('admin'));
+```
+
+```vue
+<KinetixExportRunsTable :poll="5000" />  <!-- or useKinetixExportRuns({ poll }) -->
+```
+
+- Each export becomes an `Exports\ExportRun` (status reuses `ReportRunStatus`). The completion notification links to `kinetix.export-runs.download` (lives as long as the file) instead of an expiring token.
+- A run belongs to its launcher: list/download/cancel = launcher or `viewAnyKinetixExportRuns`; retry = launcher only (it exports as them). Others get 404. Download and retry re-ask the exporter's `authorize()` in the run's team; retry re-checks a relation parent's `view` policy.
+- Team: `KinetixTeams::keyFor('exports')` stamped on the run; list/cancel/retry under `{current_team}`; the download link has no team segment and is held to the run's team (membership required). Teams off: own runs only.
+- Cancel stops the job at the next chunk. A failed run stores the exception class only.
+- `kinetix:exports:prune` (scheduled daily unless `exports.auto_prune` is false) deletes loose `kinetix-exports/` files older than `download_ttl` (none when it is null) that no run keeps, expired runs with their files, and failed/cancelled runs past retention.
+
 ---
 
 ## Best Practices

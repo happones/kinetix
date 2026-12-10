@@ -7,9 +7,11 @@ namespace Happones\Kinetix\Exports\Jobs;
 use Happones\Kinetix\Actions\Action;
 use Happones\Kinetix\Exports\DownloadToken;
 use Happones\Kinetix\Exports\Exporter;
+use Happones\Kinetix\Exports\ExportRun;
 use Happones\Kinetix\Exports\FileWriter;
 use Happones\Kinetix\NotificationPreferences\KinetixNotificationPreferences;
 use Happones\Kinetix\Notifications\Notification;
+use Happones\Kinetix\ReportsCenter\ReportRunStatus;
 use Happones\Kinetix\Support\KinetixDisk;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -18,6 +20,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Http\File;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -41,6 +44,8 @@ class ExportProcessor implements ShouldQueue
      *                                               request); stamps the notification when
      *                                               notifications are team-scoped
      * @param array<string, mixed>   $context        the exporter's context(), captured at dispatch
+     * @param int|null               $runId          the {@see ExportRun} tracking this export, when
+     *                                               the export history is on
      */
     public function __construct(
         protected string $exporterClass,
@@ -49,6 +54,7 @@ class ExportProcessor implements ShouldQueue
         protected array $parameters = [],
         protected int|string|null $teamKey = null,
         protected array $context = [],
+        protected ?int $runId = null,
     ) {}
 
     /**
@@ -66,6 +72,13 @@ class ExportProcessor implements ShouldQueue
      */
     public function failed(Throwable $e): void
     {
+        // Only the exception's class: its message can carry row data or SQL,
+        // and the history row is shown back in the UI.
+        $this->updateRun([
+            'status'        => ReportRunStatus::Failed->value,
+            'error_message' => mb_substr($e::class, 0, 255),
+        ]);
+
         $recipient = $this->resolveRecipient();
 
         if ($recipient === null) {
@@ -93,6 +106,17 @@ class ExportProcessor implements ShouldQueue
 
     public function handle(): void
     {
+        if ($this->runStatus() === ReportRunStatus::Cancelled->value) {
+            return;
+        }
+
+        $this->updateRun([
+            'status'        => ReportRunStatus::Running->value,
+            'started_at'    => now(),
+            'exported_rows' => 0,
+            'failed_rows'   => 0,
+        ]);
+
         /** @var Exporter $exporter */
         $exporter = (new $this->exporterClass)->withParameters($this->parameters)->withContext($this->context);
         $format   = $exporter->format();
@@ -108,13 +132,21 @@ class ExportProcessor implements ShouldQueue
         $writer = (new FileWriter($tempPath, $format))->withCellTypes($exporter->cellTypes());
         $writer->writeRow($exporter->headings());
 
-        $exported = 0;
-        $failed   = 0;
+        $exported  = 0;
+        $failed    = 0;
+        $cancelled = false;
 
         // A record whose mapping throws is skipped — one bad row must not cost
         // the user the other N thousand. The completion notification reports
-        // how many were skipped.
-        $exporter->eachChunk(function ($records) use ($writer, $exporter, &$exported, &$failed): void {
+        // how many were skipped. A run cancelled from the history stops at the
+        // next chunk (returning false ends the chunking).
+        $exporter->eachChunk(function ($records) use ($writer, $exporter, &$exported, &$failed, &$cancelled): bool {
+            if ($this->runStatus() === ReportRunStatus::Cancelled->value) {
+                $cancelled = true;
+
+                return false;
+            }
+
             foreach ($records as $record) {
                 try {
                     $writer->writeRow($exporter->mapRecord($record));
@@ -123,7 +155,18 @@ class ExportProcessor implements ShouldQueue
                     $failed++;
                 }
             }
+
+            $this->updateRun(['exported_rows' => $exported, 'failed_rows' => $failed]);
+
+            return true;
         });
+
+        if ($cancelled) {
+            $writer->close();
+            @unlink($tempPath);
+
+            return;
+        }
 
         // Append the totals/summary row when any column declares summarizers.
         $summaryRow = $exporter->summaryRow($exporter->resolveExportQuery());
@@ -137,10 +180,77 @@ class ExportProcessor implements ShouldQueue
         @unlink($tempPath);
 
         $downloadName = $exporter->fileName().'.'.$format;
-        $token        = DownloadToken::mint($disk, $relativePath, $downloadName, $this->recipientId);
-        $url          = route('kinetix.exports.download', ['token' => $token]);
+
+        $this->updateRun([
+            'status'        => ReportRunStatus::Completed->value,
+            'exported_rows' => $exported,
+            'failed_rows'   => $failed,
+            'format'        => $format,
+            'disk'          => $disk,
+            'path'          => $relativePath,
+            'file_name'     => $downloadName,
+            'completed_at'  => now(),
+            'expires_at'    => now()->addDays(ExportRun::retentionDays()),
+        ]);
+
+        // Cancelled after its last chunk: the file is nobody's.
+        if ($this->runStatus() === ReportRunStatus::Cancelled->value) {
+            Storage::disk($disk)->delete($relativePath);
+
+            return;
+        }
+
+        // A recorded export is downloaded from its run, for as long as its
+        // file is kept; otherwise through a link that expires.
+        $url = $this->hasRun()
+            ? route('kinetix.export-runs.download', ['run' => $this->runId])
+            : route('kinetix.exports.download', [
+                'token' => DownloadToken::mint($disk, $relativePath, $downloadName, $this->recipientId),
+            ]);
 
         $this->notify($exporter, $url, $exported, $failed);
+    }
+
+    /**
+     * Whether a history row tracks this export (the history may have been
+     * switched off, or the row pruned, since it was queued).
+     */
+    protected function hasRun(): bool
+    {
+        return $this->runStatus() !== null;
+    }
+
+    /**
+     * The tracking run's status, read fresh: a cancel lands from another
+     * request while this job runs.
+     */
+    protected function runStatus(): ?string
+    {
+        if ($this->runId === null || ! ExportRun::enabled()) {
+            return null;
+        }
+
+        $status = DB::table('kinetix_export_runs')->where('id', $this->runId)->value('status');
+
+        return is_string($status) ? $status : null;
+    }
+
+    /**
+     * Write to the tracking run, unless it was cancelled: a cancel always
+     * wins over the worker's own progress.
+     *
+     * @param array<string, mixed> $attributes
+     */
+    protected function updateRun(array $attributes): void
+    {
+        if ($this->runId === null || ! ExportRun::enabled()) {
+            return;
+        }
+
+        DB::table('kinetix_export_runs')
+            ->where('id', $this->runId)
+            ->where('status', '!=', ReportRunStatus::Cancelled->value)
+            ->update([...$attributes, 'updated_at' => now()]);
     }
 
     /**

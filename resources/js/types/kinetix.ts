@@ -2219,6 +2219,14 @@ export interface KinetixReportRunsPayload extends KinetixTableData {
     hasActive: boolean;
 }
 
+/**
+ * `GET {prefix}/export-runs` (export history): the member's exports as a
+ * table plus whether one is still pending or running.
+ */
+export interface KinetixExportRunsPayload extends KinetixTableData {
+    hasActive: boolean;
+}
+
 /** A recurring/scheduled report definition, for <KinetixReportSchedules>. */
 export interface ReportScheduleData {
     id: number | string;

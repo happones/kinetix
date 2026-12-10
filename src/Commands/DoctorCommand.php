@@ -107,6 +107,7 @@ class DoctorCommand extends Command
         $this->checkNotificationRouting();
         $this->checkConfigCallbacks();
         $this->checkTenantColumns();
+        $this->checkExportHistory();
         $this->checkIndexes();
         $this->checkWebhookSecrets();
         $this->checkChannelPhoneCountries();
@@ -1492,6 +1493,32 @@ class DoctorCommand extends Command
         $this->error_('Tenancy', count($pending).' table(s) are missing their team_id column',
             'The module is team-scoped but the table predates the tenant migration, so rows are neither '
             .'stamped nor filtered. Publish the tag and run migrate.', $pending);
+    }
+
+    /**
+     * The export history records a row per export: with the switch on and no
+     * table, every export fails before it is queued.
+     */
+    protected function checkExportHistory(): void
+    {
+        if (! config('kinetix.exports.history.enabled', false)) {
+            return;
+        }
+
+        try {
+            $exists = Schema::hasTable('kinetix_export_runs');
+        } catch (QueryException) {
+            return;
+        }
+
+        if ($exists) {
+            $this->ok('Exports', 'export history is on');
+
+            return;
+        }
+
+        $this->error_('Exports', 'export history is on but the kinetix_export_runs table is missing',
+            'Every export fails until it exists. Run: php artisan vendor:publish --tag=kinetix-exports-migrations && php artisan migrate');
     }
 
     /**

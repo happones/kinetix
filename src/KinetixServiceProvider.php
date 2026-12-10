@@ -37,6 +37,7 @@ use Happones\Kinetix\Commands\ConfidentialRotateKeyCommand;
 use Happones\Kinetix\Commands\DispatchDueReportSchedulesCommand;
 use Happones\Kinetix\Commands\DocsCheckCommand;
 use Happones\Kinetix\Commands\DoctorCommand;
+use Happones\Kinetix\Commands\ExportsPruneCommand;
 use Happones\Kinetix\Commands\FixKeyColumnsCommand;
 use Happones\Kinetix\Commands\FlowsResumeCommand;
 use Happones\Kinetix\Commands\HelpScreenshotsCommand;
@@ -92,6 +93,7 @@ use Happones\Kinetix\Docs\DocsManager;
 use Happones\Kinetix\Entitlements\EntitlementRegistry;
 use Happones\Kinetix\Entitlements\Middleware\EnsureEntitled;
 use Happones\Kinetix\Exports\ExportController;
+use Happones\Kinetix\Exports\ExportRunController;
 use Happones\Kinetix\Features\FeatureManager;
 use Happones\Kinetix\Features\Middleware\EnsureFeature;
 use Happones\Kinetix\Flash\FlashController;
@@ -214,6 +216,7 @@ use Happones\Kinetix\Wizards\Middleware\EnsureWizardCompleted;
 use Happones\Kinetix\Wizards\WizardController;
 use Happones\Kinetix\Wizards\WizardManager;
 use Illuminate\Auth\Middleware\Authorize;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Foundation\CachesConfiguration;
 use Illuminate\Contracts\Foundation\CachesRoutes;
@@ -576,6 +579,7 @@ class KinetixServiceProvider extends ServiceProvider
                 MakeReportCommand::class,
                 DispatchDueReportSchedulesCommand::class,
                 ReportRunsPruneCommand::class,
+                ExportsPruneCommand::class,
                 ConfidentialRotateKeyCommand::class,
                 ConfidentialEncryptExistingCommand::class,
                 UpgradeCommand::class,
@@ -812,6 +816,11 @@ class KinetixServiceProvider extends ServiceProvider
                 __DIR__.'/../database/migrations/2026_01_01_000048_add_team_created_index_to_kinetix_report_runs_table.php' => database_path('migrations/2026_01_01_000048_add_team_created_index_to_kinetix_report_runs_table.php'),
             ], 'kinetix-reports-center-migrations');
 
+            // Publish the optional export history migration.
+            $this->publishes([
+                __DIR__.'/../database/migrations/2026_01_01_000056_create_kinetix_export_runs_table.php' => database_path('migrations/2026_01_01_000056_create_kinetix_export_runs_table.php'),
+            ], 'kinetix-exports-migrations');
+
             // Optional: an index for the bell's query on the app's own
             // `notifications` table (`kinetix:doctor` says when it's missing).
             $this->publishes([
@@ -971,6 +980,10 @@ class KinetixServiceProvider extends ServiceProvider
 
         // Register the optional Reports Center module (queued, tracked reports)
         $this->registerReportsCenter();
+
+        // Register the optional export history and the daily export cleanup
+        $this->registerExportHistory();
+        $this->scheduleExportPrune();
 
         // Register the optional Confidential Fields module (encrypted, masked attributes)
         $this->registerConfidential();
@@ -3718,6 +3731,61 @@ class KinetixServiceProvider extends ServiceProvider
         if (config('kinetix.billing.enabled', false) && config('kinetix.billing.auto_routes', false)) {
             $this->routes(BillingRoutes::register(...));
         }
+    }
+
+    /**
+     * Register the optional export history: the team-scoped list, cancel and
+     * retry, and the run download the notification links to (not team
+     * prefixed, as it is built inside the queued job).
+     */
+    protected function registerExportHistory(): void
+    {
+        if (! config('kinetix.exports.history.enabled', false)) {
+            return;
+        }
+
+        if (! Gate::has('viewAnyKinetixExportRuns')) {
+            Gate::define('viewAnyKinetixExportRuns', static fn ($user = null): bool => false);
+        }
+
+        $this->routes(function (): void {
+            $prefix     = config('kinetix.route_prefix', '_kinetix');
+            $middleware = $this->moduleMiddleware('exports');
+
+            if (config('kinetix.teams', false)) {
+                $prefix = KinetixTeams::routePrefix($prefix);
+            }
+
+            KinetixTeams::routes($middleware)->prefix("{$prefix}")->group(function () {
+                Route::get('export-runs', [ExportRunController::class, 'index'])->name('kinetix.export-runs.index');
+                Route::post('export-runs/{run}/cancel', [ExportRunController::class, 'cancel'])->name('kinetix.export-runs.cancel');
+                Route::post('export-runs/{run}/retry', [ExportRunController::class, 'retry'])
+                    ->middleware(KinetixThrottle::middleware('kinetix-exports'))
+                    ->name('kinetix.export-runs.retry');
+            });
+
+            Route::middleware($this->moduleMiddleware('exports', teamRouted: false))
+                ->prefix((string) config('kinetix.route_prefix', '_kinetix'))
+                ->group(function () {
+                    Route::get('export-runs/{run}/download', [ExportRunController::class, 'download'])
+                        ->name('kinetix.export-runs.download');
+                });
+        });
+    }
+
+    /**
+     * Run `kinetix:exports:prune` daily from the app's scheduler (when it runs
+     * `schedule:run`). `kinetix.exports.auto_prune` false leaves it to the app.
+     */
+    protected function scheduleExportPrune(): void
+    {
+        if (! $this->app->runningInConsole() || ! config('kinetix.exports.auto_prune', true)) {
+            return;
+        }
+
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->command('kinetix:exports:prune')->daily()->name('kinetix:exports:prune')->withoutOverlapping();
+        });
     }
 
     /**

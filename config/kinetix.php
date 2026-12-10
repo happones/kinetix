@@ -88,6 +88,17 @@ return [
         'download_ttl' => env('KINETIX_EXPORT_DOWNLOAD_TTL', 1440),
 
         'start_throttle' => '10,1',
+
+        // Daily `kinetix:exports:prune` (needs `schedule:run`): drops files no
+        // link can open any more, and expired history runs.
+        'auto_prune' => env('KINETIX_EXPORTS_AUTO_PRUNE', true),
+
+        // One row per export: list, re-download, retry, cancel. Needs the
+        // kinetix-exports-migrations tag.
+        'history' => [
+            'enabled'        => env('KINETIX_EXPORT_HISTORY', false),
+            'retention_days' => env('KINETIX_EXPORT_HISTORY_RETENTION_DAYS', 7),
+        ],
     ],
 
     // ── Imports ─────────────────────────────────────── docs: import-export
