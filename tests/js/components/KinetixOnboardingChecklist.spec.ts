@@ -34,6 +34,12 @@ const i18n = createI18n({
                 onboarding_go: 'Go',
                 onboarding_status_completed: 'Completed',
                 onboarding_status_pending: 'Not completed',
+                onboarding_minimize: 'Minimize',
+                onboarding_expand: 'Show steps',
+                onboarding_completed_count: 'Completed ({count})',
+                onboarding_next: 'Next up',
+                onboarding_all_done: "You're all set",
+                onboarding_all_done_hint: 'Every step is complete.',
             },
         },
     },
@@ -112,7 +118,234 @@ describe('KinetixOnboardingChecklist', () => {
 
         expect(wrapper.find('h2').text()).toBe('Getting started');
         expect(wrapper.text()).toContain('1 of 3 complete');
-        expect(wrapper.text()).toContain('Mark as done');
+        expect(wrapper.find('[data-test="onboarding-card"]').exists()).toBe(
+            true,
+        );
+    });
+
+    describe('card variant', () => {
+        beforeEach(() => {
+            window.localStorage.clear();
+            pageProps.auth = { user: { id: 7 } };
+            pageProps.kinetix_config = { team: 'acme' };
+        });
+
+        const toggles = (wrapper: Awaited<ReturnType<typeof mountChecklist>>) =>
+            wrapper.findAll('ol button[aria-expanded]');
+
+        it('lists every pending step but opens only the next one', async () => {
+            const wrapper = await mountChecklist();
+
+            expect(toggles(wrapper).map((b) => b.text())).toEqual([
+                expect.stringContaining('Invite a teammate'),
+                expect.stringContaining('Read the quickstart'),
+            ]);
+            expect(
+                toggles(wrapper).map((b) => b.attributes('aria-expanded')),
+            ).toEqual(['true', 'false']);
+            expect(wrapper.find('a[href="/team/members"]').exists()).toBe(true);
+            expect(wrapper.text()).not.toContain('Mark as done');
+        });
+
+        it('opens another step and closes the one before', async () => {
+            const wrapper = await mountChecklist();
+
+            await toggles(wrapper)[1]!.trigger('click');
+
+            expect(
+                toggles(wrapper).map((b) => b.attributes('aria-expanded')),
+            ).toEqual(['false', 'true']);
+            expect(wrapper.find('a[href="/team/members"]').exists()).toBe(
+                false,
+            );
+
+            fetchMock.mockResolvedValue(
+                state({
+                    completedCount: 2,
+                    steps: state().steps.map((s) =>
+                        s.key === 'read-docs' ? { ...s, completed: true } : s,
+                    ),
+                }),
+            );
+            const markDone = wrapper
+                .findAll('button')
+                .find((b) => b.text() === 'Mark as done')!;
+            await markDone.trigger('click');
+            await flushPromises();
+
+            expect(fetchMock).toHaveBeenLastCalledWith(
+                '/_kinetix/onboarding/complete',
+                { method: 'POST', body: { step: 'read-docs' } },
+            );
+            // The next pending step opens again.
+            expect(
+                toggles(wrapper).map((b) => b.attributes('aria-expanded')),
+            ).toEqual(['true']);
+        });
+
+        it('folds the completed steps and shows them on request', async () => {
+            const wrapper = await mountChecklist();
+            const toggle = wrapper.find('[data-test="onboarding-done-toggle"]');
+
+            expect(toggle.text()).toContain('Completed (1)');
+            expect(toggle.attributes('aria-expanded')).toBe('false');
+            expect(wrapper.text()).not.toContain('Verify your email');
+
+            await toggle.trigger('click');
+
+            expect(toggle.attributes('aria-expanded')).toBe('true');
+            expect(wrapper.text()).toContain('Verify your email');
+        });
+
+        it('shows no completed group while nothing is done', async () => {
+            fetchMock.mockResolvedValue(
+                state({
+                    completedCount: 0,
+                    steps: state().steps.map((s) => ({
+                        ...s,
+                        completed: false,
+                    })),
+                }),
+            );
+            const wrapper = await mountChecklist();
+
+            expect(wrapper.find('[data-test="onboarding-done"]').exists()).toBe(
+                false,
+            );
+            expect(toggles(wrapper)).toHaveLength(3);
+        });
+
+        it('minimizes to the next step and remembers it for this user and team', async () => {
+            const wrapper = await mountChecklist();
+            const minimize = wrapper.find('[data-test="onboarding-minimize"]');
+
+            expect(minimize.attributes('aria-label')).toBe('Minimize');
+            await minimize.trigger('click');
+
+            const folded = wrapper.find('[data-test="onboarding-minimized"]');
+            expect(folded.text()).toContain('Next up');
+            expect(folded.text()).toContain('Invite a teammate');
+            expect(wrapper.find('ol').exists()).toBe(false);
+            expect(
+                window.localStorage.getItem(
+                    'kinetix.onboarding.minimized:7:acme',
+                ),
+            ).toBe('1');
+
+            // Another mount for the same user and team starts folded…
+            const again = await mountChecklist();
+            expect(
+                again.find('[data-test="onboarding-minimized"]').exists(),
+            ).toBe(true);
+
+            // …another team does not.
+            pageProps.kinetix_config = { team: 'globex' };
+            const other = await mountChecklist();
+            expect(other.find('ol').exists()).toBe(true);
+        });
+
+        it('says all set once complete when asked to stay', async () => {
+            fetchMock.mockResolvedValue(
+                state({
+                    complete: true,
+                    completedCount: 3,
+                    steps: state().steps.map((s) => ({
+                        ...s,
+                        completed: true,
+                    })),
+                }),
+            );
+            const wrapper = await mountChecklist({ hideWhenComplete: false });
+
+            expect(wrapper.find('h2').text()).toBe("You're all set");
+            expect(wrapper.find('ol').exists()).toBe(false);
+            expect(wrapper.text()).toContain('Completed (3)');
+        });
+
+        it('folds a finished checklist to its header when minimized', async () => {
+            window.localStorage.setItem(
+                'kinetix.onboarding.minimized:7:acme',
+                '1',
+            );
+            fetchMock.mockResolvedValue(
+                state({
+                    complete: true,
+                    completedCount: 3,
+                    steps: state().steps.map((s) => ({
+                        ...s,
+                        completed: true,
+                    })),
+                }),
+            );
+            const wrapper = await mountChecklist({ hideWhenComplete: false });
+
+            expect(wrapper.find('h2').text()).toBe("You're all set");
+            expect(
+                wrapper.find('[data-test="onboarding-minimized"]').exists(),
+            ).toBe(false);
+            expect(wrapper.find('[data-test="onboarding-done"]').exists()).toBe(
+                false,
+            );
+            expect(
+                wrapper
+                    .find('[data-test="onboarding-minimize"]')
+                    .attributes('aria-controls'),
+            ).toBeUndefined();
+        });
+
+        it('builds valid ids whatever a step key holds', async () => {
+            fetchMock.mockResolvedValue(
+                state({
+                    steps: state().steps.map((s) =>
+                        s.key === 'invite'
+                            ? { ...s, key: 'invite a "mate"' }
+                            : s,
+                    ),
+                }),
+            );
+            const wrapper = await mountChecklist();
+            const toggle = wrapper.find('ol button[aria-expanded="true"]');
+            const panel = wrapper.find(
+                `[id="${toggle.attributes('aria-controls')}"]`,
+            );
+
+            expect(toggle.attributes('aria-controls')).toMatch(/^[^\s"]+$/);
+            expect(panel.attributes('aria-labelledby')).toBe(
+                toggle.attributes('id'),
+            );
+        });
+
+        it('tints the card unless asked for the plain look', async () => {
+            const card = (w: Awaited<ReturnType<typeof mountChecklist>>) =>
+                w.find('[data-test="onboarding-card"]');
+
+            const colorful = await mountChecklist();
+            expect(card(colorful).attributes('style')).toContain(
+                '--kinetix-onboarding-accent:',
+            );
+            expect(colorful.html()).toContain('bg-linear-to-br');
+
+            const plain = await mountChecklist({ appearance: 'plain' });
+            expect(card(plain).attributes('style')).toBeUndefined();
+            expect(plain.html()).not.toContain('bg-linear-to-br');
+            expect(plain.find('ol').exists()).toBe(true);
+        });
+
+        it('takes a named accent, and blue when the theme has no hue', async () => {
+            const card = (w: Awaited<ReturnType<typeof mountChecklist>>) =>
+                w.find('[data-test="onboarding-card"]').attributes('style');
+
+            // happy-dom measures no theme color: auto falls back to blue.
+            expect(card(await mountChecklist())).toContain(
+                'oklch(0.5 0.2 258)',
+            );
+            expect(card(await mountChecklist({ accent: 'emerald' }))).toContain(
+                'oklch(0.5 0.12 162)',
+            );
+            expect(card(await mountChecklist({ accent: 'primary' }))).toContain(
+                'var(--primary)',
+            );
+        });
     });
 
     it('names the progress bar and spells its value out for screen readers', async () => {

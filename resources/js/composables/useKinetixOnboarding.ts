@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
 import type { KinetixOnboarding, KinetixSharedProps } from '@/types/kinetix';
 
@@ -54,6 +54,48 @@ export function useKinetixOnboarding() {
         );
     }
 
+    /**
+     * Whether the card is folded to its header and next step. Remembered in
+     * this browser for the signed-in user in the active team, so two accounts
+     * (or two teams) sharing a browser keep their own choice.
+     */
+    const minimizedKey = (): string =>
+        `kinetix.onboarding.minimized:${page.props.auth?.user?.id ?? 'guest'}:${page.props.kinetix_config?.team ?? ''}`;
+
+    const minimizedOverride = ref<boolean | null>(null);
+
+    // Another user or team (a persistent layout survives the switch) reads
+    // its own stored choice again.
+    watch(minimizedKey, () => {
+        minimizedOverride.value = null;
+    });
+
+    const minimized = computed<boolean>(() => {
+        if (minimizedOverride.value !== null) {
+            return minimizedOverride.value;
+        }
+
+        try {
+            return window.localStorage.getItem(minimizedKey()) === '1';
+        } catch {
+            return false;
+        }
+    });
+
+    function setMinimized(value: boolean): void {
+        minimizedOverride.value = value;
+
+        try {
+            if (value) {
+                window.localStorage.setItem(minimizedKey(), '1');
+            } else {
+                window.localStorage.removeItem(minimizedKey());
+            }
+        } catch {
+            // Storage refused (private mode, quota): the choice lasts this page.
+        }
+    }
+
     async function dismiss(): Promise<void> {
         await kinetixFetch(`${base()}/dismiss`, { method: 'POST' });
 
@@ -62,5 +104,13 @@ export function useKinetixOnboarding() {
         }
     }
 
-    return { state, loading, load, complete, dismiss };
+    return {
+        state,
+        loading,
+        load,
+        complete,
+        dismiss,
+        minimized,
+        setMinimized,
+    };
 }

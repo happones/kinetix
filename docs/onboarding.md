@@ -86,13 +86,45 @@ import KinetixOnboardingChecklist from "@/components/kinetix/KinetixOnboardingCh
 
 <Screenshot name="onboarding-checklist" alt="Onboarding checklist" />
 
-It renders a progress bar, each step with its icon/description/CTA, a "Mark as
-done" button for manual steps, and a **Dismiss** control. It hides itself once
-dismissed and (by default) once every step is complete — pass
-`:hide-when-complete="false"` to keep it visible.
+It renders a progress bar and the steps, and stays short however many there
+are:
 
-`useKinetixOnboarding()` exposes `state`, `load`, `complete(step)`, `dismiss()`
-for a custom UI.
+- Every **pending** step is listed on one line, numbered, so a new user sees
+  everything still to do. Only one is open at a time, the next one by default,
+  with its description, CTA and, for manual steps, **Mark as done**. Ticking a
+  step opens the next.
+- **Completed** steps fold into a _Completed (n)_ group the user can open to
+  see them again. It doesn't appear until a step is done.
+- **Minimize** (the chevron in the header) folds the card to its header,
+  progress bar and the next step with its CTA. The choice is remembered in the
+  browser for that user in that team.
+- **Dismiss** (the ✕) hides the checklist for good, on the server.
+
+It hides itself once dismissed and (by default) once every step is complete;
+pass `:hide-when-complete="false"` to keep it, and it then reads _You're all
+set_ with the completed group.
+
+The card is tinted with an accent color: a gradient header, numbered badges,
+the progress bar and the CTAs as solid buttons. By default (`accent="auto"`)
+the accent is your theme's `primary` when it has a hue, and blue when the
+theme is neutral (the starter kit's black-and-white one), so the card never
+reads grey. Pick one with `accent`, or pass `appearance="plain"` for a neutral
+card:
+
+```vue
+<KinetixOnboardingChecklist accent="emerald" />
+<KinetixOnboardingChecklist appearance="plain" />
+```
+
+| Prop                 | Default    |                                                                                                   |
+| -------------------- | ---------- | ------------------------------------------------------------------------------------------------- |
+| `variant`            | `card`     | `card` or `sidebar` (below)                                                                       |
+| `hide-when-complete` | `true`     | Hide the checklist once every step is complete                                                    |
+| `appearance`         | `colorful` | `colorful` or `plain`; the card variant only                                                      |
+| `accent`             | `auto`     | `auto`, `primary`, `blue`, `indigo`, `violet`, `emerald`, `amber` or `rose`; a colorful card only |
+
+`useKinetixOnboarding()` exposes `state`, `load`, `complete(step)`, `dismiss()`,
+`minimized` and `setMinimized(value)` for a custom UI.
 
 ### The sidebar variant
 

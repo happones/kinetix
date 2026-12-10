@@ -13,6 +13,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.306.0] - 2026-12-09
+
+### Changed
+
+- **The onboarding card stays short however many steps it has.** `<KinetixOnboardingChecklist>` (card variant) used to list every step open, about 1,000px tall for ten steps on a desktop and 1,450px on a phone. Now:
+  - every pending step is listed on one numbered line, and only one is open at a time: the next one by default, with its description, CTA and *Mark as done*;
+  - completed steps fold into a *Completed (n)* group the reader can open to see them again;
+  - a **minimize** control folds the card to its header, progress bar and the next step with its CTA. The choice is kept in `localStorage` per user and team;
+  - once complete with `:hide-when-complete="false"`, the card reads *You're all set*.
+
+  Ten steps now take about 720px on a phone, or 150px minimized. The sidebar variant is unchanged.
+- **The card has color.** A tinted header, numbered badges, a gradient progress bar and solid CTAs, all in one accent color:
+  - `accent="auto"` (default) follows the theme's `primary` when it has a hue, and falls back to blue when the theme is neutral;
+  - `primary`, `blue`, `indigo`, `violet`, `emerald`, `amber` and `rose` pick a fixed accent;
+  - `appearance="plain"` keeps the neutral look.
+
+### Added
+
+- `useKinetixOnboarding()` returns `minimized` and `setMinimized(value)` for a custom UI.
+- `buttonShape(size)` in `useKinetixShadcnVariants`: a button's shape and size without its colors, for a button painted with a color of its own.
+- New strings in every locale: `onboarding_minimize`, `onboarding_expand`, `onboarding_completed_count`, `onboarding_next`, `onboarding_all_done` and `onboarding_all_done_hint`.
+
+**(published)** Republish these files:
+- `KinetixOnboardingChecklist.vue`
+- `Onboarding/OnboardingChecklistCard.vue`
+- `Onboarding/onboardingAccent.ts` (new)
+- `useKinetixOnboarding.ts`
+- `useKinetixShadcnVariants.ts`
+
+**Upgrade note:** a host that generates its vue-i18n locales from the lang files regenerates them to pick up the new strings.
+
 ## [0.305.1] - 2026-12-09
 
 ### Fixed

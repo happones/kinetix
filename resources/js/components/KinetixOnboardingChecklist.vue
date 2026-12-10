@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue';
 import type { Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixOnboarding } from '@/composables/useKinetixOnboarding';
+import type { KinetixOnboardingAccent } from './Onboarding/onboardingAccent';
 import OnboardingChecklistCard from './Onboarding/OnboardingChecklistCard.vue';
 import OnboardingChecklistSidebar from './Onboarding/OnboardingChecklistSidebar.vue';
 
@@ -13,7 +14,8 @@ import OnboardingChecklistSidebar from './Onboarding/OnboardingChecklistSidebar.
  * `useKinetixOnboarding`. Hides itself once dismissed or fully complete.
  *
  * Two presentations share that one data pipeline: the default `card` for a
- * dashboard or settings page, and `sidebar` — a condensed block sized for a
+ * dashboard or settings page (pending steps one line each with the next one
+ * open, completed steps folded, minimizable), and `sidebar` — a condensed block sized for a
  * shadcn `<SidebarFooter>`, which folds away when the rail collapses to icons.
  */
 const props = withDefaults(
@@ -22,8 +24,26 @@ const props = withDefaults(
         variant?: 'card' | 'sidebar';
         /** Hide the checklist automatically once every step is complete. */
         hideWhenComplete?: boolean;
+        /**
+         * The card's look: `colorful` tints it with the accent color
+         * (gradient header, numbered steps, solid CTAs); `plain` keeps it
+         * neutral. The
+         * sidebar variant ignores it.
+         */
+        appearance?: 'colorful' | 'plain';
+        /**
+         * The tint of a colorful card: `auto` (the theme's primary when it
+         * has a hue, blue when the theme is neutral), `primary`, `blue`,
+         * `indigo`, `violet`, `emerald`, `amber` or `rose`.
+         */
+        accent?: KinetixOnboardingAccent;
     }>(),
-    { variant: 'card', hideWhenComplete: true },
+    {
+        variant: 'card',
+        hideWhenComplete: true,
+        appearance: 'colorful',
+        accent: 'auto',
+    },
 );
 
 const VARIANTS: Record<'card' | 'sidebar', Component> = {
@@ -32,7 +52,8 @@ const VARIANTS: Record<'card' | 'sidebar', Component> = {
 };
 
 const { t } = useI18n();
-const { state, load, complete, dismiss } = useKinetixOnboarding();
+const { state, load, complete, dismiss, minimized, setMinimized } =
+    useKinetixOnboarding();
 
 onMounted(load);
 
@@ -71,7 +92,17 @@ const visible = computed(() => {
         :state="state"
         :percent="percent"
         :progress-text="progressText"
+        v-bind="
+            props.variant === 'card'
+                ? {
+                      minimized,
+                      appearance: props.appearance,
+                      accent: props.accent,
+                  }
+                : {}
+        "
         @complete="complete"
         @dismiss="dismiss"
+        @update:minimized="setMinimized"
     />
 </template>

@@ -106,6 +106,15 @@ export function buttonVariants(
     return `${BUTTON_BASE} ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]}`;
 }
 
+/**
+ * A button's shape and size without its colors, for a button painted with a
+ * color of its own (Kinetix has no class merger, so a color added on top of a
+ * variant would fight the variant's own background).
+ */
+export function buttonShape(size: ButtonSize = 'default'): string {
+    return `${BUTTON_BASE} ${BUTTON_SIZES[size]}`;
+}
+
 export type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline';
 
 const BADGE_BASE =

@@ -777,6 +777,12 @@ return [
     'onboarding_go'               => 'Ir',
     'onboarding_status_completed' => 'Concluído',
     'onboarding_status_pending'   => 'Pendente',
+    'onboarding_minimize'         => 'Minimizar',
+    'onboarding_expand'           => 'Mostrar passos',
+    'onboarding_completed_count'  => 'Concluídos (:count)',
+    'onboarding_next'             => 'Próximo',
+    'onboarding_all_done'         => 'Tudo pronto',
+    'onboarding_all_done_hint'    => 'Todos os passos foram concluídos.',
 
     // Tour do produto
     'tour_next'   => 'Próximo',

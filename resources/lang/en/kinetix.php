@@ -777,6 +777,12 @@ return [
     'onboarding_go'               => 'Go',
     'onboarding_status_completed' => 'Completed',
     'onboarding_status_pending'   => 'Not completed',
+    'onboarding_minimize'         => 'Minimize',
+    'onboarding_expand'           => 'Show steps',
+    'onboarding_completed_count'  => 'Completed (:count)',
+    'onboarding_next'             => 'Next up',
+    'onboarding_all_done'         => 'You\'re all set',
+    'onboarding_all_done_hint'    => 'Every step is complete.',
 
     // Product tour
     'tour_next'   => 'Next',

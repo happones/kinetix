@@ -777,6 +777,12 @@ return [
     'onboarding_go'               => 'Aller',
     'onboarding_status_completed' => 'Terminé',
     'onboarding_status_pending'   => 'À faire',
+    'onboarding_minimize'         => 'Réduire',
+    'onboarding_expand'           => 'Afficher les étapes',
+    'onboarding_completed_count'  => 'Terminées (:count)',
+    'onboarding_next'             => 'Ensuite',
+    'onboarding_all_done'         => 'Tout est prêt',
+    'onboarding_all_done_hint'    => 'Toutes les étapes sont terminées.',
 
     // Visite guidée
     'tour_next'   => 'Suivant',

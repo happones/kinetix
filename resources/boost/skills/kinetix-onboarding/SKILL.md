@@ -63,12 +63,21 @@ KinetixOnboarding::step('invite-team', 'Invite a teammate')
   `POST {prefix}/onboarding/complete`, `POST {prefix}/onboarding/dismiss`.
 
 ```vue
-<KinetixOnboardingChecklist />                      <!-- card: progress bar, CTAs, mark-done, dismiss -->
+<KinetixOnboardingChecklist />                      <!-- card: progress, steps, minimize, dismiss -->
+<KinetixOnboardingChecklist appearance="plain" />   <!-- card without the primary-color tints -->
 <KinetixOnboardingChecklist variant="sidebar" />    <!-- condensed block for a shadcn <SidebarFooter> -->
 ```
 
-`useKinetixOnboarding()` → `{ state, load, complete, dismiss }`. The card hides
-when dismissed and (default) when complete; `:hide-when-complete="false"` keeps it.
+The card lists pending steps one line each with only the next one open
+(description, CTA, mark-done), folds completed steps into "Completed (n)",
+and minimizes to header + next step (remembered per user and team in
+localStorage). `appearance` = `colorful` (default) | `plain`; `accent` =
+`auto` (theme primary if it has a hue, else blue) | `primary` | `blue` |
+`indigo` | `violet` | `emerald` | `amber` | `rose`.
+
+`useKinetixOnboarding()` → `{ state, load, complete, dismiss, minimized,
+setMinimized }`. The card hides when dismissed and (default) when complete;
+`:hide-when-complete="false"` keeps it (it then reads "You're all set").
 
 **Payload, not fetch.** With `onboarding.share` on (default) the state rides on
 every Inertia response as **`kinetix_onboarding`**, so mounting the checklist
