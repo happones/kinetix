@@ -35,11 +35,9 @@ php artisan migrate
 ],
 ```
 
-Waits resume on the queue. Also schedule the safety net:
-
-```php
-Schedule::command('kinetix:flows:resume')->everyMinute();
-```
+Waits resume on the queue. The safety net, `kinetix:flows:resume`, runs every
+minute from Kinetix's scheduler entry while the module is on (see
+[Scheduled maintenance](/scheduling)).
 
 ### The canvas engine
 

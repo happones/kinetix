@@ -60,7 +60,8 @@ php artisan vendor:publish --tag=kinetix-channels-migrations
   Queue heavy listeners.
 - **Status**: `ChannelManager::transition()` is the one way to change it (fires
   `ChannelStatusChanged`, broadcasts). The polled status endpoint syncs with the
-  provider at most every `check_interval` s; schedule `kinetix:channels:sync`.
+  provider at most every `check_interval` s; Kinetix schedules `kinetix:channels:sync`
+  every five minutes while the module is on (`kinetix.schedule.enabled`).
 - **Evolution**: always through `EvolutionGateway` (default
   `EvolutionClientGateway` builds a per-instance client — never mutate the
   package singleton). Instance name = `instance_prefix` + lower(public_id).

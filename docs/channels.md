@@ -181,11 +181,8 @@ linker is open, its status endpoint asks the provider directly, at most every
 `check_interval` seconds.
 
 Lines nobody watches catch up through `kinetix:channels:sync`, which checks
-every linked or linking line against its provider. Schedule it:
-
-```php
-Schedule::command('kinetix:channels:sync')->everyFiveMinutes();
-```
+every linked or linking line against its provider. Kinetix schedules it every
+five minutes while the module is on (see [Scheduled maintenance](/scheduling)).
 
 ---
 

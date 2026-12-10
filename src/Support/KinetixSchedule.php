@@ -21,60 +21,99 @@ use Illuminate\Console\Scheduling\Schedule;
 final class KinetixSchedule
 {
     /**
-     * The commands that should be on the scheduler with the current config,
-     * and how often: `everyMinute` or `daily`.
+     * The entries that should be on the scheduler with the current config:
+     * each command line and its cadence.
      *
-     * @return array<string, 'everyMinute'|'daily'>
+     * @return array<string, string> command line => cron expression
      */
     public static function expected(): array
     {
         $tasks = [];
 
         if (config('kinetix.exports.auto_prune', true)) {
-            $tasks['kinetix:exports:prune'] = 'daily';
+            $tasks['kinetix:exports:prune'] = '0 0 * * *';
         }
 
         if (config('kinetix.reports_center.enabled', false)) {
-            $tasks['kinetix:report-schedules:dispatch-due'] = 'everyMinute';
-            $tasks['kinetix:report-runs:prune']             = 'daily';
+            $tasks['kinetix:report-schedules:dispatch-due'] = '* * * * *';
+            $tasks['kinetix:report-runs:prune']             = '0 0 * * *';
+        }
+
+        if (config('kinetix.reports.enabled', false)) {
+            [$hour, $minute] = self::reportsTime();
+
+            $tasks['kinetix:reports:send --frequency=daily']   = "{$minute} {$hour} * * *";
+            $tasks['kinetix:reports:send --frequency=weekly']  = "{$minute} {$hour} * * 1";
+            $tasks['kinetix:reports:send --frequency=monthly'] = "{$minute} {$hour} 1 * *";
+        }
+
+        if (config('kinetix.flows.enabled', false)) {
+            $tasks['kinetix:flows:resume'] = '* * * * *';
+        }
+
+        if (config('kinetix.channels.enabled', false)) {
+            $tasks['kinetix:channels:sync'] = '*/5 * * * *';
         }
 
         if (config('kinetix.api_logs.enabled', false)) {
-            $tasks['kinetix:api-logs:prune'] = 'daily';
+            $tasks['kinetix:api-logs:prune'] = '0 0 * * *';
         }
 
         if (config('kinetix.webhooks.enabled', false)) {
-            $tasks['kinetix:webhooks:prune'] = 'daily';
+            $tasks['kinetix:webhooks:prune'] = '0 0 * * *';
         }
 
         if (config('kinetix.activity.enabled', false) && config('kinetix.schedule.activity_prune', false)) {
-            $tasks['kinetix:activity:prune'] = 'daily';
+            $tasks['kinetix:activity:prune'] = '0 0 * * *';
         }
 
         return $tasks;
     }
 
     /**
-     * Put the expected commands on the scheduler.
+     * Put the expected entries on the scheduler.
      */
     public static function register(Schedule $schedule): void
     {
-        foreach (self::expected() as $command => $frequency) {
-            $event = $schedule->command($command)->name($command)->withoutOverlapping()->onOneServer();
+        $own = [];
 
-            $frequency === 'everyMinute' ? $event->everyMinute() : $event->daily();
+        foreach (self::expected() as $line => $expression) {
+            $event = $schedule->command($line)->name($line)->cron($expression)->withoutOverlapping()->onOneServer();
 
-            $event->when(static fn (): bool => ! self::scheduledByApp($schedule, $command, $event));
+            $own[spl_object_id($event)] = true;
+
+            $event->when(static function () use ($schedule, $line, &$own): bool {
+                return ! self::scheduledByApp($schedule, $line, $own);
+            });
         }
     }
 
     /**
-     * Whether another entry on the scheduler (the app's own) runs `$command`.
+     * Whether an entry on the scheduler other than Kinetix's own already does
+     * the work of `$line`: it runs the same command and, when `$line` carries
+     * an option (`--frequency=daily`), the same option or none at all (which
+     * covers every value).
+     *
+     * @param array<int, true> $own spl_object_id()s of Kinetix's entries
      */
-    public static function scheduledByApp(Schedule $schedule, string $command, ?Event $except = null): bool
+    public static function scheduledByApp(Schedule $schedule, string $line, array $own = []): bool
     {
+        [$command, $option] = array_pad(explode(' ', $line, 2), 2, '');
+
         foreach ($schedule->events() as $event) {
-            if ($event !== $except && self::runs($event, $command)) {
+            if (isset($own[spl_object_id($event)]) || ! self::runs($event, $command)) {
+                continue;
+            }
+
+            if ($option === '') {
+                return true;
+            }
+
+            // `['--frequency' => 'daily']` compiles to `--frequency='daily'`.
+            $appLine    = str_replace(["'", '"'], '', (string) $event->command);
+            $optionName = explode('=', $option, 2)[0];
+
+            if (self::hasWord($appLine, $option) || ! str_contains($appLine, $optionName.'=')) {
                 return true;
             }
         }
@@ -122,26 +161,47 @@ final class KinetixSchedule
     {
         $commands = ['kinetix:exports:prune'];
 
-        if (config('kinetix.reports_center.enabled', false)) {
-            $commands[] = 'kinetix:report-schedules:dispatch-due';
-            $commands[] = 'kinetix:report-runs:prune';
-        }
+        $byModule = [
+            'reports_center' => ['kinetix:report-schedules:dispatch-due', 'kinetix:report-runs:prune'],
+            'reports'        => ['kinetix:reports:send'],
+            'flows'          => ['kinetix:flows:resume'],
+            'channels'       => ['kinetix:channels:sync'],
+            'api_logs'       => ['kinetix:api-logs:prune'],
+            'webhooks'       => ['kinetix:webhooks:prune'],
+        ];
 
-        if (config('kinetix.api_logs.enabled', false)) {
-            $commands[] = 'kinetix:api-logs:prune';
-        }
-
-        if (config('kinetix.webhooks.enabled', false)) {
-            $commands[] = 'kinetix:webhooks:prune';
+        foreach ($byModule as $module => $moduleCommands) {
+            if (config("kinetix.{$module}.enabled", false)) {
+                array_push($commands, ...$moduleCommands);
+            }
         }
 
         return $commands;
     }
 
+    /**
+     * `kinetix.schedule.reports_at` as [hour, minute]; 06:00 when unreadable.
+     *
+     * @return array{0: int, 1: int}
+     */
+    private static function reportsTime(): array
+    {
+        $time = config('kinetix.schedule.reports_at', '06:00');
+
+        if (! is_string($time) || preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', $time, $matches) !== 1) {
+            return [6, 0];
+        }
+
+        return [(int) $matches[1], (int) $matches[2]];
+    }
+
     private static function runs(Event $event, string $command): bool
     {
-        $line = (string) $event->command;
+        return self::hasWord(str_replace(["'", '"'], '', (string) $event->command), $command);
+    }
 
-        return preg_match('/(^|[\s\'"])'.preg_quote($command, '/').'($|[\s\'"])/', $line) === 1;
+    private static function hasWord(string $line, string $word): bool
+    {
+        return preg_match('/(^|\s)'.preg_quote($word, '/').'($|\s)/', $line) === 1;
     }
 }

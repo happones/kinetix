@@ -38,9 +38,13 @@ KinetixReports::register(
 
 ## Schedule the command
 
+While the module is on, Kinetix schedules `kinetix:reports:send --frequency=daily|weekly|monthly` at `kinetix.schedule.reports_at` (`06:00`; weekly on Mondays, monthly on the 1st). A custom frequency label needs the host's own entry:
+
 ```php
-Schedule::command('kinetix:reports:send --frequency=daily')->dailyAt('06:00');
+Schedule::command('kinetix:reports:send --frequency=quarterly')->quarterlyOn(1, '06:00');
 ```
+
+A host entry with the same `--frequency`, or with none, makes Kinetix's skip itself.
 
 Run one on demand: `php artisan kinetix:reports:send daily-orders`.
 

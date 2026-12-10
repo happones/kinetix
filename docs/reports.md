@@ -40,17 +40,29 @@ KinetixReports::register(
 
 ## 2. Schedule the command
 
-`kinetix:reports:send` runs the due reports. Filter by `--frequency` and wire one
-line per cadence in your scheduler:
+`kinetix:reports:send` runs the due reports, filtered by `--frequency`. While the
+module is on, Kinetix puts one entry per built-in cadence on your scheduler (see
+[Scheduled maintenance](/scheduling)), at `kinetix.schedule.reports_at`
+(`KINETIX_SCHEDULE_REPORTS_AT`, default `06:00`, in the app's timezone):
+
+| Entry | When |
+|---|---|
+| `kinetix:reports:send --frequency=daily` | every day |
+| `kinetix:reports:send --frequency=weekly` | Mondays |
+| `kinetix:reports:send --frequency=monthly` | the 1st of the month |
+
+A report with a custom frequency label needs your own entry:
 
 ```php
-// routes/console.php (or bootstrap/app.php ->withSchedule)
+// routes/console.php
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('kinetix:reports:send --frequency=daily')->dailyAt('06:00');
-Schedule::command('kinetix:reports:send --frequency=weekly')->mondays()->at('06:00');
-Schedule::command('kinetix:reports:send --frequency=monthly')->monthlyOn(1, '06:00');
+Schedule::command('kinetix:reports:send --frequency=quarterly')->quarterlyOn(1, '06:00');
 ```
+
+To send a built-in cadence at another time, schedule it yourself: Kinetix's entry
+for the same `--frequency` then skips itself. An entry of yours without
+`--frequency` sends every enabled report, so all three of Kinetix's skip.
 
 Run one on demand (any frequency, ignores the enabled filter target by key):
 

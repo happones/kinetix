@@ -23,7 +23,7 @@ For full details, reference `docs/flows.md` (published at https://happones.githu
 
 ```bash
 php artisan vendor:publish --tag=kinetix-flows-migrations   # after channels + inbox migrations
-# schedule kinetix:flows:resume every minute
+# kinetix:flows:resume runs every minute from Kinetix's schedule entry (kinetix.schedule.enabled)
 ```
 
 ```php

@@ -82,11 +82,15 @@ return [
     ],
 
     // ── Scheduled maintenance ──────────────────────────── docs: scheduling
-    // Kinetix puts each enabled module's prune/dispatch commands on the app's
+    // Kinetix puts each enabled module's maintenance commands on the app's
     // scheduler (needs `schedule:run`). The activity prune waits for its switch.
     'schedule' => [
         'enabled'        => env('KINETIX_SCHEDULE', true),
         'activity_prune' => env('KINETIX_SCHEDULE_ACTIVITY_PRUNE', false),
+
+        // When `kinetix:reports:send` emails the daily, weekly (Mondays) and
+        // monthly (the 1st) reports, in the app's timezone.
+        'reports_at' => env('KINETIX_SCHEDULE_REPORTS_AT', '06:00'),
     ],
 
     // ── Exports ─────────────────────────────────────── docs: import-export

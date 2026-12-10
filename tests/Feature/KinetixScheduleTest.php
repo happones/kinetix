@@ -17,6 +17,8 @@ use Orchestra\Testbench\Attributes\DefineEnvironment;
  */
 class KinetixScheduleTest extends TestCase
 {
+    private const MODULES = ['reports_center', 'reports', 'flows', 'channels', 'api_logs', 'webhooks', 'activity'];
+
     /**
      * @param Application $app
      */
@@ -28,7 +30,7 @@ class KinetixScheduleTest extends TestCase
         // attribute environments run before this one.
         $modulesOn = ! str_contains($this->name(), 'switched_off');
 
-        foreach (['reports_center', 'api_logs', 'webhooks', 'activity'] as $module) {
+        foreach (self::MODULES as $module) {
             $app['config']->set("kinetix.{$module}.enabled", $modulesOn);
         }
     }
@@ -38,11 +40,16 @@ class KinetixScheduleTest extends TestCase
         $events = $this->kinetixEvents();
 
         $this->assertSame([
-            'kinetix:api-logs:prune'                => '0 0 * * *',
-            'kinetix:exports:prune'                 => '0 0 * * *',
-            'kinetix:report-runs:prune'             => '0 0 * * *',
-            'kinetix:report-schedules:dispatch-due' => '* * * * *',
-            'kinetix:webhooks:prune'                => '0 0 * * *',
+            'kinetix:api-logs:prune'                   => '0 0 * * *',
+            'kinetix:channels:sync'                    => '*/5 * * * *',
+            'kinetix:exports:prune'                    => '0 0 * * *',
+            'kinetix:flows:resume'                     => '* * * * *',
+            'kinetix:report-runs:prune'                => '0 0 * * *',
+            'kinetix:report-schedules:dispatch-due'    => '* * * * *',
+            'kinetix:reports:send --frequency=daily'   => '0 6 * * *',
+            'kinetix:reports:send --frequency=monthly' => '0 6 1 * *',
+            'kinetix:reports:send --frequency=weekly'  => '0 6 * * 1',
+            'kinetix:webhooks:prune'                   => '0 0 * * *',
         ], array_map(fn (Event $event): string => $event->expression, $events));
 
         foreach ($events as $event) {
@@ -81,11 +88,62 @@ class KinetixScheduleTest extends TestCase
         $this->assertTrue($this->kinetixEvents()['kinetix:webhooks:prune']->filtersPass($this->app));
     }
 
+    #[DefineEnvironment('withReportsAtSevenThirty')]
+    public function test_the_reports_go_out_at_the_configured_time(): void
+    {
+        $events = $this->kinetixEvents();
+
+        $this->assertSame('30 7 * * *', $events['kinetix:reports:send --frequency=daily']->expression);
+        $this->assertSame('30 7 * * 1', $events['kinetix:reports:send --frequency=weekly']->expression);
+        $this->assertSame('30 7 1 * *', $events['kinetix:reports:send --frequency=monthly']->expression);
+    }
+
+    /**
+     * An app that sends its daily reports itself keeps doing so alone; the
+     * weekly and monthly ones it didn't schedule still go out from Kinetix.
+     */
+    public function test_an_app_entry_for_one_frequency_skips_only_that_one(): void
+    {
+        $events = $this->kinetixEvents();
+
+        app(Schedule::class)->command('kinetix:reports:send', ['--frequency' => 'daily'])->dailyAt('08:00');
+
+        $this->assertFalse($events['kinetix:reports:send --frequency=daily']->filtersPass($this->app));
+        $this->assertTrue($events['kinetix:reports:send --frequency=weekly']->filtersPass($this->app));
+        $this->assertTrue($events['kinetix:reports:send --frequency=monthly']->filtersPass($this->app));
+    }
+
+    /**
+     * Without `--frequency` the app's entry sends every enabled report, so
+     * Kinetix's would send them a second time.
+     */
+    public function test_an_app_entry_without_a_frequency_skips_every_frequency(): void
+    {
+        $events = $this->kinetixEvents();
+
+        app(Schedule::class)->command('kinetix:reports:send')->dailyAt('08:00');
+
+        foreach (['daily', 'weekly', 'monthly'] as $frequency) {
+            $this->assertFalse($events["kinetix:reports:send --frequency={$frequency}"]->filtersPass($this->app));
+        }
+    }
+
+    public function test_a_similar_frequency_name_is_not_the_same_entry(): void
+    {
+        $events = $this->kinetixEvents();
+
+        app(Schedule::class)->command('kinetix:reports:send --frequency=daily-ops')->dailyAt('08:00');
+
+        $this->assertTrue($events['kinetix:reports:send --frequency=daily']->filtersPass($this->app));
+    }
+
     #[DefineEnvironment('withScheduleOff')]
     public function test_the_doctor_names_the_commands_nothing_schedules(): void
     {
         $this->artisan('kinetix:doctor')
-            ->expectsOutputToContain('5 maintenance command(s) are not on the scheduler')
+            ->expectsOutputToContain('8 maintenance command(s) are not on the scheduler')
+            ->expectsOutputToContain('kinetix:reports:send')
+            ->expectsOutputToContain('kinetix:channels:sync')
             ->expectsOutputToContain('kinetix:report-schedules:dispatch-due')
             ->expectsOutputToContain('the activity log is never pruned');
     }
@@ -103,6 +161,14 @@ class KinetixScheduleTest extends TestCase
     protected function withActivityPrune($app): void
     {
         $app['config']->set('kinetix.schedule.activity_prune', true);
+    }
+
+    /**
+     * @param Application $app
+     */
+    protected function withReportsAtSevenThirty($app): void
+    {
+        $app['config']->set('kinetix.schedule.reports_at', '07:30');
     }
 
     /**

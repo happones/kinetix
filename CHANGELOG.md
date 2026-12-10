@@ -13,6 +13,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.300.0] - 2026-12-09
+
+### Added
+
+- **Kinetix also schedules the flows, channels and scheduled-reports commands.** While their module is on: `kinetix:flows:resume` every minute, `kinetix:channels:sync` every five minutes, and `kinetix:reports:send --frequency=daily|weekly|monthly` at the new `kinetix.schedule.reports_at` (`KINETIX_SCHEDULE_REPORTS_AT`, default `06:00`, app timezone; weekly on Mondays, monthly on the 1st). They follow `kinetix.schedule.enabled` like the 0.299.0 tasks, and `kinetix:doctor` now names them when nothing schedules them.
+- For `kinetix:reports:send`, an app entry skips Kinetix's entry for the same `--frequency` only; an app entry without `--frequency` (which sends every enabled report) skips all three. A custom frequency label still needs the app's own entry.
+
+### Changed
+
+- An app's scheduler entry is now matched by whole command word, also when its options were given as an array (`['--frequency' => 'daily']` compiles to `--frequency='daily'`).
+
+### Upgrade notes
+
+- **With channels on, the scheduler starts asking each linked line's provider for its status every five minutes**, if you weren't scheduling `kinetix:channels:sync` already. With scheduled reports on, the daily, weekly and monthly reports start going out at 06:00 unless you already schedule them; set `KINETIX_SCHEDULE_REPORTS_AT` to move them.
+- Already scheduling any of these in `routes/console.php`? Nothing runs twice: Kinetix's matching entry skips itself.
+
 ## [0.299.0] - 2026-12-09
 
 ### Added
