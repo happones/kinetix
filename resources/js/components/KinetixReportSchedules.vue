@@ -1,16 +1,33 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import {
+    computed,
+    defineAsyncComponent,
+    nextTick,
+    onMounted,
+    ref,
+    watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { useKinetixReportSchedules } from '@/composables/useKinetixReportSchedules';
-import { useKinetixReportTypes } from '@/composables/useKinetixReportTypes';
+import {
+    reportParameterErrors,
+    useKinetixReportTypes,
+} from '@/composables/useKinetixReportTypes';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import KinetixSelect from './KinetixSelect.vue';
 import KinetixTable from './KinetixTable.vue';
 
+// The forms engine loads only when the chosen report asks for parameters.
+const KinetixSchemaFields = defineAsyncComponent(
+    () => import('./Form/KinetixSchemaFields.vue'),
+);
+
 /**
  * Live table of scheduled/recurring report definitions, plus a compact form
- * to create new ones. Each firing produces a `ReportRun` row visible in
+ * to create new ones; a report with a parameter schema shows its form under
+ * the row (a period is kept as a preset, so every firing exports the period
+ * it means then). Each firing produces a `ReportRun` row visible in
  * `<KinetixReportRunsTable>`. Enable/disable and delete/run-now ride on the
  * generic `<KinetixTable>` toggle-column/action plumbing.
  */
@@ -38,6 +55,20 @@ const selectedReport = ref<string | null>(null);
 const selectedFrequency = ref<string>('daily');
 const creating = ref(false);
 
+const selectedType = computed(
+    () =>
+        types.value.find((type) => type.token === selectedReport.value) ?? null,
+);
+const parameters = ref<Record<string, unknown>>({});
+const parameterErrors = ref<Record<string, string>>({});
+const fields = ref<{ focus: (name: string | null) => void } | null>(null);
+
+// A newly chosen report starts from its fields' defaults.
+watch(selectedType, (type) => {
+    parameters.value = { ...(type?.parameters?.data ?? {}) };
+    parameterErrors.value = {};
+});
+
 async function submit(): Promise<void> {
     if (!selectedReport.value) {
         return;
@@ -49,10 +80,23 @@ async function submit(): Promise<void> {
         await create({
             report: selectedReport.value,
             frequency: selectedFrequency.value,
+            ...(selectedType.value?.parameters
+                ? { parameters: parameters.value }
+                : {}),
         });
         toast.success(t('kinetix.report_schedule_created'));
         selectedReport.value = null;
-    } catch {
+    } catch (error) {
+        const fieldErrors = reportParameterErrors(error);
+
+        if (fieldErrors) {
+            parameterErrors.value = fieldErrors;
+            await nextTick();
+            fields.value?.focus(Object.keys(fieldErrors)[0] ?? null);
+
+            return;
+        }
+
         toast.error(t('kinetix.report_schedule_create_failed'));
     } finally {
         creating.value = false;
@@ -98,6 +142,19 @@ async function submit(): Promise<void> {
             >
                 {{ t('kinetix.report_schedule_create') }}
             </button>
+            <div
+                v-if="selectedType?.parameters"
+                class="basis-full"
+                data-test="report-schedule-parameters"
+            >
+                <KinetixSchemaFields
+                    ref="fields"
+                    v-model="parameters"
+                    :form="selectedType.parameters"
+                    :errors="parameterErrors"
+                    id-base="kinetix-report-schedule-parameters"
+                />
+            </div>
         </div>
 
         <KinetixTable v-if="table" :table="table" />

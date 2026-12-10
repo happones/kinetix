@@ -25,6 +25,15 @@ class ReportScheduleController
     {
         Gate::authorize('viewKinetixReportsCenter');
 
+        /** @var array<string, Report|null> $reports One instance per report class for the page. */
+        $reports = [];
+        $asks    = false;
+
+        foreach (ReportSchedule::query()->forCurrentTeam()->distinct()->pluck('report_class') as $class) {
+            $reports[$class] = ReportAccess::instance((string) $class);
+            $asks            = $asks || ($reports[$class]?->parameterSchema() ?? []) !== [];
+        }
+
         $table = Table::make(ReportSchedule::query()->forCurrentTeam()->latest())
             ->columns([
                 TextColumn::make('report_class')
@@ -35,6 +44,13 @@ class ReportScheduleController
                     ->formatStateUsing(fn ($value) => $value instanceof ReportFrequency
                         ? $value->getLabel()
                         : (ReportFrequency::tryFrom((string) $value)?->getLabel() ?? (string) $value)),
+                // Only when a listed report asks for parameters.
+                ...($asks ? [
+                    TextColumn::make('parameters')
+                        ->label((string) __('kinetix.report_runs_parameters_column'))
+                        ->state(fn (ReportSchedule $schedule): ?string => ($reports[$schedule->report_class] ?? null)?->describeParameters($schedule->parameters ?? []))
+                        ->wrap(),
+                ] : []),
                 ToggleColumn::make('enabled')
                     ->label((string) __('kinetix.report_schedule_enabled_column')),
                 TextColumn::make('next_run_at')
@@ -82,7 +98,7 @@ class ReportScheduleController
             ...ReportSchedule::teamAttributes(),
             'report_class'         => $reportClass,
             'frequency'            => $data['frequency'],
-            'parameters'           => Report::clientParameters($data['parameters'] ?? []),
+            'parameters'           => ReportParameters::validate($report, $data['parameters'] ?? []),
             'enabled'              => $data['enabled']              ?? true,
             'notify_on_completion' => $data['notify_on_completion'] ?? false,
             'next_run_at'          => now(),
@@ -106,7 +122,10 @@ class ReportScheduleController
         ]);
 
         if (isset($data['parameters'])) {
-            $data['parameters'] = Report::clientParameters($data['parameters']);
+            $report             = ReportAccess::instance($schedule->report_class);
+            $data['parameters'] = $report === null
+                ? Report::clientParameters($data['parameters'])
+                : ReportParameters::validate($report, $data['parameters']);
         }
 
         $schedule->update($data);

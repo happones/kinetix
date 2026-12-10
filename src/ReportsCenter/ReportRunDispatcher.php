@@ -26,17 +26,21 @@ class ReportRunDispatcher
         ?int $reportScheduleId = null,
         int|string|null $teamId = null,
     ): ReportRun {
+        // Pass the team explicitly when the run originates outside a request
+        // (the scheduler firing a due schedule); inside one it resolves from
+        // the `{current_team}` segment like every other module.
+        $teamId ??= ReportRun::currentTeamId();
+
         $run = ReportRun::create([
-            // Pass the team explicitly when the run originates outside a request
-            // (the scheduler firing a due schedule); inside one it resolves from
-            // the `{current_team}` segment like every other module.
-            'team_id'            => $teamId ?? ReportRun::currentTeamId(),
+            'team_id'            => $teamId,
             'report_schedule_id' => $reportScheduleId,
             'report_class'       => $report::class,
             'status'             => ReportRunStatus::Pending,
             'format'             => $report->format(),
-            'parameters'         => $parameters,
-            'launched_by_id'     => $launchedBy?->getKey(),
+            // A period preset becomes the days it means now: a schedule gets a
+            // fresh period at each firing, a retry keeps its run's days.
+            'parameters'     => ReportParameters::resolve($report, $parameters, $teamId),
+            'launched_by_id' => $launchedBy?->getKey(),
         ]);
 
         $pending = ReportRunJob::dispatch($run->id);

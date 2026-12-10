@@ -330,6 +330,11 @@ class TeamClock
 }
 ```
 
+Code with no request to read the team from (a job, a scheduled report run) asks
+for a given team's zone with
+`Happones\Kinetix\Support\DisplayTimezone::forTeam($teamKey)`: the callback
+hears that team's model.
+
 It applies to every `date()`, `dateTime()`, `isoDate()` and `isoDateTime()`
 column and infolist entry; `->timezone()` overrides it for one of them. The
 callback runs once per request and team. An unknown zone name counts as none.

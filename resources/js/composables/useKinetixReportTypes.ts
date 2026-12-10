@@ -1,8 +1,35 @@
 import { usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
-import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
+import {
+    isKinetixFetchError,
+    kinetixFetch,
+    kinetixRoutePrefix,
+} from '@/composables/useKinetixHttp';
 import { KINETIX_REPORT_RUNS_CHANGED } from '@/composables/useKinetixReportRuns';
 import type { KinetixSharedProps, ReportTypeData } from '@/types/kinetix';
+
+/**
+ * A rejected launch or schedule save's parameter errors, keyed by field name
+ * (the server answers them as `parameters.<name>`); null when the failure was
+ * not about the parameters.
+ */
+export function reportParameterErrors(
+    error: unknown,
+): Record<string, string> | null {
+    if (!isKinetixFetchError(error) || !error.errors) {
+        return null;
+    }
+
+    const found: Record<string, string> = {};
+
+    for (const [key, messages] of Object.entries(error.errors)) {
+        if (key.startsWith('parameters.') && messages?.[0]) {
+            found[key.slice('parameters.'.length)] = messages[0];
+        }
+    }
+
+    return Object.keys(found).length > 0 ? found : null;
+}
 
 /**
  * Report-type list for `<KinetixReportLauncher>` — no `Table`/row-actions

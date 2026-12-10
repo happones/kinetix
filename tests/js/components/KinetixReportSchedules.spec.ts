@@ -8,7 +8,7 @@ const createMock = vi.fn();
 const loadTypesMock = vi.fn();
 const state = {
     table: ref<Record<string, unknown> | null>(null),
-    types: ref<Array<{ token: string; label: string }>>([]),
+    types: ref<Array<Record<string, unknown>>>([]),
 };
 
 vi.mock('@/composables/useKinetixReportSchedules', () => ({
@@ -84,5 +84,48 @@ describe('KinetixReportSchedules', () => {
         const button = w.findAll('button').find((b) => b.text() === 'Schedule');
 
         expect(button?.attributes('disabled')).toBeDefined();
+    });
+
+    it("shows the chosen report's parameters and sends them with the schedule", async () => {
+        state.types.value = [
+            { token: 'plain', label: 'Orders' },
+            {
+                token: 'sales',
+                label: 'Sales',
+                parameters: {
+                    schema: [],
+                    data: { period: 'previous_week' },
+                    rules: {},
+                    operation: 'create',
+                },
+            },
+        ];
+        createMock.mockReset().mockResolvedValue(undefined);
+
+        const w = mountIt();
+        const select = w.findAllComponents({ name: 'KinetixSelect' })[0]!;
+
+        select.vm.$emit('update:value', 'plain');
+        await w.vm.$nextTick();
+        expect(
+            w.find('[data-test="report-schedule-parameters"]').exists(),
+        ).toBe(false);
+
+        select.vm.$emit('update:value', 'sales');
+        await w.vm.$nextTick();
+        expect(
+            w.find('[data-test="report-schedule-parameters"]').exists(),
+        ).toBe(true);
+
+        await w
+            .findAll('button')
+            .find((b) => b.text() === 'Schedule')!
+            .trigger('click');
+
+        expect(createMock).toHaveBeenCalledWith({
+            report: 'sales',
+            frequency: 'daily',
+            parameters: { period: 'previous_week' },
+        });
     });
 });

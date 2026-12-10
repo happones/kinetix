@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.305.0] - 2026-12-09
+
+### Added
+
+- **Reports ask for parameters before a run.** `Report::parameterSchema()` returns Kinetix form fields: `<KinetixReportLauncher>` opens a dialog with them before queueing, and `<KinetixReportSchedules>` shows them under the report and frequency. Launch and schedule create/update validate against the fields (422 under `parameters.<name>`) and store only their values; a field left out takes its default. A report without a schema keeps today's pass-through. **(published)** `KinetixReportLauncher.vue`, `KinetixReportSchedules.vue`, `useKinetixReportTypes.ts`, `types/kinetix.ts` (`ReportTypeData.parameters`), the translations.
+- **`ReportPeriod`: periods relative to the run.** A select of `ReportPeriodPreset` (today, yesterday, last 7/30 days, this/previous week, month, year). A schedule keeps the preset and each run stores the days it resolved to when it was created, so a weekly *Previous week* schedule exports the week that just ended every time, and a retry exports the same days again. `$this->period('period')` gives `[from, to]` as `CarbonImmutable` in `app.timezone`. "Today" is read in the run's team zone (`periodTimezone($teamId)`, by default the team's `display_timezone`, also for scheduled runs).
+- **The runs table and the schedules list say what each run covered**: a Parameters column ("Period: Previous week (2026-11-30 – 2026-12-06) · Branch: North"), shown once a listed report has a schema; `describeParameters()` words it.
+- `DisplayTimezone::forTeam($teamKey)`: a given team's display zone, for code with no request (the callback hears that team's model).
+
+### Changed
+
+- `KinetixMemberFields` now renders through the new internal `Form/KinetixSchemaFields.vue`, which the report forms share. **(published)** both files.
+
 ## [0.304.0] - 2026-12-09
 
 ### Added

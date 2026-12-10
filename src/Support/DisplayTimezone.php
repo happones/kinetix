@@ -56,6 +56,40 @@ final class DisplayTimezone
     }
 
     /**
+     * The timezone for a team named by its key, for work that runs with no
+     * request to resolve it from (a scheduled report run). A callback hears
+     * that team's model (null for a null key or an unknown one),
+     * once per key and request.
+     */
+    public static function forTeam(int|string|null $teamKey): ?string
+    {
+        $setting = config('kinetix.formats.display_timezone');
+
+        if ($setting === null || $setting === '') {
+            return null;
+        }
+
+        if (is_string($setting) && ($zone = self::valid($setting)) !== null) {
+            return $zone;
+        }
+
+        $key = md5(serialize($setting)).'|team:'.($teamKey ?? '');
+
+        return Memo::remember(self::MEMO, request(), $key, static function () use ($setting, $teamKey): ?string {
+            $callback = ConfigCallback::resolve($setting);
+
+            if ($callback === null) {
+                return null;
+            }
+
+            $model = $teamKey !== null ? HostKeys::teamModel() : null;
+            $team  = $model   !== null ? $model::query()->find($teamKey) : null;
+
+            return self::valid($callback($team));
+        });
+    }
+
+    /**
      * The zone when it is a timezone PHP knows (`America/Mexico_City`,
      * `UTC`, `+02:00`), else null.
      */

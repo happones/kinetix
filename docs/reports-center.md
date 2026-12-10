@@ -149,6 +149,10 @@ never loaded into memory all at once. `Report` adds:
 | `description()`        | Supporting text in the launcher list |
 | `estimatesTotal()`     | Whether to run a one-off `COUNT(*)` for a real progress percentage (default `true`) — return `false` if counting itself is too expensive for your table; the run still shows a live row count, just no percentage |
 | `queue()`              | Same per-class queue *name* override as `Exporter` |
+| `parameterSchema()`    | Form fields asked before a run, validated on the server (see [Ask for parameters](#ask-for-parameters-before-a-run)) |
+| `period()`             | The days a `ReportPeriod` parameter resolved to, as `[from, to]` instants |
+| `periodTimezone()`     | The zone a period's "today" is read in for a team |
+| `describeParameters()` | How a run's parameters read in the runs and schedules lists |
 
 Classes placed anywhere under `discover_path` are picked up automatically —
 no manual registration. To register a `Report` living elsewhere:
@@ -197,6 +201,68 @@ same: the console has no request team.
 The launcher's type list (`report-types`) only lists the reports the viewer
 may run, and the runs list only shows runs of those reports. A run whose
 report class no longer exists can't be downloaded or cancelled.
+
+### Ask for parameters before a run
+
+A report that needs a period, a branch or any other choice declares
+`parameterSchema()` with Kinetix [form fields](/forms). The launcher opens a
+dialog with that form before queueing, the schedule editor shows it under the
+report and frequency, and the server holds every launch and schedule save to
+the fields' rules: a bad value answers 422 under `parameters.<name>`, and only
+the schema's fields are stored. A field left out takes its default.
+
+```php
+use Happones\Kinetix\Forms\Components\Select;
+use Happones\Kinetix\ReportsCenter\ReportPeriod;
+use Happones\Kinetix\ReportsCenter\ReportPeriodPreset;
+use Illuminate\Database\Eloquent\Builder;
+
+public function parameterSchema(): array
+{
+    return [
+        ReportPeriod::make('period')
+            ->default(ReportPeriodPreset::PreviousWeek)
+            ->required(),
+        Select::make('branch')->options(['north' => 'North', 'south' => 'South']),
+    ];
+}
+
+public function query(): Builder
+{
+    [$from, $to] = $this->period('period');
+
+    return Invoice::query()
+        ->whereBetween('issued_at', [$from, $to])
+        ->when($this->parameter('branch'), fn (Builder $query, string $branch) => $query->where('branch', $branch));
+}
+```
+
+`ReportPeriod` is a select of periods relative to when a run is created:
+today, yesterday, last 7 or 30 days, this or previous week (weeks start on
+Monday), month or year. Offer fewer with
+`->presets([ReportPeriodPreset::PreviousWeek, ReportPeriodPreset::PreviousMonth])`.
+
+A schedule keeps the preset; each run stores the days it resolved to
+(`{preset, from, to, timezone}`). So a weekly schedule with *Previous week*
+exports the week that just ended at every firing, and a retry exports the
+same days as the run it retries. `period('period')` returns the first day's
+start and the last day's end as `CarbonImmutable` in `app.timezone`, ready
+for a `whereBetween`; null when the parameter is missing.
+
+"Today" is read in the run's team timezone: by default
+`kinetix.formats.display_timezone` (see
+[Timezone of displayed dates](/tables#timezone-of-displayed-dates)), whose
+callback hears the team's model even for a scheduled run, else
+`app.timezone`. Override `periodTimezone(int|string|null $teamId): ?string`
+to read it elsewhere.
+
+The runs table and the schedules list show a **Parameters** column ("Period:
+Previous week (2026-11-30 – 2026-12-06) · Branch: North") once a listed report
+has a schema. Override `describeParameters(array $parameters): ?string` to
+word it yourself.
+
+A report without `parameterSchema()` works as before: the `parameters` a
+client sends reach `parameter()` unchecked, minus the reserved keys below.
 
 ### Reserved parameter keys
 

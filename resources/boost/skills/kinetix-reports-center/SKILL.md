@@ -104,6 +104,44 @@ use Happones\Kinetix\ReportsCenter\KinetixReportsCenter;
 KinetixReportsCenter::register(\App\Reports\SomeOtherReport::class);
 ```
 
+## Parameters before a run
+
+`parameterSchema()` returns Kinetix form fields; the launcher opens a dialog
+with them and the schedule editor shows them under the report row. Launch and
+schedule store/update validate against the fields (422 under
+`parameters.<name>`) and keep only their state; an omitted field takes its
+default. Read values with `parameter()`.
+
+```php
+public function parameterSchema(): array
+{
+    return [
+        ReportPeriod::make('period')->default(ReportPeriodPreset::PreviousWeek)->required(),
+        Select::make('branch')->options(['north' => 'North', 'south' => 'South']),
+    ];
+}
+
+public function query(): Builder
+{
+    [$from, $to] = $this->period('period'); // CarbonImmutable, app.timezone
+
+    return Invoice::query()->whereBetween('issued_at', [$from, $to]);
+}
+```
+
+- `ReportPeriod` stores a `ReportPeriodPreset` key (today … previous year;
+  weeks start Monday; `->presets([...])` narrows). A schedule keeps the
+  preset; `ReportRunDispatcher` resolves it when each run is created to
+  `{preset, from, to, timezone}`, so every firing gets a fresh period and a
+  retry keeps its days.
+- "Today" is read in `periodTimezone($teamId)`: by default the team's
+  `kinetix.formats.display_timezone` (the callback hears the team model, also
+  from the scheduler), else `app.timezone`.
+- The runs and schedules lists add a Parameters column once a listed report
+  has a schema; `describeParameters()` words it.
+- Without a schema, client parameters pass through unchecked (minus the
+  reserved keys), as before.
+
 ## Security (REQUIRED)
 
 - **Each report authorizes itself.** `viewKinetixReportsCenter` only opens the
@@ -115,7 +153,7 @@ KinetixReportsCenter::register(\App\Reports\SomeOtherReport::class);
   can't run.
 - **Reserved parameter keys.** `ids` and `relation` are server-only
   (`Report::RESERVED_PARAMETERS`); the launcher and schedule store/update drop
-  them via `Report::clientParameters()`. Never pass client `parameters` to a
+  them via `Report::clientParameters()`, also from a schema's state. Never pass client `parameters` to a
   run without it.
 - **A relation scope is a seal.** `resolveExportQuery()` honours `relation`
   only as a `RelationScope::seal($parent, $name, $exporterClass)` string; a

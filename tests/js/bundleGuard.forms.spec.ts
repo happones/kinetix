@@ -107,6 +107,21 @@ const GUARDS: Array<{ from: string; forbidden: Rule[] }> = [
             rule('@internationalized/date', pkg('@internationalized/date')),
         ],
     })),
+    // A report's parameters form arrives lazily: most reports ask nothing.
+    ...['KinetixReportLauncher.vue', 'KinetixReportSchedules.vue'].map(
+        (from) => ({
+            from,
+            forbidden: [
+                rule('KinetixFormSchema.vue', file('KinetixFormSchema.vue')),
+                rule(
+                    'Form/KinetixSchemaFields.vue',
+                    file('Form/KinetixSchemaFields.vue'),
+                ),
+                ...DATE_PICKERS.map((name) => rule(name, file(name))),
+                rule('@internationalized/date', pkg('@internationalized/date')),
+            ],
+        }),
+    ),
     ...[
         'Kanban/KanbanColumn.vue',
         'KinetixComments.vue',

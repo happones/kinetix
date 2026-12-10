@@ -2211,6 +2211,8 @@ export interface ReportTypeData {
     label: string;
     description: string | null;
     format: string;
+    /** The form asked before a run (`Report::parameterSchema()`); null when none. */
+    parameters?: KinetixFormActionForm | null;
 }
 
 /**

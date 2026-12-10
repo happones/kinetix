@@ -30,13 +30,21 @@ class ReportRunController
     {
         Gate::authorize('viewKinetixReportsCenter');
 
-        $runs = ReportRun::query()->forCurrentTeam()->whereIn('report_class', $this->runnableClasses());
+        $classes = $this->runnableClasses();
+        $runs    = ReportRun::query()->forCurrentTeam()->whereIn('report_class', $classes);
 
         $table = Table::make($runs->clone()->latest())
             ->columns([
                 TextColumn::make('report_class')
                     ->label((string) __('kinetix.report_runs_report_column'))
                     ->formatStateUsing(fn ($value) => (new $value)->label()),
+                // Only when a listed report asks for parameters.
+                ...($this->anyAsksParameters($classes) ? [
+                    TextColumn::make('parameters')
+                        ->label((string) __('kinetix.report_runs_parameters_column'))
+                        ->state(fn (ReportRun $run): ?string => $this->describeParameters($run))
+                        ->wrap(),
+                ] : []),
                 TextColumn::make('status')
                     ->label((string) __('kinetix.report_runs_status_column'))
                     ->badge(),
@@ -91,6 +99,38 @@ class ReportRunController
         ]);
     }
 
+    /**
+     * One report instance per class for the listed page: a schema whose
+     * options come from a query is built once, not once per row.
+     *
+     * @var array<string, Report|null>
+     */
+    private array $listedReports = [];
+
+    protected function describeParameters(ReportRun $run): ?string
+    {
+        return $this->listedReport($run->report_class)?->describeParameters($run->parameters ?? []);
+    }
+
+    /**
+     * @param array<int, string> $classes
+     */
+    protected function anyAsksParameters(array $classes): bool
+    {
+        foreach ($classes as $class) {
+            if (($this->listedReport($class)?->parameterSchema() ?? []) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function listedReport(string $class): ?Report
+    {
+        return $this->listedReports[$class] ??= ReportAccess::instance($class);
+    }
+
     public function launch(Request $request): JsonResponse
     {
         Gate::authorize('viewKinetixReportsCenter');
@@ -106,7 +146,7 @@ class ReportRunController
         $run = $this->dispatcher->dispatch(
             report: $report,
             launchedBy: $request->user(),
-            parameters: Report::clientParameters((array) $request->input('parameters', [])),
+            parameters: ReportParameters::validate($report, (array) $request->input('parameters', [])),
         );
 
         return response()->json(['status' => 'queued', 'run_id' => $run->id]);
