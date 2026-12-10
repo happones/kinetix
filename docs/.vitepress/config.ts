@@ -185,6 +185,7 @@ export default withMermaid(
           { text: "PDF Templates", link: "/pdf-templates" },
           { text: "Queue Health", link: "/queue" },
           { text: "System Health", link: "/health" },
+          { text: "Scheduled maintenance", link: "/scheduling" },
         ],
       },
     ],

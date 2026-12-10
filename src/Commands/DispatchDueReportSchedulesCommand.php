@@ -35,6 +35,13 @@ class DispatchDueReportSchedulesCommand extends Command
         $dispatched = 0;
 
         foreach ($due as $schedule) {
+            // Claimed before anything else: another `dispatch-due` (a second
+            // server, or a second scheduler entry) that read the same due
+            // schedule loses the claim and skips it, so a firing runs once.
+            if (! $this->claim($schedule)) {
+                continue;
+            }
+
             $report = $schedule->report();
 
             // The creator must still be allowed to run the report: a role
@@ -49,7 +56,6 @@ class DispatchDueReportSchedulesCommand extends Command
                     'user'     => $schedule->created_by_id,
                 ]);
                 $this->warn("Schedule #{$schedule->id} skipped: its creator may no longer run {$schedule->report_class}.");
-                $this->advance($schedule);
 
                 continue;
             }
@@ -64,7 +70,7 @@ class DispatchDueReportSchedulesCommand extends Command
                 teamId: $schedule->team_id,
             );
 
-            $this->advance($schedule, ['last_run_at' => now()]);
+            ReportSchedule::query()->whereKey($schedule->getKey())->update(['last_run_at' => now()]);
             $dispatched++;
         }
 
@@ -74,18 +80,24 @@ class DispatchDueReportSchedulesCommand extends Command
     }
 
     /**
-     * Move the schedule to its next firing; a one-off one is disabled.
-     *
-     * @param array<string, mixed> $attributes
+     * Move the schedule to its next firing (a one-off one is disabled), only
+     * if it still holds the firing this run read: false when another run
+     * claimed it first.
      */
-    protected function advance(ReportSchedule $schedule, array $attributes = []): void
+    protected function claim(ReportSchedule $schedule): bool
     {
         $nextRunAt = $schedule->frequency->next(now());
+        $readAt    = $schedule->getRawOriginal('next_run_at');
 
-        $schedule->update([
-            ...$attributes,
+        $query = ReportSchedule::query()->whereKey($schedule->getKey())->where('enabled', true);
+
+        $readAt === null
+            ? $query->whereNull('next_run_at')
+            : $query->where('next_run_at', $readAt);
+
+        return $query->update([
             'next_run_at' => $nextRunAt,
-            'enabled'     => $nextRunAt === null ? false : $schedule->enabled,
-        ]);
+            'enabled'     => $nextRunAt !== null,
+        ]) === 1;
     }
 }

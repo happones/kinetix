@@ -86,7 +86,7 @@ Route::middleware(['auth:sanctum', 'kinetix.api-log'])
 - Opt-in via `kinetix.api_logs.enabled`; publish `--tag=kinetix-api-logs-migrations` and migrate.
 - The row is written in `terminate()` (zero request latency) and logging never throws into the response path.
 - Request/response bodies are opt-in (`log_request_body`/`log_response_body`), size-capped (`body_limit`) and sensitive keys (`redact`) become `[redacted]`.
-- View per-token activity with `<KinetixIntegrationLogs only="api" />` (feed `GET {prefix}/api-logs`, gate `viewKinetixApiLogs` — local-only until the host sets `api_logs.authorize` (a permission or callback) or defines the gate). Retention: schedule `kinetix:api-logs:prune`.
+- View per-token activity with `<KinetixIntegrationLogs only="api" />` (feed `GET {prefix}/api-logs`, gate `viewKinetixApiLogs` — local-only until the host sets `api_logs.authorize` (a permission or callback) or defines the gate). Retention: Kinetix schedules `kinetix:api-logs:prune` daily while the module is on (`kinetix.schedule.enabled`).
 - Full guide: `docs/integration-logs.md`.
 
 ---

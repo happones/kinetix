@@ -1357,7 +1357,8 @@ after `download_ttl` minutes. `kinetix:exports:prune` deletes:
 - failed and cancelled history runs older than `retention_days` (`--days=` overrides it).
 
 With `download_ttl` set to `null` links never expire, so no loose file is
-deleted. Kinetix schedules the command daily; it runs as long as the app runs
+deleted. Kinetix schedules the command daily (see
+[Scheduled maintenance](/scheduling)); it runs as long as the app runs
 `schedule:run`. Set `kinetix.exports.auto_prune` to `false`
 (`KINETIX_EXPORTS_AUTO_PRUNE`) to schedule it yourself, or not at all.
 

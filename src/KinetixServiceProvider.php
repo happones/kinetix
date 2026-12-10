@@ -187,6 +187,7 @@ use Happones\Kinetix\Support\BootWarnings;
 use Happones\Kinetix\Support\ConfigCallback;
 use Happones\Kinetix\Support\KinetixConfig;
 use Happones\Kinetix\Support\KinetixLookupSlots;
+use Happones\Kinetix\Support\KinetixSchedule;
 use Happones\Kinetix\Support\KinetixSharedProps;
 use Happones\Kinetix\Support\KinetixStateReset;
 use Happones\Kinetix\Support\KinetixTeams;
@@ -982,9 +983,11 @@ class KinetixServiceProvider extends ServiceProvider
         // Register the optional Reports Center module (queued, tracked reports)
         $this->registerReportsCenter();
 
-        // Register the optional export history and the daily export cleanup
+        // Register the optional export history
         $this->registerExportHistory();
-        $this->scheduleExportPrune();
+
+        // Put the modules' maintenance commands on the app's scheduler
+        $this->scheduleTasks();
 
         // Register the optional Confidential Fields module (encrypted, masked attributes)
         $this->registerConfidential();
@@ -3759,17 +3762,18 @@ class KinetixServiceProvider extends ServiceProvider
     }
 
     /**
-     * Run `kinetix:exports:prune` daily from the app's scheduler (when it runs
-     * `schedule:run`). `kinetix.exports.auto_prune` false leaves it to the app.
+     * Put Kinetix's maintenance commands on the app's scheduler (they run when
+     * it runs `schedule:run`), each while its module is on. Off with
+     * `kinetix.schedule.enabled`; see {@see KinetixSchedule}.
      */
-    protected function scheduleExportPrune(): void
+    protected function scheduleTasks(): void
     {
-        if (! $this->app->runningInConsole() || ! config('kinetix.exports.auto_prune', true)) {
+        if (! $this->app->runningInConsole() || ! config('kinetix.schedule.enabled', true)) {
             return;
         }
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
-            $schedule->command('kinetix:exports:prune')->daily()->name('kinetix:exports:prune')->withoutOverlapping();
+            KinetixSchedule::register($schedule);
         });
     }
 

@@ -185,9 +185,7 @@ ReportSchedule::create([
 ]);
 ```
 
-```php
-Schedule::command('kinetix:report-schedules:dispatch-due')->everyMinute();
-```
+Kinetix schedules `kinetix:report-schedules:dispatch-due` (every minute, claimed per schedule so two servers never fire it twice) and `kinetix:report-runs:prune` (daily) while the module is on; the host's cron only runs `schedule:run`. `kinetix.schedule.enabled` false hands them back to the host.
 
 Each due schedule creates a new `ReportRun`, advances `next_run_at` per its
 frequency, and (for `once`) disables itself after firing. A schedule whose

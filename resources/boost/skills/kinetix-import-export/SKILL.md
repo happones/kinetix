@@ -232,7 +232,7 @@ Gate::define('viewAnyKinetixExportRuns', fn ($user) => $user->hasRole('admin'));
 - A run belongs to its launcher: list/download/cancel = launcher or `viewAnyKinetixExportRuns`; retry = launcher only (it exports as them). Others get 404. Download and retry re-ask the exporter's `authorize()` in the run's team; retry re-checks a relation parent's `view` policy.
 - Team: `KinetixTeams::keyFor('exports')` stamped on the run; list/cancel/retry under `{current_team}`; the download link has no team segment and is held to the run's team (membership required). Teams off: own runs only.
 - Cancel stops the job at the next chunk. A failed run stores the exception class only.
-- `kinetix:exports:prune` (scheduled daily unless `exports.auto_prune` is false) deletes loose `kinetix-exports/` files older than `download_ttl` (none when it is null) that no run keeps, expired runs with their files, and failed/cancelled runs past retention.
+- `kinetix:exports:prune` (scheduled daily unless `exports.auto_prune` or `schedule.enabled` is false) deletes loose `kinetix-exports/` files older than `download_ttl` (none when it is null) that no run keeps, expired runs with their files, and failed/cancelled runs past retention.
 
 ---
 

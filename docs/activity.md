@@ -139,7 +139,10 @@ returns `{ data, pagination }` (filters: `subject_type`, `subject_id`, `event`,
 - The feed is **always paginated** (`per_page`) and **eager-loads the causer** (no
   N+1). The table is indexed on `(subject_type, subject_id)`, `(causer_type,
   causer_id)`, `team_id` and `created_at`.
-- **Retention**: schedule `kinetix:activity:prune` so the table stays bounded:
+- **Retention**: `kinetix:activity:prune` keeps the table bounded. It deletes
+  the audit trail past `retention_days`, so Kinetix schedules it only when you
+  set `KINETIX_SCHEDULE_ACTIVITY_PRUNE=true` (see
+  [Scheduled maintenance](/scheduling)), or schedule it yourself:
 
   ```php
   // routes/console.php

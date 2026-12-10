@@ -35,6 +35,7 @@ use Happones\Kinetix\Support\HostKeyColumns;
 use Happones\Kinetix\Support\HostKeys;
 use Happones\Kinetix\Support\KinetixDisk;
 use Happones\Kinetix\Support\KinetixLookupSlots;
+use Happones\Kinetix\Support\KinetixSchedule;
 use Happones\Kinetix\Support\KinetixSharedProps;
 use Happones\Kinetix\Support\KinetixTeams;
 use Happones\Kinetix\Support\KinetixThrottle;
@@ -46,6 +47,7 @@ use Happones\Kinetix\Webhooks\WebhookEndpoint;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\DatabaseStore;
 use Illuminate\Console\Command;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
@@ -110,6 +112,7 @@ class DoctorCommand extends Command
         $this->checkConfigCallbacks();
         $this->checkTenantColumns();
         $this->checkExportHistory();
+        $this->checkSchedule();
         $this->checkIndexes();
         $this->checkWebhookSecrets();
         $this->checkChannelPhoneCountries();
@@ -1548,6 +1551,36 @@ class DoctorCommand extends Command
         $this->error_('Tenancy', count($pending).' table(s) are missing their team_id column',
             'The module is team-scoped but the table predates the tenant migration, so rows are neither '
             .'stamped nor filtered. Publish the tag and run migrate.', $pending);
+    }
+
+    /**
+     * The enabled modules' maintenance commands must be on the scheduler:
+     * without them report schedules never fire and logs, runs and export
+     * files grow forever. Kinetix registers them unless `schedule.enabled` is
+     * off; whether the server's cron runs `schedule:run` can't be seen here.
+     */
+    protected function checkSchedule(): void
+    {
+        $schedule = $this->laravel->make(Schedule::class);
+        $missing  = KinetixSchedule::missing($schedule);
+
+        if ($missing !== []) {
+            $this->warn_('Schedule', count($missing).' maintenance command(s) are not on the scheduler',
+                'Set kinetix.schedule.enabled to true, or schedule them yourself in routes/console.php.', $missing);
+        } else {
+            $this->ok('Schedule', 'the modules\' maintenance commands are on the scheduler (cron must run schedule:run)');
+        }
+
+        if (! config('kinetix.activity.enabled', false)) {
+            return;
+        }
+
+        if (KinetixSchedule::missing($schedule, ['kinetix:activity:prune']) === []) {
+            return;
+        }
+
+        $this->ok('Schedule', 'the activity log is never pruned',
+            'Kept by choice? Otherwise set kinetix.schedule.activity_prune to true or schedule kinetix:activity:prune.');
     }
 
     /**

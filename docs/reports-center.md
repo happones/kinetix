@@ -297,16 +297,13 @@ ReportSchedule::create([
 ]);
 ```
 
-Wire the dispatch command into your own scheduler — Kinetix doesn't own cron,
-the host app does (same convention as [Scheduled Reports](/reports)):
+Kinetix puts `kinetix:report-schedules:dispatch-due` (every minute) and
+`kinetix:report-runs:prune` (daily) on your app's scheduler while the module is
+on; your server only needs to run `schedule:run` (see
+[Scheduled maintenance](/scheduling)).
 
-```php
-use Illuminate\Support\Facades\Schedule;
-
-Schedule::command('kinetix:report-schedules:dispatch-due')->everyMinute();
-```
-
-Each due schedule creates a new `ReportRun`, advances `next_run_at` per its
+Each due schedule is claimed first, so two servers never send the same firing
+twice. It then creates a new `ReportRun`, advances `next_run_at` per its
 frequency, and (for `once`) disables itself after firing. A schedule whose
 creator may no longer run the report (its `authorize()` says no) is skipped
 with a warning in the log, and still advances.

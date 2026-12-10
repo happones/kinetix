@@ -11,6 +11,7 @@ use Happones\Kinetix\ReportsCenter\ReportSchedule;
 use Happones\Kinetix\Tests\TestCase;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 
@@ -153,5 +154,34 @@ class DispatchDueReportSchedulesCommandTest extends TestCase
         $this->artisan('kinetix:report-schedules:dispatch-due')->assertSuccessful();
 
         Queue::assertPushed(ReportRunJob::class);
+    }
+
+    /**
+     * Two `dispatch-due` runs (two servers, or the app's scheduler entry next
+     * to Kinetix's) read the same due schedule: only the one that claims it
+     * dispatches.
+     */
+    public function test_a_schedule_another_run_claimed_first_is_not_dispatched_again(): void
+    {
+        Queue::fake();
+
+        $schedule = ReportSchedule::create([
+            'report_class' => DispatchDueScheduleTestReport::class,
+            'frequency'    => 'daily',
+            'enabled'      => true,
+            'next_run_at'  => now()->subMinute(),
+        ]);
+
+        // The other run claims it right after this run has read it.
+        ReportSchedule::retrieved(function (): void {
+            DB::table('kinetix_report_schedules')->update(['next_run_at' => now()->addDay()]);
+        });
+
+        $this->artisan('kinetix:report-schedules:dispatch-due')
+            ->expectsOutputToContain('0 schedules dispatched.')
+            ->assertSuccessful();
+
+        Queue::assertNotPushed(ReportRunJob::class);
+        $this->assertNull($schedule->refresh()->last_run_at);
     }
 }

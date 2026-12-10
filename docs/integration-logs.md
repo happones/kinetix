@@ -103,11 +103,8 @@ or define the ability yourself, which always wins over `authorize`:
 Gate::define('viewKinetixApiLogs', fn ($user) => $user->isAdmin());
 ```
 
-Keep the table bounded — schedule the prune:
-
-```php
-Schedule::command('kinetix:api-logs:prune')->daily();
-```
+Kinetix schedules `kinetix:api-logs:prune` daily while the module is on, which
+keeps `retention_days` (see [Scheduled maintenance](/scheduling)).
 
 ### Multi-tenant
 

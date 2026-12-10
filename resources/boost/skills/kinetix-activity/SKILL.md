@@ -83,8 +83,9 @@ KinetixActivity::for($product);   // paginated entries for one subject
 - Read endpoint `GET {prefix}/activity` (gated `activity.view`, auto-registers in
   the permission matrix) — filters `subject_type` / `subject_id` / `event` /
   `page`, always paginated, causer eager-loaded.
-- Prune with `kinetix:activity:prune` (schedule it; `--days` overrides
-  `retention_days`).
+- Prune with `kinetix:activity:prune` (`--days` overrides `retention_days`).
+  It deletes the audit trail, so Kinetix schedules it only with
+  `kinetix.schedule.activity_prune` true; otherwise the host schedules it.
 
 ---
 

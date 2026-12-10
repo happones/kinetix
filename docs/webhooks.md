@@ -173,12 +173,9 @@ The body is `{"event": "...", "data": { ... }}`.
   connection, so the pin doesn't apply: filtering egress is the proxy's job.
 - **Retries**: failed deliveries (non-2xx or transport error) retry on the queue
   with backoff (`tries`, default 3). Every attempt is logged.
-- **Retention**: schedule `kinetix:webhooks:prune` so `kinetix_webhook_logs` stays
-  bounded:
-
-  ```php
-  Schedule::command('kinetix:webhooks:prune')->daily();
-  ```
+- **Retention**: Kinetix schedules `kinetix:webhooks:prune` daily while the
+  module is on, so `kinetix_webhook_logs` keeps `retention_days` (see
+  [Scheduled maintenance](/scheduling)).
 
 ### The delivery log
 

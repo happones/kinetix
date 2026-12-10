@@ -81,6 +81,14 @@ return [
         ],
     ],
 
+    // ── Scheduled maintenance ──────────────────────────── docs: scheduling
+    // Kinetix puts each enabled module's prune/dispatch commands on the app's
+    // scheduler (needs `schedule:run`). The activity prune waits for its switch.
+    'schedule' => [
+        'enabled'        => env('KINETIX_SCHEDULE', true),
+        'activity_prune' => env('KINETIX_SCHEDULE_ACTIVITY_PRUNE', false),
+    ],
+
     // ── Exports ─────────────────────────────────────── docs: import-export
     'exports' => [
         // Minutes an export / GDPR download link stays valid (bound to its
@@ -89,8 +97,8 @@ return [
 
         'start_throttle' => '10,1',
 
-        // Daily `kinetix:exports:prune` (needs `schedule:run`): drops files no
-        // link can open any more, and expired history runs.
+        // Daily `kinetix:exports:prune` (see `schedule`): drops files no link
+        // can open any more, and expired history runs.
         'auto_prune' => env('KINETIX_EXPORTS_AUTO_PRUNE', true),
 
         // One row per export: list, re-download, retry, cancel. Needs the

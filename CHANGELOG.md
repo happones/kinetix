@@ -13,6 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.299.0] - 2026-12-09
+
+### Added
+
+- **Kinetix puts its maintenance commands on the app's scheduler.** They only ran when the app scheduled them itself, and nothing said when it hadn't: report schedules never fired, and API logs, webhook deliveries and report runs grew past their `retention_days`. While their module is on, Kinetix now registers `kinetix:report-schedules:dispatch-due` (every minute), `kinetix:report-runs:prune`, `kinetix:api-logs:prune` and `kinetix:webhooks:prune` (daily), next to the `kinetix:exports:prune` added in 0.297.0, each `withoutOverlapping()->onOneServer()`. They run wherever the app runs `schedule:run`. `kinetix.schedule.enabled` (`KINETIX_SCHEDULE`) `false` leaves all of them to the app. A command the app already schedules itself is skipped at run time, so it never runs twice. New docs page: Scheduled maintenance.
+- `kinetix:activity:prune` deletes the audit trail past `activity.retention_days` (365), which can't be undone, so it is scheduled only with `kinetix.schedule.activity_prune` (`KINETIX_SCHEDULE_ACTIVITY_PRUNE`, default `false`).
+- `kinetix:doctor` warns when an enabled module's command isn't on the scheduler (neither Kinetix's entry nor the app's), and notes when the activity log is never pruned.
+
+### Fixed
+
+- **A report schedule could fire twice.** `kinetix:report-schedules:dispatch-due` read the due schedules, dispatched them, then moved them forward: two runs at once (two servers, or two scheduler entries) dispatched the same firing twice. Each schedule is now claimed (moved forward only if no other run did first) before it is dispatched.
+
+### Upgrade notes
+
+- **After upgrading, the scheduler starts pruning** API logs, webhook deliveries and report runs older than their `retention_days`, for the modules you have on, if it wasn't already. Raise those values first if you need to keep more, or set `KINETIX_SCHEDULE=false` to keep scheduling them yourself.
+- If you already schedule any of these commands in `routes/console.php`, nothing runs twice: Kinetix's entry for that command skips itself. `schedule:list` shows both.
+- The server still needs Laravel's cron entry (`* * * * * php artisan schedule:run`).
+- The `onOneServer()` entries need a cache store with locks (database, redis, memcached, dynamodb, file or array).
+
 ## [0.298.0] - 2026-12-09
 
 ### Added
