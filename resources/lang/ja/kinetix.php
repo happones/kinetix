@@ -410,6 +410,7 @@ return [
     'announcements_manage_title'           => 'お知らせ管理',
     'announcements_new_entry'              => '新しいお知らせ',
     'announcements_empty_hint'             => '最初のお知らせを公開すると、全員の「新着情報」に表示されます。',
+    'announcements_empty_hint_team'        => '最初のお知らせを公開すると、このチームのメンバーに表示されます。',
     'announcements_status_draft'           => '下書き',
     'announcements_status_scheduled'       => '予約済み',
     'announcements_status_published'       => '公開済み',

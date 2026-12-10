@@ -53,7 +53,10 @@ const { t } = useI18n();
         </nav>
     </details>
 
-    <div v-else class="top-4 sticky max-h-[calc(100vh-2rem)] overflow-y-auto">
+    <div
+        v-else
+        class="sticky top-[var(--kinetix-sticky-top,1rem)] max-h-[calc(100vh_-_var(--kinetix-sticky-top,1rem)_-_1rem)] overflow-y-auto"
+    >
         <p
             class="mb-2 gap-1.5 px-2 text-xs font-semibold tracking-wide flex items-center text-muted-foreground uppercase"
         >

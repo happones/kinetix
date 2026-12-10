@@ -410,6 +410,7 @@ return [
     'announcements_manage_title'           => 'Объявления',
     'announcements_new_entry'              => 'Новое объявление',
     'announcements_empty_hint'             => 'Опубликуйте первую новость — она появится в ленте «Что нового» у всех.',
+    'announcements_empty_hint_team'        => 'Опубликуйте первое объявление — его увидят участники этой команды.',
     'announcements_status_draft'           => 'Черновик',
     'announcements_status_scheduled'       => 'Запланировано',
     'announcements_status_published'       => 'Опубликовано',

@@ -41,6 +41,23 @@ import KinetixAnnouncementManager from '@/components/kinetix/KinetixAnnouncement
 </template>
 ```
 
+When announcements are team-scoped, the empty list tells the author that the
+people in the team will read them; outside a team it speaks of everyone's
+*What's new* feed. An app that shows its announcements somewhere else (an
+employee portal, a kiosk) can say so in its own words:
+
+```vue
+<KinetixAnnouncementManager
+    :title="t('settings.employee_notices')"
+    :empty-hint="t('settings.employee_notices_hint')"
+/>
+```
+
+| Prop | Default |
+|---|---|
+| `title` | `kinetix.announcements_manage_title` ("Announcements") |
+| `emptyHint` | `kinetix.announcements_empty_hint_team` in a team, else `kinetix.announcements_empty_hint` |
+
 ### Who may write announcements
 
 `manageKinetixAnnouncements` decides who may write, schedule and delete announcements (reading needs no ability), so nobody publishes to production by accident before you have decided who may. Until your app decides, Kinetix

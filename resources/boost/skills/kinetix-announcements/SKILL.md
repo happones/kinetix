@@ -86,6 +86,7 @@ by design.
 
 ```vue
 <KinetixAnnouncementManager />                      <!-- authoring page -->
+<KinetixAnnouncementManager title="…" empty-hint="…" />  <!-- own wording; the default hint names the team when team-scoped -->
 <KinetixAnnouncements />                            <!-- header trigger -->
 <KinetixAnnouncementBanner                          <!-- in-page banner -->
     :limit="3"

@@ -240,6 +240,25 @@ defineProps<{ docs: KinetixDocsPayload }>();
 </template>
 ```
 
+### Below a fixed site header
+
+The section's pages and the *On this page* list stick 1rem from the top of the
+window as the reader scrolls. Inside a layout with a fixed header, give the
+header's height so they stick below it; a heading reached from the list stops
+below it too:
+
+```vue
+<KinetixDocs :docs="docs" sticky-offset="5rem" />
+```
+
+The prop sets the `--kinetix-sticky-top` CSS variable on the component, so a
+layout can also set the variable itself (the help center's article rail reads
+it as well):
+
+```css
+.site-with-fixed-header { --kinetix-sticky-top: 5rem; }
+```
+
 `<KinetixDocs>` sets the document title and meta description. For crawlers
 without JavaScript, the same values reach your root Blade view as
 `$kinetixDocs` (`title`, `description`, `url`):

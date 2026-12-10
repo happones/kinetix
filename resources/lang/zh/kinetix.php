@@ -410,6 +410,7 @@ return [
     'announcements_manage_title'           => '公告管理',
     'announcements_new_entry'              => '新建公告',
     'announcements_empty_hint'             => '发布第一条动态 — 它会出现在所有人的“新功能”列表中。',
+    'announcements_empty_hint_team'        => '发布第一条公告 — 本团队的成员都会看到。',
     'announcements_status_draft'           => '草稿',
     'announcements_status_scheduled'       => '已排期',
     'announcements_status_published'       => '已发布',

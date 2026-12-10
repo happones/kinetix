@@ -49,8 +49,9 @@ const entry = (over: Record<string, unknown> = {}) => ({
 
 // The edit form lives in a KinetixModal, which teleports to <body> — reach it
 // through the document rather than the wrapper.
-const mountIt = () =>
+const mountIt = (props: Record<string, unknown> = {}) =>
     mount(KinetixAnnouncementManager, {
+        props,
         global: { plugins: [i18n] },
         attachTo: document.body,
     });
@@ -79,6 +80,48 @@ describe('KinetixAnnouncementManager', () => {
     beforeEach(() => fetchMock.mockReset());
     afterEach(() => {
         document.body.innerHTML = '';
+    });
+
+    it('tells a team admin that the team reads the entries', async () => {
+        fetchMock.mockResolvedValueOnce({
+            announcements: [],
+            teamScoped: true,
+        });
+        const w = mountIt();
+        await flushPromises();
+
+        expect(w.text()).toContain('kinetix.announcements_empty_hint_team');
+        expect(w.text()).not.toContain('kinetix.announcements_empty_hint ');
+    });
+
+    it('keeps the product-wide hint outside a team', async () => {
+        fetchMock.mockResolvedValueOnce({
+            announcements: [],
+            teamScoped: false,
+        });
+        const w = mountIt();
+        await flushPromises();
+
+        expect(w.text()).toContain('kinetix.announcements_empty_hint');
+        expect(w.text()).not.toContain('announcements_empty_hint_team');
+    });
+
+    it('takes the heading and the empty hint from the app', async () => {
+        fetchMock.mockResolvedValueOnce({
+            announcements: [],
+            teamScoped: true,
+        });
+        const w = mountIt({
+            title: 'Avisos para empleados',
+            emptyHint: 'Lo verá tu gente en el portal y los kioscos.',
+        });
+        await flushPromises();
+
+        expect(w.find('h2').text()).toBe('Avisos para empleados');
+        expect(w.text()).toContain(
+            'Lo verá tu gente en el portal y los kioscos.',
+        );
+        expect(w.text()).not.toContain('announcements_empty_hint');
     });
 
     it('lists drafts and scheduled entries, which the reader feed hides', async () => {

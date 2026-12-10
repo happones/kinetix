@@ -409,6 +409,7 @@ return [
     'announcements_manage_title'                     => 'Ankündigungen',
     'announcements_new_entry'                        => 'Neue Ankündigung',
     'announcements_empty_hint'                       => 'Veröffentlichen Sie Ihre erste Neuigkeit — sie erscheint im Feed „Neuigkeiten“ aller Benutzer.',
+    'announcements_empty_hint_team'                  => 'Veröffentlichen Sie Ihre erste Ankündigung — die Mitglieder dieses Teams sehen sie.',
     'announcements_status_draft'                     => 'Entwurf',
     'announcements_status_scheduled'                 => 'Geplant',
     'announcements_status_published'                 => 'Veröffentlicht',

@@ -437,6 +437,7 @@ return [
     'announcements_manage_title'           => 'Anúncios',
     'announcements_new_entry'              => 'Novo anúncio',
     'announcements_empty_hint'             => 'Publique sua primeira novidade — ela aparece no feed “Novidades” de todos.',
+    'announcements_empty_hint_team'        => 'Publique seu primeiro aviso — as pessoas desta equipe vão vê-lo.',
     'announcements_status_draft'           => 'Rascunho',
     'announcements_status_scheduled'       => 'Agendado',
     'announcements_status_published'       => 'Publicado',

@@ -26,7 +26,16 @@ import KinetixSwitch from './primitives/KinetixSwitch.vue';
  *
  * A draft is an entry with no publish date; a future date schedules it. Neither
  * reaches a reader's feed until its moment arrives.
+ *
+ * `title` and `emptyHint` replace the heading and the empty-list hint, for an
+ * app that calls its announcements something else. Without them the hint says
+ * who will read them: the team, when announcements are team-scoped.
  */
+const props = defineProps<{
+    title?: string;
+    emptyHint?: string;
+}>();
+
 const { t } = useI18n();
 const { levelLabel, levelColor, formatDate } = useKinetixAnnouncementFormat();
 const {
@@ -178,7 +187,7 @@ onMounted(load);
     <div class="gap-4 flex flex-col">
         <div class="gap-2 flex flex-wrap items-center justify-between">
             <h2 class="text-base font-semibold text-foreground">
-                {{ t('kinetix.announcements_manage_title') }}
+                {{ props.title || t('kinetix.announcements_manage_title') }}
             </h2>
             <KinetixButton size="sm" @click="create">
                 <Plus class="size-4" />
@@ -197,7 +206,14 @@ onMounted(load);
             v-else-if="announcements.length === 0"
             icon="info"
             :title="t('kinetix.announcements_empty')"
-            :description="t('kinetix.announcements_empty_hint')"
+            :description="
+                props.emptyHint ||
+                t(
+                    teamScoped
+                        ? 'kinetix.announcements_empty_hint_team'
+                        : 'kinetix.announcements_empty_hint',
+                )
+            "
         />
 
         <ul

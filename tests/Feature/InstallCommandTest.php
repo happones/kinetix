@@ -260,6 +260,52 @@ JS, File::get($this->base.'/resources/js/app.ts'));
         );
     }
 
+    public function test_a_vite_plus_app_gets_the_lint_config_that_reads_the_shipped_list(): void
+    {
+        File::put($this->base.'/package.json', json_encode(['devDependencies' => ['vite-plus' => '1.4.0']]));
+        $this->seedEntryFile('ts');
+
+        $output = $this->runInstaller()->getDisplay();
+
+        // Vite+'s formatter reads .prettierignore, so it is still written…
+        $this->assertStringContainsString('resources/js/components/kinetix/', File::get($this->base.'/.prettierignore'));
+        // …and its linter gets the shipped list, which updates with each release.
+        $this->assertStringContainsString("import kinetixPublished from './vendor/happones/kinetix/resources/published-paths.json';", $output);
+        $this->assertStringContainsString('lint: { ignorePatterns: [...kinetixPublished] }', $output);
+        $this->assertStringNotContainsString('eslint', $output);
+    }
+
+    public function test_a_vite_config_importing_vite_plus_counts_as_vite_plus(): void
+    {
+        File::put($this->base.'/vite.config.ts', "import { defineConfig } from 'vite-plus';\nexport default defineConfig({});\n");
+        $this->seedEntryFile('ts');
+
+        $this->assertStringContainsString('ignorePatterns', $this->runInstaller()->getDisplay());
+    }
+
+    public function test_an_eslint_app_gets_the_flat_config_ignores_from_the_same_list(): void
+    {
+        $this->seedEntryFile('ts');
+
+        $output = $this->runInstaller()->getDisplay();
+
+        $this->assertStringContainsString("{ ignores: ['resources/js/components/kinetix/**', ", $output);
+        $this->assertStringNotContainsString('ignorePatterns', $output);
+    }
+
+    public function test_the_shipped_list_names_only_kinetix_paths(): void
+    {
+        $paths = TestableInstallCommand::publishedPaths();
+
+        $this->assertNotEmpty($paths);
+
+        foreach ($paths as $path) {
+            // A glob that could match an app's own file would hide it from its linter.
+            $this->assertStringStartsWith('resources/js/', $path);
+            $this->assertMatchesRegularExpression('/kinetix|vue-i18n-locales/i', $path);
+        }
+    }
+
     public function test_prettierignore_additions_preserve_existing_entries_and_are_idempotent(): void
     {
         File::put($this->base.'/.prettierignore', "dist/\nresources/js/types/index.ts\n");

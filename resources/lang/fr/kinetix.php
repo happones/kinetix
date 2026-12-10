@@ -437,6 +437,7 @@ return [
     'announcements_manage_title'           => 'Annonces',
     'announcements_new_entry'              => 'Nouvelle annonce',
     'announcements_empty_hint'             => 'Publiez votre première nouveauté — elle apparaîtra dans le fil « Nouveautés » de chacun.',
+    'announcements_empty_hint_team'        => 'Publiez votre première annonce — les membres de cette équipe la verront.',
     'announcements_status_draft'           => 'Brouillon',
     'announcements_status_scheduled'       => 'Programmée',
     'announcements_status_published'       => 'Publiée',

@@ -104,28 +104,50 @@ added that your `config/kinetix.php` lacks**: Laravel merges only whole top-leve
 sections, so a new key inside a section you already publish (`inbox.mirror_sent`)
 falls back to its default without ever showing up for you to set.
 
-**Keep your formatters off them too.** The Laravel Vue starter kit's scripts
-(`prettier --write resources/`, repo-wide eslint) sweep the published paths, so
-a plain `npm run format` reformats the vendor-managed copies — and the next
-upgrade overwrites them again, churning your diff on every composer update.
-`kinetix:install` appends the publish paths to `.prettierignore` automatically;
-if eslint lints `resources/`, mirror them in your flat config:
+**Keep your formatters and linters off them too.** The Laravel Vue starter
+kit's scripts format and lint `resources/`, so a plain `npm run format` (or
+`vp check --fix`) rewrites the vendor-managed copies, and the next upgrade
+overwrites them again, churning your diff on every composer update.
+`kinetix:install` appends the publish paths to `.prettierignore`, which both
+Prettier and Vite+'s formatter (Oxfmt) read.
+
+The list ships with the package as `resources/published-paths.json`, so a
+linter config can import it and follow new publish paths on its own. With
+**Vite+** (`vite-plus`, `vp check`), whose linter reads `vite.config.ts`:
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite-plus';
+import kinetixPublished from './vendor/happones/kinetix/resources/published-paths.json';
+
+export default defineConfig({
+    lint: { ignorePatterns: [...kinetixPublished] },
+    // Optional: Oxfmt already reads .prettierignore.
+    fmt: { ignorePatterns: [...kinetixPublished] },
+});
+```
+
+With **ESLint**, mirror them in your flat config (the installer prints this
+block; you can also import the JSON the same way):
 
 ```js
 // eslint.config.js
 {
   ignores: [
     'resources/js/components/kinetix/**',
-    'resources/js/composables/useKinetix*',
-    'resources/js/composables/kinetix*',
+    'resources/js/composables/useKinetix*.ts',
+    'resources/js/composables/kinetix*.ts',
     'resources/js/stores/kinetix*.ts',
     'resources/js/plugins/kinetix*.ts',
     'resources/js/icons/kinetixBrands*',
-    'resources/js/types/index.ts',
+    'resources/js/types/kinetix.ts',
     'resources/js/vue-i18n-locales*',
   ],
 }
 ```
+
+The import reads `vendor/`, so run `composer install` before the frontend
+build or lint step, as the published files already require.
 
 Installed Kinetix before this guard existed? Re-run `php artisan kinetix:install`
 (idempotent) or add the block by hand.

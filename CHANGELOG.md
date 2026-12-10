@@ -13,6 +13,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.304.0] - 2026-12-09
+
+### Added
+
+- **`<KinetixAnnouncementManager>` speaks to the team when announcements are team-scoped.** Its empty list said an entry lands in everyone's *What's new* feed even when only the team would read it. In a team it now says the people in the team will see it (`kinetix.announcements_empty_hint_team`, in every locale), and the new `title` and `emptyHint` props replace the heading and the hint for an app that shows its announcements elsewhere. **(published)** `KinetixAnnouncementManager.vue` and the translations.
+- **`<KinetixDocs sticky-offset="5rem">`: the side rails stick below a fixed site header.** Both rails stuck 1rem from the top, under a site's fixed header. The prop sets the `--kinetix-sticky-top` CSS variable, which the rails (also the help center's *On this page* rail) and their height read, and a heading reached from the list stops below the header too; a layout may set the variable itself. Unset, nothing moves. **(published)** `KinetixDocs.vue`, `KinetixPageToc.vue`.
+- **The list of published paths ships with the package**, `resources/published-paths.json`, so a linter config can import it and follow new publish paths with each release.
+
+### Changed
+
+- **`kinetix:install` knows Vite+.** In an app with `vite-plus` (package.json or vite.config) it prints the `lint.ignorePatterns` block for `vite.config.ts`, importing the shipped list, instead of the ESLint one: Vite+'s linter (Oxlint) reads neither `.prettierignore` nor `eslint.config.js`. It still writes `.prettierignore`, which Vite+'s formatter (Oxfmt) reads. The ESLint block comes from the same list.
+
+### Fixed
+
+- The installation docs' ESLint block named `resources/js/types/index.ts` instead of the published `types/kinetix.ts`.
+
 ## [0.303.0] - 2026-12-09
 
 ### Added

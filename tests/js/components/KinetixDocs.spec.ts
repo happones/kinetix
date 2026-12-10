@@ -130,6 +130,35 @@ describe('KinetixDocs', () => {
         expect(w.find('article').attributes('lang')).toBe('en');
     });
 
+    it('sticks its rails below a fixed header when given an offset', () => {
+        const plain = mountDocs();
+        expect(
+            (plain.element as HTMLElement).style.getPropertyValue(
+                '--kinetix-sticky-top',
+            ),
+        ).toBe('');
+        // Rails and heading jumps read the variable, 1rem / 0 without it.
+        expect(plain.find('aside div').classes()).toContain(
+            'top-[var(--kinetix-sticky-top,1rem)]',
+        );
+        expect(plain.find('article').classes()).toContain(
+            '[&_:is(h1,h2,h3,h4,h5,h6)]:scroll-mt-[var(--kinetix-sticky-top,0px)]',
+        );
+        plain.unmount();
+
+        const offset = mount(KinetixDocs, {
+            props: { docs: payload(), stickyOffset: '5rem' },
+            global: { plugins: [i18n] },
+            attachTo: document.body,
+        });
+        expect(
+            (offset.element as HTMLElement).style.getPropertyValue(
+                '--kinetix-sticky-top',
+            ),
+        ).toBe('5rem');
+        offset.unmount();
+    });
+
     it('says when the page is in the fallback language', () => {
         expect(mountDocs().text()).toContain(
             'Esta página aún no está traducida: se muestra la versión en English.',

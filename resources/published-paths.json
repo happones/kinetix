@@ -1,0 +1,10 @@
+[
+    "resources/js/components/kinetix/**",
+    "resources/js/composables/useKinetix*.ts",
+    "resources/js/composables/kinetix*.ts",
+    "resources/js/stores/kinetix*.ts",
+    "resources/js/plugins/kinetix*.ts",
+    "resources/js/icons/kinetixBrands*",
+    "resources/js/types/kinetix.ts",
+    "resources/js/vue-i18n-locales*"
+]

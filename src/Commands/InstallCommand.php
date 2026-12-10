@@ -903,28 +903,27 @@ JS;
     }
 
     /**
-     * Keep the host's formatters off the vendor-managed publishes. The Laravel
-     * Vue starter kit ships `prettier --write resources/` and repo-wide
-     * eslint, which reformat the published copies — and `kinetix:upgrade`
-     * overwrites them again on the next composer update, so a default install
-     * drifts on every `format` run. Appends the publish targets to
-     * `.prettierignore` (idempotent) and prints the eslint flat-config
-     * equivalent (that file can't be edited safely by a script).
+     * Keep the host's formatters and linters off the vendor-managed publishes.
+     * The starter kit formats and lints `resources/`, which rewrites the
+     * published copies, and `kinetix:upgrade` overwrites them again on the
+     * next composer update, so a default install drifts on every run.
+     *
+     * Appends the publish targets to `.prettierignore` (idempotent), which
+     * Prettier and Vite+'s formatter (Oxfmt) both read, then prints the lint
+     * config for the project's linter: Vite+'s `lint.ignorePatterns` or the
+     * ESLint flat-config `ignores` (neither file can be edited safely by a
+     * script). The list lives in `resources/published-paths.json`.
      */
     protected function protectPublishedPathsFromFormatters(): void
     {
+        $published = self::publishedPaths();
+
         // Every entry matches a `kinetix`-prefixed name: publishes share the host's
         // own directories, so a vendor-managed file must never be able to collide
-        // with (or be mistaken for) one of the app's files.
+        // with (or be mistaken for) one of the app's files. A directory is written
+        // `dir/` here, as earlier installs did, so their lines still match.
         $entries = [
-            'resources/js/components/kinetix/',
-            'resources/js/composables/useKinetix*.ts',
-            'resources/js/composables/kinetix*.ts',
-            'resources/js/stores/kinetix*.ts',
-            'resources/js/plugins/kinetix*.ts',
-            'resources/js/icons/kinetixBrands*',
-            'resources/js/types/kinetix.ts',
-            'resources/js/vue-i18n-locales*',
+            ...array_map(static fn (string $path): string => str_ends_with($path, '/**') ? substr($path, 0, -2) : $path, $published),
             rtrim((string) config('kinetix.skills_path', '.claude/skills'), '/').'/kinetix-*/',
         ];
 
@@ -933,18 +932,65 @@ JS;
         $lines    = array_map('trim', preg_split('/\R/', $existing) ?: []);
         $missing  = array_values(array_diff($entries, $lines));
 
-        if ($missing === []) {
+        if ($missing !== []) {
+            $block = ($existing === '' ? '' : rtrim($existing, "\n")."\n\n")
+                ."# Kinetix publishes are vendor-managed (kinetix:upgrade overwrites them)\n"
+                .implode("\n", $missing)."\n";
+
+            File::put($path, $block);
+            $this->info('Added the Kinetix publish paths to .prettierignore (vendor-managed files stay formatter-free).');
+        }
+
+        if ($this->usesVitePlus()) {
+            $this->comment('Vite+ lints resources/ too: keep its linter off the publishes in vite.config.ts (the list updates with each Kinetix release):');
+            $this->line("  import kinetixPublished from './vendor/happones/kinetix/resources/published-paths.json';");
+            $this->line('  export default defineConfig({ lint: { ignorePatterns: [...kinetixPublished] } });');
+
             return;
         }
 
-        $block = ($existing === '' ? '' : rtrim($existing, "\n")."\n\n")
-            ."# Kinetix publishes are vendor-managed (kinetix:upgrade overwrites them)\n"
-            .implode("\n", $missing)."\n";
+        if ($missing !== []) {
+            $this->comment('If eslint lints resources/, mirror them in your eslint config:');
+            $this->line("  { ignores: ['".implode("', '", $published)."'] }");
+        }
+    }
 
-        File::put($path, $block);
-        $this->info('Added the Kinetix publish paths to .prettierignore (vendor-managed files stay formatter-free).');
-        $this->comment('If eslint lints resources/, mirror them in your eslint config:');
-        $this->line("  { ignores: ['resources/js/components/kinetix/**', 'resources/js/composables/useKinetix*', 'resources/js/composables/kinetix*', 'resources/js/stores/kinetix*', 'resources/js/plugins/kinetix*', 'resources/js/icons/kinetixBrands*', 'resources/js/types/kinetix.ts', 'resources/js/vue-i18n-locales*'] }");
+    /**
+     * The globs of every path Kinetix publishes into the app's `resources/js`.
+     *
+     * @return list<string>
+     */
+    public static function publishedPaths(): array
+    {
+        $paths = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/resources/published-paths.json'), true);
+
+        return is_array($paths) ? array_values(array_filter($paths, 'is_string')) : [];
+    }
+
+    /**
+     * Whether the app builds with Vite+ (`vite-plus` in package.json, or a
+     * Vite config importing it): its formatter and linter are configured in
+     * vite.config, not in .prettierignore / eslint.config.js.
+     */
+    protected function usesVitePlus(): bool
+    {
+        $package = base_path('package.json');
+
+        if (File::exists($package)) {
+            $manifest = json_decode((string) File::get($package), true);
+
+            if (is_array($manifest) && (isset($manifest['dependencies']['vite-plus']) || isset($manifest['devDependencies']['vite-plus']))) {
+                return true;
+            }
+        }
+
+        foreach (['vite.config.ts', 'vite.config.mts', 'vite.config.js', 'vite.config.mjs'] as $config) {
+            if (File::exists(base_path($config)) && str_contains((string) File::get(base_path($config)), 'vite-plus')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

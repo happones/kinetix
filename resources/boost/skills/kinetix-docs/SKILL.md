@@ -59,5 +59,9 @@ defineProps<{ docs: KinetixDocsPayload }>();
 </template>
 ```
 
+Below a fixed site header, pass its height: `<KinetixDocs :docs="docs" sticky-offset="5rem" />`
+(sets `--kinetix-sticky-top`, which the rails and heading jumps read; a layout may set the
+variable instead).
+
 The root Blade view also receives `$kinetixDocs` (`title`, `description`, `url`)
 for meta tags without JavaScript.

@@ -30,8 +30,15 @@ const props = withDefaults(
         docs: KinetixDocsPayload;
         /** Open images in the lightbox; unset follows `kinetix.lightbox.markdown`. */
         lightbox?: boolean;
+        /**
+         * Where the side rails stick, below a fixed site header (`'5rem'`).
+         * Sets `--kinetix-sticky-top` here; headings reached from the
+         * "on this page" rail stop below it too. Unset: 1rem, or the
+         * variable a parent sets.
+         */
+        stickyOffset?: string;
     }>(),
-    { lightbox: undefined },
+    { lightbox: undefined, stickyOffset: undefined },
 );
 
 const { t, locale } = useI18n();
@@ -114,7 +121,12 @@ watch(() => props.docs.page.html, refresh);
 </script>
 
 <template>
-    <div class="mx-auto w-full max-w-[96rem]">
+    <div
+        class="mx-auto w-full max-w-[96rem]"
+        :style="
+            stickyOffset ? { '--kinetix-sticky-top': stickyOffset } : undefined
+        "
+    >
         <Head :title="docs.meta.title">
             <meta
                 v-if="docs.meta.description"
@@ -158,7 +170,7 @@ watch(() => props.docs.page.html, refresh);
             <!-- Left: the section's pages (lg+) -->
             <aside class="w-60 lg:block hidden shrink-0">
                 <div
-                    class="top-4 sticky max-h-[calc(100vh-2rem)] overflow-y-auto"
+                    class="sticky top-[var(--kinetix-sticky-top,1rem)] max-h-[calc(100vh_-_var(--kinetix-sticky-top,1rem)_-_1rem)] overflow-y-auto"
                 >
                     <KinetixDocsNav
                         :groups="docs.navigation"
@@ -226,6 +238,7 @@ watch(() => props.docs.page.html, refresh);
 
                     <KinetixMarkdownContent
                         ref="markdown"
+                        class="[&_:is(h1,h2,h3,h4,h5,h6)]:scroll-mt-[var(--kinetix-sticky-top,0px)]"
                         as="article"
                         :html="docs.page.html"
                         :lightbox="lightbox"

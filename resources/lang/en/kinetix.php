@@ -437,6 +437,7 @@ return [
     'announcements_manage_title'           => 'Announcements',
     'announcements_new_entry'              => 'New announcement',
     'announcements_empty_hint'             => 'Publish your first update — it lands in everyone\'s “What’s new” feed.',
+    'announcements_empty_hint_team'        => 'Publish your first announcement — the people in this team will see it.',
     'announcements_status_draft'           => 'Draft',
     'announcements_status_scheduled'       => 'Scheduled',
     'announcements_status_published'       => 'Published',
