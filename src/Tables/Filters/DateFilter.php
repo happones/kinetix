@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tables\Filters;
 
 use Happones\Kinetix\Support\KinetixLocale;
+use Happones\Kinetix\Tables\Filters\Concerns\InterpretsInTimezone;
 use Illuminate\Database\Eloquent\Builder;
 
 class DateFilter extends Filter
 {
+    use InterpretsInTimezone;
+
     protected ?string $attribute = null;
 
     protected string $operator = '=';
@@ -96,6 +99,7 @@ class DateFilter extends Filter
             'locale'      => $this->locale ?? KinetixLocale::bcp47(),
             'minValue'    => $this->minValue,
             'maxValue'    => $this->maxValue,
+            'timezone'    => $this->getFilterTimezone(),
         ];
     }
 
@@ -111,6 +115,26 @@ class DateFilter extends Filter
             return;
         }
 
-        $query->whereDate($this->attribute ?? $this->name, $this->operator, $value);
+        $column = $this->attribute ?? $this->name;
+        $zone   = $this->conversionTimezone($query, $column);
+        $start  = $zone === null ? null : $this->startOfDayIn($value, $zone);
+
+        if ($start === null) {
+            $query->whereDate($column, $this->operator, $value);
+
+            return;
+        }
+
+        // The picked day in the reader's zone, as a range of stored instants.
+        $next = $start->addDay();
+
+        match ($this->operator) {
+            '='     => $this->whereInstantRange($query, $column, $start, $next),
+            '>='    => $this->whereInstantRange($query, $column, $start, null),
+            '>'     => $this->whereInstantRange($query, $column, $next, null),
+            '<='    => $this->whereInstantRange($query, $column, null, $next),
+            '<'     => $this->whereInstantRange($query, $column, null, $start),
+            default => $query->whereDate($column, $this->operator, $value),
+        };
     }
 }

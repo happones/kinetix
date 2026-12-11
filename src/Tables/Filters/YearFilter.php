@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Tables\Filters;
 
+use Happones\Kinetix\Tables\Filters\Concerns\InterpretsInTimezone;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class YearFilter extends Filter
 {
+    use InterpretsInTimezone;
+
     protected ?string $attribute = null;
 
     protected bool $useCalendar = true;
@@ -61,6 +64,7 @@ class YearFilter extends Filter
             'useCalendar' => $this->useCalendar,
             'minValue'    => $this->minValue,
             'maxValue'    => $this->maxValue,
+            'timezone'    => $this->getFilterTimezone(),
         ];
     }
 
@@ -76,6 +80,16 @@ class YearFilter extends Filter
             return;
         }
 
-        $query->whereYear($this->attribute ?? $this->name, (int) $value);
+        $column = $this->attribute ?? $this->name;
+        $zone   = $this->conversionTimezone($query, $column);
+        $first  = $zone === null ? null : $this->startOfDayIn(sprintf('%04d-01-01', (int) $value), $zone);
+
+        if ($first !== null) {
+            $this->whereInstantRange($query, $column, $first, $first->addYear());
+
+            return;
+        }
+
+        $query->whereYear($column, (int) $value);
     }
 }

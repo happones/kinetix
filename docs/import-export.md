@@ -979,6 +979,20 @@ public static function getColumns(): array
   parseable string — use ISO 8601 for strings, since `12/04/2001` is ambiguous.
   The format is a spreadsheet number format (`dd/mm/yyyy`, `m/d/yyyy`,
   `yyyy-mm-dd hh:mm`), not a PHP one.
+- `timezone(string|Closure|null $timezone)` writes date-times in a zone: a name,
+  or a closure given the record that returns one. Carbon values and strings
+  stored in `app.timezone` are converted before `formatStateUsing()` sees them;
+  a `date` cast or a `Y-m-d` string is never shifted, and an unknown zone
+  converts nothing. An export runs in a queued job with no request, so the
+  display timezone is not applied by itself: derive the team's zone from the
+  record.
+
+  ```php
+  ExportColumn::make('received_at')
+      ->timezone(fn (Order $record): ?string => DisplayTimezone::forTeam($record->team_id))
+      ->date('yyyy-mm-dd hh:mm');
+  ```
+
 - A value that can't be its type (`'n/a'` in a numeric column, the summary row's
   `Sum: 10`) is written as it is, never dropped.
 - The header row is never typed.

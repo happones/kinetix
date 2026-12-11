@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import {
-    formatTime,
     pretty,
     statusClass,
+    useKinetixLogTime,
 } from '@/composables/kinetixLogFormat';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixApiLog, KinetixWebhookLog } from '@/types/kinetix';
@@ -21,6 +21,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const formatTime = useKinetixLogTime();
 </script>
 
 <template>

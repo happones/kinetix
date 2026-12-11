@@ -1,3 +1,5 @@
+import { useKinetixZonedTime } from './useKinetixZonedTime';
+
 /**
  * Pretty-print a log value: JSON strings are re-indented, objects stringified,
  * and empty/nullish values render as an em dash. Shared by the log tables and
@@ -26,7 +28,35 @@ export function statusClass(ok: boolean): string {
         : 'bg-destructive/10 text-destructive border border-destructive/20';
 }
 
-/** Localised timestamp, or an em dash when absent. */
-export function formatTime(iso: string | null): string {
-    return iso ? new Date(iso).toLocaleString() : '—';
+/**
+ * A timestamp for reading, or an em dash when absent. `format` turns it into
+ * text (see {@link useKinetixLogTime}); without one, the browser's zone and
+ * locale are used.
+ */
+export function formatTime(
+    iso: string | null,
+    format?: (value: string) => string,
+): string {
+    if (!iso) {
+        return '—';
+    }
+
+    return format ? format(iso) || '—' : new Date(iso).toLocaleString();
+}
+
+/** Log timestamps keep their seconds. */
+export const LOG_TIME_FORMAT: Intl.DateTimeFormatOptions = {
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+};
+
+/**
+ * `formatTime` in the reader's zone (`kinetix_config.display_timezone`, else
+ * the browser's) and Kinetix's locale, like the rest of the page.
+ */
+export function useKinetixLogTime(): (iso: string | null) => string {
+    const zoned = useKinetixZonedTime();
+
+    return (iso) =>
+        formatTime(iso, (value) => zoned.format(value, LOG_TIME_FORMAT));
 }

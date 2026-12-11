@@ -1,9 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     formatTime,
     pretty,
     statusClass,
+    useKinetixLogTime,
 } from '@/composables/kinetixLogFormat';
+
+const pageProps: Record<string, unknown> = {};
+
+vi.mock('@inertiajs/vue3', () => ({ usePage: () => ({ props: pageProps }) }));
 
 describe('kinetixLogFormat', () => {
     it('pretty-prints JSON strings and objects, dashing empties', () => {
@@ -23,5 +28,22 @@ describe('kinetixLogFormat', () => {
     it('formats a timestamp or dashes a null', () => {
         expect(formatTime(null)).toBe('—');
         expect(formatTime('2026-01-01T00:00:00Z')).not.toBe('—');
+    });
+
+    it('shows log times in the display timezone and Kinetix locale, with seconds', () => {
+        pageProps.kinetix_config = {
+            timezone: 'UTC',
+            display_timezone: 'America/Mexico_City',
+        };
+        pageProps.kinetix_locale = { current: 'en-US' };
+
+        const time = useKinetixLogTime();
+
+        // 01:30:15 UTC on the 12th is 19:30:15 on the 11th in Mexico City.
+        expect(time('2026-12-12T01:30:15.000000Z')).toBe(
+            'Dec 11, 2026, 7:30:15 PM',
+        );
+        expect(time(null)).toBe('—');
+        expect(time('not a date')).toBe('—');
     });
 });

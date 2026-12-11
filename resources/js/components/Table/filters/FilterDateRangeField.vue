@@ -32,6 +32,7 @@ const bound = (part: 'from' | 'to'): string =>
         :value="value as DateRangeValue"
         :number-of-months="filter.numberOfMonths"
         :locale="filter.locale"
+        :timezone="filter.timezone ?? null"
         :weekday-format="filter.weekdayFormat"
         :fixed-weeks="filter.fixedWeeks"
         :min-value="filter.minValue"

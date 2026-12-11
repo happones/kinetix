@@ -1599,7 +1599,10 @@ export interface KinetixTableFilter {
     showToday?: boolean;
     /** DatePicker: whether picking a date closes the popover (default true). */
     closeOnSelect?: boolean;
-    /** Date/time pickers: IANA timezone the Today/Now presets read the clock in. */
+    /**
+     * Date filters: the IANA zone picked dates are read in (the reader's),
+     * which the Today/Now/This-week presets read the clock in.
+     */
     timezone?: string | null;
     isSearchable?: boolean;
     searchToken?: string | null;

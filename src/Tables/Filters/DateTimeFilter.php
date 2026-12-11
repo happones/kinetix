@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tables\Filters;
 
 use Happones\Kinetix\Support\KinetixLocale;
+use Happones\Kinetix\Support\WallTime;
+use Happones\Kinetix\Tables\Filters\Concerns\InterpretsInTimezone;
 use Illuminate\Database\Eloquent\Builder;
 
 class DateTimeFilter extends Filter
 {
+    use InterpretsInTimezone;
+
     protected ?string $attribute = null;
 
     protected string $operator = '>=';
@@ -96,6 +100,7 @@ class DateTimeFilter extends Filter
             'locale'      => $this->locale ?? KinetixLocale::bcp47(),
             'minuteStep'  => $this->minuteStep,
             'hour12'      => $this->hour12,
+            'timezone'    => $this->getFilterTimezone(),
         ];
     }
 
@@ -111,9 +116,13 @@ class DateTimeFilter extends Filter
             return;
         }
 
-        // Normalize the HTML datetime-local value (Y-m-dTH:i) to a SQL datetime.
-        $value = str_replace('T', ' ', (string) $value);
+        $column = $this->attribute ?? $this->name;
+        $zone   = $this->conversionTimezone($query, $column);
 
-        $query->where($this->attribute ?? $this->name, $this->operator, $value);
+        // The reader's wall time as the stored one; otherwise normalize the
+        // HTML datetime-local value (Y-m-dTH:i) to a SQL datetime.
+        $value = $zone === null ? str_replace('T', ' ', (string) $value) : WallTime::fromZone((string) $value, $zone);
+
+        $query->where($column, $this->operator, $value);
     }
 }

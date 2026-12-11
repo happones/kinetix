@@ -13,6 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.311.0] - 2026-12-11
+
+### Added
+
+- **Tables:** `->timezone(bool|string|Closure|null)` on `DateFilter`, `DateRangeFilter`, `DateTimeFilter`, `WeekFilter`, `MonthFilter` and `YearFilter`: the zone the picked value is read in. `true` reads it in the display timezone for any column, a name or a closure picks a zone, `false` compares as stored. See [Tables](docs/tables.md#date-filters-in-the-reader-s-timezone).
+- **Exports:** `ExportColumn::timezone(string|Closure|null)` writes date-times in a zone, fixed or given by a closure that receives the record; `date` casts are never shifted. See [Import & export](docs/import-export.md#typed-cells-dates-numbers-and-text).
+- **Integration logs:** `useKinetixLogTime()` in `kinetixLogFormat.ts` **(published)**; `formatTime()` takes an optional formatter.
+
+### Changed
+
+- **Tables:** with `kinetix.formats.display_timezone` set, the date filters read the picked day, week, month, year or date-time in that zone, the one the table shows its dates in, for columns the model casts as date-times (and its timestamp columns). They query `column >= start AND column < next` in `app.timezone` instead of `whereDate()`/`whereMonth()`/`whereYear()`, so an index on the column is used. Before, the picked day was a UTC day: a row shown as Dec 11, 7:30 PM in Mexico City only matched Dec 12. The pickers' *Today*/*Now*/*This week* presets read the same zone's clock (`FilterData::$timezone`). Columns cast as `date`, columns without a cast and setups without a display timezone build the same SQL as before.
+- **Integration logs:** `ApiLogsTable`, `WebhookLogsTable` and `LogDetailModal` **(published)** show times in the reader's zone and Kinetix's locale, with seconds, instead of the browser's zone and locale.
+
+### Upgrade notes
+
+- If you set `display_timezone` and a report or test relied on UTC days in a date filter, add `->timezone(false)` to that filter.
+- New methods on classes you may extend: the date filters get `timezone()`, `getFilterTimezone()`, `conversionTimezone()`, `whereInstantRange()`, `startOfDayIn()` and `storedValue()` (trait `Tables\Filters\Concerns\InterpretsInTimezone`); `ExportColumn` gets `timezone()`. A subclass in your app that already defines a method with one of those names must rename it.
+- Republish the frontend files (`php artisan vendor:publish --tag=kinetix-components --force` is safe for these vendor-managed files) to get the log viewer change.
+
 ## [0.310.0] - 2026-12-11
 
 ### Added

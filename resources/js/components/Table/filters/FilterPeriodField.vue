@@ -38,6 +38,7 @@ const emit = defineEmits<{
         :native="!filter.useCalendar"
         :locale="filter.locale"
         :week-starts-on="filter.weekStartsOn ?? 1"
+        :timezone="filter.timezone ?? null"
         :min-value="filter.minValue"
         :max-value="filter.maxValue"
         @update:value="emit('update', $event)"

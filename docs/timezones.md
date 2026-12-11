@@ -5,7 +5,9 @@ shown to someone, and when someone types one in. Kinetix gives you both edges:
 
 - **On the server,** `kinetix.formats.display_timezone` shows the dates of
   table columns and infolist entries in the team's zone (see
-  [Tables](/tables#timezone-of-displayed-dates)).
+  [Tables](/tables#timezone-of-displayed-dates)), and the table's date
+  filters read the picked day in it (see
+  [Date filters](/tables#date-filters-in-the-reader-s-timezone)).
 - **In the browser,** `useKinetixZonedTime()` converts a stored value to the
   user's wall time for a picker or a label, and the user's input back to the
   value to store.

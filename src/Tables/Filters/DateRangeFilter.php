@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tables\Filters;
 
 use Happones\Kinetix\Support\KinetixLocale;
+use Happones\Kinetix\Tables\Filters\Concerns\InterpretsInTimezone;
 use Illuminate\Database\Eloquent\Builder;
 
 class DateRangeFilter extends Filter
 {
+    use InterpretsInTimezone;
+
     protected ?string $attribute = null;
 
     protected bool $useCalendar = true;
@@ -137,6 +140,7 @@ class DateRangeFilter extends Filter
             'fixedWeeks'     => $this->fixedWeeks,
             'minValue'       => $this->minValue,
             'maxValue'       => $this->maxValue,
+            'timezone'       => $this->getFilterTimezone(),
         ];
     }
 
@@ -158,6 +162,25 @@ class DateRangeFilter extends Filter
         $attribute = $this->attribute ?? $this->name;
         $from      = $value['from']   ?? null;
         $to        = $value['to']     ?? null;
+        $zone      = $this->conversionTimezone($query, $attribute);
+
+        if ($zone !== null) {
+            $start = $this->startOfDayIn($from, $zone);
+            $end   = $this->startOfDayIn($to, $zone)?->addDay();
+
+            // A bound that is not a `Y-m-d` day keeps the stored comparison.
+            if ($start === null && $from !== null && $from !== '') {
+                $query->whereDate($attribute, '>=', $from);
+            }
+
+            if ($end === null && $to !== null && $to !== '') {
+                $query->whereDate($attribute, '<=', $to);
+            }
+
+            $this->whereInstantRange($query, $attribute, $start, $end);
+
+            return;
+        }
 
         if ($from !== null && $from !== '') {
             $query->whereDate($attribute, '>=', $from);

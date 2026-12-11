@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tables\Filters;
 
 use Happones\Kinetix\Support\KinetixLocale;
+use Happones\Kinetix\Tables\Filters\Concerns\InterpretsInTimezone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -15,6 +16,8 @@ use Illuminate\Support\Carbon;
  */
 class WeekFilter extends Filter
 {
+    use InterpretsInTimezone;
+
     protected ?string $attribute = null;
 
     protected bool $useCalendar = true;
@@ -88,6 +91,7 @@ class WeekFilter extends Filter
             'minValue'     => $this->minValue,
             'maxValue'     => $this->maxValue,
             'weekStartsOn' => $this->weekStartsOn,
+            'timezone'     => $this->getFilterTimezone(),
         ];
     }
 
@@ -107,6 +111,17 @@ class WeekFilter extends Filter
         $start         = Carbon::now()->setISODate((int) $year, (int) $week, 1);
         $end           = (clone $start)->addDays(6);
         $column        = $this->attribute ?? $this->name;
+        $zone          = $this->conversionTimezone($query, $column);
+
+        if ($zone !== null) {
+            $monday = $this->startOfDayIn($start->toDateString(), $zone);
+
+            if ($monday !== null) {
+                $this->whereInstantRange($query, $column, $monday, $monday->addWeek());
+
+                return;
+            }
+        }
 
         // whereDate casts the column to a date, so this works for both date and
         // datetime columns (a datetime bound would exclude same-day times).

@@ -151,6 +151,12 @@ import KinetixIntegrationLogs from '@/components/kinetix/KinetixIntegrationLogs.
 - **Filters**: success/failed band + debounced search; paginated (15/page).
 - **Detail modal**: pretty-printed payload/request body, the response, status,
   attempt/duration — and one-click **redeliver** for webhook entries.
+- **Times** show with seconds in the reader's zone
+  (`kinetix.formats.display_timezone`, shared as
+  `kinetix_config.display_timezone`, else the browser's) and Kinetix's
+  locale, like the rest of the page. `useKinetixLogTime()` from
+  `@/composables/kinetixLogFormat` formats them the same way on your own
+  pages.
 
 Each feed enforces its own gate server-side (`webhooks.manage` /
 `viewKinetixApiLogs`); mount the component behind the same check for a clean

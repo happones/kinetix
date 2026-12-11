@@ -8,6 +8,8 @@ use BackedEnum;
 use Closure;
 use Happones\Kinetix\Support\AutoLabel;
 use Happones\Kinetix\Support\Contracts\HasLabel;
+use Happones\Kinetix\Support\DisplayTimezone;
+use Happones\Kinetix\Support\WallTime;
 use Happones\Kinetix\Tables\Columns\Summarizers\Summarizer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Enumerable;
@@ -28,6 +30,9 @@ class ExportColumn
     protected ?CellType $cellType = null;
 
     protected ?string $cellFormat = null;
+
+    /** @var string|Closure(Model): ?string|null */
+    protected string|Closure|null $exportTimezone = null;
 
     /**
      * @var array<int, Summarizer>
@@ -80,6 +85,24 @@ class ExportColumn
     public function distinct(bool $condition = true): static
     {
         $this->distinct = $condition;
+
+        return $this;
+    }
+
+    /**
+     * Write date-times in this zone: an IANA name, or a closure given the
+     * record that returns one (an export runs in a queued job with no
+     * request, so derive the team's zone from the record, e.g.
+     * `DisplayTimezone::forTeam($record->team_id)`). Values stored in
+     * `app.timezone` and Carbon instances are converted before
+     * {@see formatStateUsing()}; a `date` cast or a `Y-m-d` string is never
+     * shifted. An empty or unknown zone converts nothing.
+     *
+     * @param string|Closure(Model): ?string|null $timezone
+     */
+    public function timezone(string|Closure|null $timezone): static
+    {
+        $this->exportTimezone = $timezone;
 
         return $this;
     }
@@ -176,11 +199,13 @@ class ExportColumn
     {
         [$value, $isList] = $this->resolvePath($record, explode('.', $this->name));
 
+        $zone = $this->resolveExportTimezone($record);
+
         if ($isList) {
-            $values = array_map(fn (mixed $item): string => (string) $this->present($item), $value);
+            $values = array_map(fn (mixed $item): string => (string) $this->present($this->inExportTimezone($item, $zone)), $value);
             $value  = implode($this->separator, $this->distinct ? array_values(array_unique($values)) : $values);
         } else {
-            $value = $this->present($value);
+            $value = $this->present($this->inExportTimezone($value, $zone));
         }
 
         if ($this->formatStateUsing !== null) {
@@ -230,6 +255,42 @@ class ExportColumn
         }
 
         return [$target, false];
+    }
+
+    /**
+     * The zone to write this record's date-times in, or null: none set, an
+     * unknown zone, or a column cast as a calendar date.
+     */
+    private function resolveExportTimezone(Model $record): ?string
+    {
+        if ($this->exportTimezone === null) {
+            return null;
+        }
+
+        $zone = DisplayTimezone::valid($this->exportTimezone instanceof Closure
+            ? ($this->exportTimezone)($record)
+            : $this->exportTimezone);
+
+        if ($zone === null) {
+            return null;
+        }
+
+        $segments  = explode('.', $this->name);
+        $attribute = array_pop($segments);
+        $owner     = $segments === [] ? $record : data_get($record, implode('.', $segments));
+
+        if ($owner instanceof Enumerable) {
+            $owner = $owner->first();
+        }
+
+        $cast = $owner instanceof Model ? ($owner->getCasts()[$attribute] ?? null) : null;
+
+        return is_string($cast) && preg_match('/^(immutable_)?date(:|$)/', $cast) === 1 ? null : $zone;
+    }
+
+    private function inExportTimezone(mixed $value, ?string $zone): mixed
+    {
+        return $zone === null ? $value : (WallTime::inZone($value, $zone) ?? $value);
     }
 
     private function present(mixed $value): mixed

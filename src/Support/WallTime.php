@@ -51,7 +51,17 @@ final class WallTime
         return $instant === null ? $value : $instant->setTimezone(self::storageZone())->format('Y-m-d H:i:s');
     }
 
-    private static function storageZone(): string
+    /**
+     * A stored value as an instant in `$zone`, or null when it is not a
+     * date-time (a calendar date, a bare time, anything else).
+     */
+    public static function inZone(mixed $value, string $zone): ?CarbonImmutable
+    {
+        return self::instant($value, self::storageZone())?->setTimezone($zone);
+    }
+
+    /** The zone naive values are stored in: `app.timezone`. */
+    public static function storageZone(): string
     {
         return DisplayTimezone::valid(config('app.timezone')) ?? 'UTC';
     }

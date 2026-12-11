@@ -115,6 +115,7 @@ class Filter
             searchToken: $extra['searchToken']           ?? null,
             isBulkToggleable: $extra['isBulkToggleable'] ?? false,
             schema: $extra['schema']                     ?? null,
+            timezone: $extra['timezone']                 ?? null,
         );
     }
 

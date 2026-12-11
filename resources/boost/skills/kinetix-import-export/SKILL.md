@@ -204,6 +204,7 @@ class ContactExporter extends Exporter
 // Extra loads for formatStateUsing(): public function with(): array { return ['customer.address']; }
 // Typed cells (xlsx/xls get real dates/numbers/text + number format; csv/pdf the formatted text):
 // ExportColumn::make('birthday')->date('dd/mm/yyyy'); ->numeric('0.00'); ->text() (keeps leading zeros).
+// ExportColumn::make('received_at')->timezone(fn ($record) => DisplayTimezone::forTeam($record->team_id)); // date-times in a zone (queued job: no display zone by itself; date casts never shift)
 // Pages by key (chunkById) unless query() has an orderBy. Iterate with $exporter->eachChunk(fn ($records) => …).
 
 // Dispatch — the recipient receives an "Export ready" notification with a Download action.

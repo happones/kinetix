@@ -343,9 +343,12 @@ callback runs once per request and team. An unknown zone name counts as none.
   `immutable_date` (any format), or a `Y-m-d` string, has no time of day, and
   moving it to another zone would show the day before. Only values with a time
   are converted.
-- **Display only.** Stored values, queries, filters, exports and the date
-  pickers stay in `app.timezone`; the pickers' *Today*/*Now* presets still
-  read that clock.
+- **Filters follow it.** Date filters read the day, week, month or year the
+  user picks in this zone and query the matching range of stored values (see
+  [Date filters in the reader's timezone](#date-filters-in-the-reader-s-timezone)).
+- Stored values, queries and exports stay in `app.timezone`; an
+  `ExportColumn` takes its own `->timezone()` (see
+  [Exports](/import-export#typed-cells-dates-numbers-and-text)).
 - `Happones\Kinetix\Support\DisplayTimezone::current()` returns the zone for
   the current request, for dates you format yourself. The browser receives it
   as `kinetix_config.display_timezone`; `useKinetixZonedTime()` shows and
@@ -640,6 +643,45 @@ WeekFilter::make('created_at')->native();              // value "2026-W25"
 - `MonthFilter` → `whereYear` + `whereMonth`.
 - `YearFilter` → `whereYear`.
 - `WeekFilter` → matches rows whose date falls in that ISO week (Mon–Sun).
+
+### Date filters in the reader's timezone
+
+With `kinetix.formats.display_timezone` set, `DateFilter`, `DateRangeFilter`,
+`DateTimeFilter`, `WeekFilter`, `MonthFilter` and `YearFilter` read the value
+the user picks in that zone, the one the table shows its dates in. A row
+stored at `2026-12-12 01:30:00` UTC shows as Dec 11, 7:30 PM in Mexico City,
+and the Dec 11 filter returns it.
+
+The picked day (week, month, year) becomes a range of stored instants:
+`column >= start AND column < next`, with both bounds converted to
+`app.timezone`. A `DateTimeFilter` value is converted the same way. The
+pickers' *Today*/*Now*/*This week* presets read that zone's clock.
+
+`->timezone(bool|string|Closure|null $timezone)` sets it per filter:
+
+| Value | The picked value is read in |
+|---|---|
+| `null` (default) | The display timezone, for a column the model casts as a date-time (`datetime`, `immutable_datetime`, `timestamp`, `datetime:…`) or one of its timestamp columns (`created_at`, `updated_at`) |
+| `true` | The display timezone, for any column (one without a cast, a joined column) |
+| `'Asia/Tokyo'`, `fn (): ?string => …` | That zone, for any column |
+| `false` | Nowhere: compared as stored (`whereDate`, `whereMonth`, `whereYear`) |
+
+```php
+DateFilter::make('created_at');                      // the reader's day
+DateFilter::make('logged_at')->timezone(true);       // a column with no cast
+DateRangeFilter::make('created_at')->timezone(false); // UTC days
+```
+
+- **A calendar date is never converted:** a column cast as `date` or
+  `immutable_date` is compared as stored, whatever the setting.
+- Without a display timezone (or one equal to `app.timezone`), and with
+  `false`, the filters build the same SQL as before.
+- The range compares the column directly, so an index on it is used (a
+  `whereDate()` wraps the column in a function and cannot use one).
+- **Teams:** with a callback, the zone is the current team's, resolved per
+  request; with teams off, the callback hears `null`.
+- A filter with its own `query()` callback receives the value as picked:
+  convert it there (`DisplayTimezone::current()`).
 
 ### `AddressFilter`
 Free-text address search. Renders a single text input and matches the term with

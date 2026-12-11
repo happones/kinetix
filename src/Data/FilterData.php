@@ -41,5 +41,8 @@ class FilterData extends Data
         // FormFilter specific — a multi-field form (serialized FormFieldData[])
         // whose values are passed as an array to the filter's query callback.
         public ?array $schema = null,
+        // Date filters — the zone picked dates are read in: the one the
+        // Today/Now/This-week presets read the clock in.
+        public ?string $timezone = null,
     ) {}
 }
