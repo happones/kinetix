@@ -1672,6 +1672,36 @@ const statsSparklineWidget = {
     },
 };
 
+// Four sparkline stats with long labels: in a row beside the sidebar each card
+// is ~250px wide, and the label must not lose its width to the sparkline.
+const statsFourSparklinesWidget = {
+    ...statsSparklineWidget,
+    id: 'stats-four-spark',
+    data: {
+        stats: [
+            {
+                label: 'Requests today',
+                value: '12,480',
+                badge: '+6.1%',
+                badgeColor: 'success',
+                chart: [12, 18, 14, 22, 26, 24, 31],
+            },
+            {
+                label: 'Solicitudes de hoy',
+                value: '1,204',
+                chart: [8, 7, 9, 10, 12, 13, 14],
+            },
+            {
+                label: 'Anfragen heute',
+                value: '$48.2K',
+                descriptionColor: 'danger',
+                chart: [30, 28, 26, 25, 22, 21, 18],
+            },
+            { label: 'Active buckets', value: '38', icon: 'users' },
+        ],
+    },
+};
+
 const tableStatsFixture = [
     {
         label: 'Total books',
@@ -1845,6 +1875,20 @@ const planLockContent = () =>
     h('div', { class: 'space-y-4' }, [
         planLockField('Webhook URL', 'https://discord.com/api/webhooks/…'),
         planLockField('Channel', '#deploys'),
+    ]);
+
+// Content with an unbreakable line, as a phone sees it: the overlay must keep
+// it inside its own scroller instead of widening the page.
+const planLockWideContent = () =>
+    h('div', { class: 'space-y-4' }, [
+        planLockField('Server URL', 'https://mcp.example.com/sse'),
+        h(
+            'pre',
+            {
+                class: 'overflow-x-auto rounded-md border border-input bg-muted p-3 text-xs',
+            },
+            '{"mcpServers":{"app":{"url":"https://mcp.example.com/sse?token=abc"}}}',
+        ),
     ]);
 
 const planLockNavItem = () =>
@@ -2914,6 +2958,13 @@ export const specimens: Specimen[] = [
         component: KinetixStatsOverviewWidget,
         width: 980,
         props: { widget: statsSparklineWidget },
+    },
+    {
+        name: 'stats-sparkline-four',
+        title: 'Stats overview — four cards beside a sidebar',
+        component: KinetixStatsOverviewWidget,
+        width: 1136,
+        props: { widget: statsFourSparklinesWidget },
     },
     {
         name: 'table-stats',
@@ -4087,6 +4138,19 @@ export const specimens: Specimen[] = [
             variant: 'overlay',
         },
         slots: { default: planLockContent },
+    },
+    {
+        name: 'plan-lock-overlay-wide',
+        title: 'Plan lock — overlay over content with a long line',
+        component: KinetixPlanLock,
+        frame: 'card',
+        width: 560,
+        props: {
+            feature: 'capabilities.discord',
+            featureName: 'MCP server',
+            variant: 'overlay',
+        },
+        slots: { default: planLockWideContent },
     },
     {
         name: 'plan-lock-banner',
