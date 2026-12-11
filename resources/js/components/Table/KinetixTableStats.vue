@@ -7,7 +7,7 @@ import {
 } from '@/composables/useKinetixStatusColor';
 import type { KinetixStatusColor } from '@/composables/useKinetixStatusColor';
 import type { KinetixTableStat } from '@/types/kinetix';
-import KinetixSparkline from '../widgets/KinetixSparkline.vue';
+import KinetixStatSummary from '../KinetixStatSummary.vue';
 
 /**
  * KPI cards above a table (`Table::stats()`): label, aggregate value, an
@@ -43,40 +43,27 @@ const sparklineColorClass = (stat: KinetixTableStat): string =>
                     : ''
             "
         >
-            <div class="gap-4 flex items-start justify-between">
-                <div class="min-w-0 flex-1">
-                    <span
-                        class="text-sm font-medium block truncate text-muted-foreground"
+            <KinetixStatSummary
+                :label="stat.label"
+                :value="stat.value"
+                :chart="stat.chart"
+                :chart-class="sparklineColorClass(stat)"
+                size="md"
+            >
+                <template v-if="stat.icon && resolveIcon(stat.icon)" #icon>
+                    <div
+                        class="size-10 rounded-xl flex shrink-0 items-center justify-center"
+                        :class="
+                            statusSoftClass(stat.color as KinetixStatusColor)
+                        "
                     >
-                        {{ stat.label }}
-                    </span>
-                    <span
-                        class="text-2xl font-bold mt-1 tracking-tight block text-foreground tabular-nums"
-                    >
-                        {{ stat.value }}
-                    </span>
-                </div>
-
-                <!-- Leading icon badge, or a sparkline when the card has one. -->
-                <div
-                    v-if="stat.icon && resolveIcon(stat.icon)"
-                    class="size-10 rounded-xl flex shrink-0 items-center justify-center"
-                    :class="statusSoftClass(stat.color as KinetixStatusColor)"
-                >
-                    <component :is="resolveIcon(stat.icon)" class="size-5" />
-                </div>
-                <div
-                    v-else-if="stat.chart && stat.chart.length >= 2"
-                    class="mt-1 h-[36px] w-[96px] shrink-0"
-                    :class="sparklineColorClass(stat)"
-                >
-                    <KinetixSparkline
-                        :data="stat.chart"
-                        :width="96"
-                        :height="36"
-                    />
-                </div>
-            </div>
+                        <component
+                            :is="resolveIcon(stat.icon)"
+                            class="size-5"
+                        />
+                    </div>
+                </template>
+            </KinetixStatSummary>
 
             <!-- Trend chip when a color is given; plain text otherwise. -->
             <div v-if="stat.description" class="flex">

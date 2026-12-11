@@ -22,10 +22,10 @@ import {
     statusTextClass,
 } from '@/composables/useKinetixStatusColor';
 import type { KinetixWidget, KinetixStat } from '@/types/kinetix';
+import KinetixStatSummary from './KinetixStatSummary.vue';
 import Card from './primitives/Card.vue';
 import CardContent from './primitives/CardContent.vue';
 import KinetixBadge from './primitives/KinetixBadge.vue';
-import KinetixSparkline from './widgets/KinetixSparkline.vue';
 
 const props = defineProps<{
     widget: KinetixWidget;
@@ -112,82 +112,50 @@ const sparklineColorClass = (color?: string) =>
                 class="kinetix-stat-card hover:shadow-md hover:-translate-y-0.5 group relative overflow-hidden transition-all duration-300"
             >
                 <CardContent class="gap-4 flex flex-col">
-                    <div class="gap-4 flex items-start justify-between">
-                        <div class="min-w-0 flex-1">
-                            <span
-                                class="gap-2 flex items-center justify-between"
+                    <KinetixStatSummary
+                        :label="stat.label"
+                        :value="stat.value"
+                        :chart="stat.chart"
+                        :chart-class="
+                            sparklineColorClass(stat.descriptionColor)
+                        "
+                    >
+                        <template v-if="stat.badge" #badge>
+                            <KinetixBadge
+                                :color="stat.badgeColor"
+                                size="sm"
+                                class="gap-0.5 shrink-0"
                             >
-                                <span
-                                    class="text-sm font-medium truncate text-muted-foreground"
-                                >
-                                    {{ stat.label }}
-                                </span>
-                                <KinetixBadge
-                                    v-if="stat.badge"
-                                    :color="stat.badgeColor"
-                                    size="sm"
-                                    class="gap-0.5 shrink-0"
-                                >
-                                    <component
-                                        :is="getStatIcon(stat.descriptionIcon)"
-                                        v-if="
-                                            stat.descriptionIcon &&
-                                            getStatIcon(stat.descriptionIcon)
-                                        "
-                                        class="size-3"
-                                    />
-                                    {{ stat.badge }}
-                                </KinetixBadge>
-                            </span>
-                            <!-- The sparkline sits beside the value, not the
-                                 label: next to the label it left a four-card
-                                 row ~80px for the label, cut to "Requests t…".
-                                 It shrinks before the value does. -->
-                            <div
-                                class="mt-2 gap-3 flex items-end justify-between"
-                            >
-                                <span
-                                    class="text-3xl font-bold tracking-tight block shrink-0 text-foreground"
-                                >
-                                    {{ stat.value }}
-                                </span>
-                                <div
+                                <component
+                                    :is="getStatIcon(stat.descriptionIcon)"
                                     v-if="
-                                        !(
-                                            stat.icon && resolveIcon(stat.icon)
-                                        ) &&
-                                        stat.chart &&
-                                        stat.chart.length >= 2
+                                        stat.descriptionIcon &&
+                                        getStatIcon(stat.descriptionIcon)
                                     "
-                                    class="min-w-0 h-[40px] w-[120px]"
-                                    :class="
-                                        sparklineColorClass(
-                                            stat.descriptionColor,
-                                        )
-                                    "
-                                    data-kinetix-stat-sparkline
-                                >
-                                    <KinetixSparkline :data="stat.chart" />
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Leading icon badge -->
-                        <div
+                                    class="size-3"
+                                />
+                                {{ stat.badge }}
+                            </KinetixBadge>
+                        </template>
+                        <template
                             v-if="stat.icon && resolveIcon(stat.icon)"
-                            class="size-11 rounded-xl flex shrink-0 items-center justify-center"
-                            :class="
-                                getDescriptionColorClass(
-                                    stat.iconColor ?? undefined,
-                                )
-                            "
+                            #icon
                         >
-                            <component
-                                :is="resolveIcon(stat.icon)"
-                                class="size-5"
-                            />
-                        </div>
-                    </div>
+                            <div
+                                class="size-11 rounded-xl flex shrink-0 items-center justify-center"
+                                :class="
+                                    getDescriptionColorClass(
+                                        stat.iconColor ?? undefined,
+                                    )
+                                "
+                            >
+                                <component
+                                    :is="resolveIcon(stat.icon)"
+                                    class="size-5"
+                                />
+                            </div>
+                        </template>
+                    </KinetixStatSummary>
 
                     <!-- Description / Trend Badge -->
                     <div

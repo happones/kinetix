@@ -15,6 +15,7 @@ import {
 } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
 import type { KinetixConversationMessage } from '@/types/kinetix';
 
 /**
@@ -34,19 +35,17 @@ const emit = defineEmits<{
     (e: 'reply' | 'retry'): void;
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const incoming = computed(() => props.message.direction === 'in');
 const note = computed(() => props.message.direction === 'note');
 const failed = computed(() => props.message.status === 'failed');
 
+// The reader's zone and locale.
+const zoned = useKinetixZonedTime();
+
 const time = computed(() =>
-    props.message.sentAt
-        ? new Intl.DateTimeFormat(locale.value, {
-              hour: 'numeric',
-              minute: '2-digit',
-          }).format(new Date(props.message.sentAt))
-        : '',
+    zoned.format(props.message.sentAt, { hour: 'numeric', minute: '2-digit' }),
 );
 
 const size = computed(() => {

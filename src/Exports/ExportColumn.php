@@ -285,7 +285,7 @@ class ExportColumn
 
         $cast = $owner instanceof Model ? ($owner->getCasts()[$attribute] ?? null) : null;
 
-        return is_string($cast) && preg_match('/^(immutable_)?date(:|$)/', $cast) === 1 ? null : $zone;
+        return WallTime::isCalendarDateCast($cast) ? null : $zone;
     }
 
     private function inExportTimezone(mixed $value, ?string $zone): mixed

@@ -3,6 +3,7 @@ import { Monitor, ShieldCheck, Smartphone, Tablet } from '@lucide/vue';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
+import { useKinetixRelativeTime } from '@/composables/useKinetixRelativeTime';
 import { useKinetixSessions } from '@/composables/useKinetixSessions';
 import {
     buttonVariants,
@@ -41,29 +42,12 @@ onMounted(load);
 const deviceIcon = (device: string) =>
     device === 'mobile' ? Smartphone : device === 'tablet' ? Tablet : Monitor;
 
+const time = useKinetixRelativeTime({
+    justNowKey: 'kinetix.session_active_now',
+});
+
 function relativeTime(value: string | null): string {
-    if (!value) {
-        return '';
-    }
-
-    const diff = Date.now() - new Date(value).getTime();
-    const mins = Math.round(diff / 60000);
-
-    if (mins < 1) {
-        return t('kinetix.session_active_now');
-    }
-
-    if (mins < 60) {
-        return t('kinetix.minutes_ago', { minutes: mins });
-    }
-
-    const hours = Math.round(mins / 60);
-
-    if (hours < 24) {
-        return t('kinetix.hours_ago', { hours });
-    }
-
-    return new Date(value).toLocaleDateString();
+    return time.ago(value);
 }
 
 // Log out other sessions, optionally behind a password prompt.

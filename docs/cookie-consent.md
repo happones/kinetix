@@ -103,7 +103,9 @@ class CookieDomain
 }
 ```
 
-- A leading dot is optional; an empty value keeps the host-only cookie.
+- A leading dot is optional; an empty value keeps the host-only cookie. A
+  value that is not a host name (letters, digits, dashes and dots) is ignored
+  the same way: it becomes a cookie attribute.
 - On a host outside the domain (`localhost`, a preview URL) the choice is saved
   for that host, as without `domain`: browsers drop a cookie whose domain the
   host is not under.
@@ -111,6 +113,11 @@ class CookieDomain
   next time the visitor picks. Until then they keep the host's choice there.
 - Use a registrable domain (`example.com`), never a public suffix such as
   `com` or `github.io`: the browser rejects it and the bar keeps coming back.
+
+In your own pages, `@/composables/kinetixCookies` reads and writes cookies the
+same way the bar does: `readCookie(name)`, `writeCookie(name, value, { days,
+domain })` and `forgetCookie(name, domain?)` (site-wide path, `SameSite=Lax`,
+safe during server-side rendering).
 
 If you need to know server-side whether a visitor has consented (e.g. to
 conditionally render a script tag), read the same cookie from the incoming

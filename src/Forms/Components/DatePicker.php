@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Forms\Components;
 
 use Happones\Kinetix\Forms\Components\Concerns\CanBeTyped;
+use Happones\Kinetix\Forms\Components\Concerns\HasDateLocale;
+use Happones\Kinetix\Forms\Components\Concerns\HasPickerTimezone;
 use Happones\Kinetix\Support\KinetixLocale;
+use Happones\Kinetix\Support\KinetixTimezone;
 
 class DatePicker extends Field
 {
-    use CanBeTyped;
+    use CanBeTyped, HasDateLocale, HasPickerTimezone;
 
     protected bool $useCalendar = true;
-
-    protected ?string $dateLocale = null;
 
     protected bool $confirm = false;
 
@@ -21,23 +22,9 @@ class DatePicker extends Field
 
     protected bool $closeOnSelect = true;
 
-    protected ?string $pickerTimezone = null;
-
     protected function getType(): string
     {
         return 'date-picker';
-    }
-
-    /**
-     * IANA timezone the Today preset (and the calendar's initial month) reads
-     * the clock in. Defaults to Laravel's `app.timezone` — the implicit
-     * timezone of every naive value this field stores.
-     */
-    public function timezone(string $timezone): static
-    {
-        $this->pickerTimezone = $timezone;
-
-        return $this;
     }
 
     /**
@@ -82,16 +69,6 @@ class DatePicker extends Field
         return $this;
     }
 
-    /**
-     * BCP-47 locale for the calendar (e.g. 'es', 'fr', 'en-US').
-     */
-    public function locale(string $locale): static
-    {
-        $this->dateLocale = $locale;
-
-        return $this;
-    }
-
     protected function typedKind(): string
     {
         return 'date';
@@ -110,7 +87,7 @@ class DatePicker extends Field
             'confirm'       => $this->confirm,
             'showToday'     => $this->showToday,
             'closeOnSelect' => $this->closeOnSelect,
-            'timezone'      => $this->pickerTimezone ?? (string) config('app.timezone', 'UTC'),
+            'timezone'      => $this->pickerTimezone ?? KinetixTimezone::default(),
             ...$this->typedConfig(),
         ];
     }

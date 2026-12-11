@@ -14,6 +14,7 @@ import {
 } from '@/composables/useKinetixMembers';
 import { inputClass } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixStatusColor } from '@/composables/useKinetixStatusColor';
+import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
 import type {
     KinetixMemberFieldsForm,
     KinetixMemberProvision,
@@ -84,7 +85,7 @@ const {
     updateMember,
     revoke,
 } = useKinetixMembers();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const rowKey = (member: KinetixMemberProvision): string | number =>
     member.id ?? member.identifier ?? '';
@@ -141,18 +142,15 @@ watch(hasFields, (enabled) => {
 
 // --- Dates ------------------------------------------------------------------
 
+// Dates in the reader's zone and locale.
+const zoned = useKinetixZonedTime();
+
 function formatDate(value: string | null | undefined): string {
     if (!value) {
         return '';
     }
 
-    try {
-        return new Intl.DateTimeFormat(locale.value, {
-            dateStyle: 'medium',
-        }).format(new Date(value));
-    } catch {
-        return new Date(value).toLocaleDateString();
-    }
+    return zoned.format(value, { dateStyle: 'medium' });
 }
 
 /** One line on where the member stands: joined, invited until, expired. */

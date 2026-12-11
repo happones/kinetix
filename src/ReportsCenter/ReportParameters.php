@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Happones\Kinetix\Forms\Components\Component;
 use Happones\Kinetix\Forms\Components\Field;
 use Happones\Kinetix\Forms\Form;
+use Happones\Kinetix\Support\KinetixTimezone;
 use Illuminate\Validation\ValidationException;
 use ReflectionProperty;
 
@@ -101,7 +102,7 @@ final class ReportParameters
                 continue;
             }
 
-            $zone        = $report->periodTimezone($teamId) ?? (string) config('app.timezone', 'UTC');
+            $zone        = $report->periodTimezone($teamId) ?? KinetixTimezone::default();
             [$from, $to] = $preset->range(CarbonImmutable::now($zone));
 
             $parameters[$name] = [

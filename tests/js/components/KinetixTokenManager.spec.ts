@@ -168,8 +168,11 @@ describe('KinetixTokenManager', () => {
         const w = mountManager();
 
         expect(w.text()).toContain('token_created');
+        // The reader's medium date (no display zone here: the browser's).
         expect(w.text()).toContain(
-            new Date('2026-06-01T09:00:00Z').toLocaleDateString(),
+            new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
+                new Date('2026-06-01T09:00:00Z'),
+            ),
         );
     });
 

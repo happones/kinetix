@@ -10,6 +10,7 @@ import {
 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { actionAttributes } from '@/composables/kinetixActionAttributes';
+import { useKinetixRelativeTime } from '@/composables/useKinetixRelativeTime';
 import { useNotificationsStore } from '@/stores/kinetixNotifications';
 import type { KinetixNotification } from '@/types/kinetix';
 
@@ -60,36 +61,12 @@ const getNotificationIconClass = (notif: KinetixNotification) => {
     }
 };
 
-// Format relative time (using vue-i18n keys)
-const formatTime = (dateStr: string) => {
-    try {
-        const date = new Date(dateStr);
-        const now = new Date();
-        const diffMs = now.getTime() - date.getTime();
-        const diffMins = Math.floor(diffMs / 60000);
+// How long ago, in the reader's zone and locale.
+const time = useKinetixRelativeTime({
+    dateOptions: { month: 'short', day: 'numeric' },
+});
 
-        if (diffMins < 1) {
-            return t('kinetix.just_now');
-        }
-
-        if (diffMins < 60) {
-            return t('kinetix.minutes_ago', { minutes: diffMins });
-        }
-
-        const diffHours = Math.floor(diffMins / 60);
-
-        if (diffHours < 24) {
-            return t('kinetix.hours_ago', { hours: diffHours });
-        }
-
-        return date.toLocaleDateString(undefined, {
-            month: 'short',
-            day: 'numeric',
-        });
-    } catch {
-        return '';
-    }
-};
+const formatTime = (dateStr: string) => time.ago(dateStr);
 </script>
 
 <template>

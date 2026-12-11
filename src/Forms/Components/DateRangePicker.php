@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Forms\Components;
 
+use Happones\Kinetix\Forms\Components\Concerns\HasDateLocale;
+use Happones\Kinetix\Forms\Components\Concerns\HasPickerTimezone;
 use Happones\Kinetix\Support\KinetixLocale;
+use Happones\Kinetix\Support\KinetixTimezone;
 
 /**
  * A date-range field storing `{from, to}` (each an ISO 'Y-m-d' string). Renders
@@ -13,9 +16,9 @@ use Happones\Kinetix\Support\KinetixLocale;
  */
 class DateRangePicker extends Field
 {
-    protected bool $useCalendar = true;
+    use HasDateLocale, HasPickerTimezone;
 
-    protected ?string $dateLocale = null;
+    protected bool $useCalendar = true;
 
     protected int $numberOfMonths = 1;
 
@@ -28,8 +31,6 @@ class DateRangePicker extends Field
     protected bool $showToday = false;
 
     protected bool $closeOnSelect = true;
-
-    protected ?string $pickerTimezone = null;
 
     protected function getType(): string
     {
@@ -68,33 +69,11 @@ class DateRangePicker extends Field
     }
 
     /**
-     * IANA timezone the Today preset (and the calendar's initial month) reads
-     * the clock in. Defaults to Laravel's `app.timezone` — the implicit
-     * timezone of every naive value this field stores.
-     */
-    public function timezone(string $timezone): static
-    {
-        $this->pickerTimezone = $timezone;
-
-        return $this;
-    }
-
-    /**
      * Opt out of the shadcn calendar and render two native date inputs.
      */
     public function native(bool $condition = true): static
     {
         $this->useCalendar = ! $condition;
-
-        return $this;
-    }
-
-    /**
-     * BCP-47 locale for the calendar (e.g. 'es', 'fr').
-     */
-    public function locale(string $locale): static
-    {
-        $this->dateLocale = $locale;
 
         return $this;
     }
@@ -136,7 +115,7 @@ class DateRangePicker extends Field
             'confirm'       => $this->confirm,
             'showToday'     => $this->showToday,
             'closeOnSelect' => $this->closeOnSelect,
-            'timezone'      => $this->pickerTimezone ?? (string) config('app.timezone', 'UTC'),
+            'timezone'      => $this->pickerTimezone ?? KinetixTimezone::default(),
         ];
     }
 

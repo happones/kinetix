@@ -23,6 +23,7 @@ import type {
     KinetixInboxBots,
     KinetixInboxDraft,
 } from '@/composables/useKinetixInbox';
+import { useKinetixRelativeTime } from '@/composables/useKinetixRelativeTime';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type {
     KinetixConversation,
@@ -73,7 +74,9 @@ const emit = defineEmits<{
     (e: 'manage-replies'): void;
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+// Days and dates in the reader's zone and locale.
+const time = useKinetixRelativeTime();
 
 const scroller = ref<HTMLElement | null>(null);
 const top = ref<HTMLElement | null>(null);
@@ -148,14 +151,15 @@ const rows = computed(() => {
     let previous = '';
 
     for (const message of props.messages) {
-        const date = message.sentAt ? new Date(message.sentAt) : new Date();
-        const day = date.toDateString();
+        // The reader's calendar day; a message still sending is today's.
+        const sent = message.sentAt ?? new Date();
+        const day = time.day(sent) ?? '';
 
         if (day !== previous) {
             result.push({
                 kind: 'day',
                 key: `day-${day}`,
-                label: dayLabel(date),
+                label: dayLabel(sent),
             });
             previous = day;
         }
@@ -170,27 +174,25 @@ const rows = computed(() => {
     return result;
 });
 
-function dayLabel(date: Date): string {
-    const today = new Date().toDateString();
-    const yesterday = new Date(Date.now() - 86_400_000).toDateString();
+function dayLabel(sent: string | Date): string {
+    const days = time.daysAgo(sent);
 
-    if (date.toDateString() === today) {
+    if (days === 0) {
         return t('kinetix.inbox_today');
     }
 
-    if (date.toDateString() === yesterday) {
+    if (days === 1) {
         return t('kinetix.inbox_yesterday');
     }
 
-    return new Intl.DateTimeFormat(locale.value, {
+    const thisYear = time.day(new Date())?.slice(0, 4);
+
+    return time.format(sent, {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
-        year:
-            date.getFullYear() === new Date().getFullYear()
-                ? undefined
-                : 'numeric',
-    }).format(date);
+        year: time.day(sent)?.slice(0, 4) === thisYear ? undefined : 'numeric',
+    });
 }
 
 // ── Scrolling ──────────────────────────────────────────────────────────────

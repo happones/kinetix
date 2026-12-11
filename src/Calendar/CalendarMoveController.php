@@ -71,7 +71,7 @@ class CalendarMoveController
                 $shifted = self::wallClock(Carbon::parse($oldEnd), $timezone)->addSeconds((int) $delta);
 
                 $record->{$endColumn} = Carbon::parse($shifted->format('Y-m-d H:i:s.u'), $timezone)
-                    ->setTimezone(config('app.timezone'));
+                    ->setTimezone(KinetixTimezone::default());
             }
         }
 
@@ -215,7 +215,7 @@ class CalendarMoveController
         }
 
         try {
-            return Carbon::parse($value)->setTimezone(config('app.timezone'));
+            return Carbon::parse($value)->setTimezone(KinetixTimezone::default());
         } catch (Throwable) {
             return null;
         }

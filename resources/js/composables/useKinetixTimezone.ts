@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import type { ComputedRef } from 'vue';
 import type { KinetixSharedProps } from '@/types/kinetix';
+import { instantToWallParts, isValidTimezone } from './kinetixZonedTime';
 
 /**
  * Timezone-aware "current moment" helpers for the date/time pickers.
@@ -31,32 +32,13 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 export function zonedNow(timeZone?: string | null): ZonedNowParts {
     const now = new Date();
 
-    if (timeZone) {
-        try {
-            const parts = new Intl.DateTimeFormat('en-US', {
-                timeZone,
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: false,
-            }).formatToParts(now);
+    if (isValidTimezone(timeZone)) {
+        const { year, month, day, hour, minute } = instantToWallParts(
+            now,
+            timeZone,
+        );
 
-            const get = (type: string): number =>
-                Number(parts.find((p) => p.type === type)?.value ?? '0');
-
-            return {
-                year: get('year'),
-                month: get('month'),
-                day: get('day'),
-                // Some engines render midnight as '24' with hour12: false.
-                hour: get('hour') % 24,
-                minute: get('minute'),
-            };
-        } catch {
-            // Invalid IANA name — browser clock below.
-        }
+        return { year, month, day, hour, minute };
     }
 
     return {

@@ -4,22 +4,10 @@ import type {
     KinetixCookieConsentConfig,
     KinetixSharedProps,
 } from '@/types/kinetix';
+import { forgetCookie, readCookie, writeCookie } from './kinetixCookies';
 
 const DEFAULT_COOKIE_NAME = 'kinetix_cookie_consent';
 const DEFAULT_EXPIRY_DAYS = 365;
-
-function readCookie(name: string): string | null {
-    if (typeof document === 'undefined') {
-        return null;
-    }
-
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const match = document.cookie.match(
-        new RegExp(`(?:^|; )${escaped}=([^;]*)`),
-    );
-
-    return match ? decodeURIComponent(match[1]) : null;
-}
 
 /**
  * The configured cookie domain, when this page's host belongs to it. A cookie
@@ -40,28 +28,19 @@ function cookieDomain(domain: string | null | undefined): string | null {
     return lowerHost === bare || lowerHost.endsWith(`.${bare}`) ? bare : null;
 }
 
-function writeCookie(
+function saveChoice(
     name: string,
     value: string,
     days: number,
     domain: string | null,
 ): void {
-    if (typeof document === 'undefined') {
-        return;
-    }
-
-    const cookie = `${name}=${value};path=/;max-age=${days * 86400};SameSite=Lax`;
-
-    if (domain === null) {
-        document.cookie = cookie;
-
-        return;
-    }
-
     // A choice made before the domain was configured lives on this host only;
     // left there it would be read before the new one.
-    document.cookie = `${name}=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT;SameSite=Lax`;
-    document.cookie = `${cookie};domain=${domain}`;
+    if (domain !== null) {
+        forgetCookie(name);
+    }
+
+    writeCookie(name, value, { days, domain });
 }
 
 const visible = ref(false);
@@ -96,7 +75,7 @@ export function useKinetixCookieConsent() {
     }
 
     function accept(): void {
-        writeCookie(
+        saveChoice(
             cookieName.value,
             'accepted',
             expiryDays.value,
@@ -106,7 +85,7 @@ export function useKinetixCookieConsent() {
     }
 
     function decline(): void {
-        writeCookie(
+        saveChoice(
             cookieName.value,
             'declined',
             expiryDays.value,

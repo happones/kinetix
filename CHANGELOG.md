@@ -13,6 +13,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.313.0] - 2026-12-11
+
+The refactors from the 2026-12-11 design audit: one place for the app's timezone, for date formatting in the browser, for cookies and for the stat card.
+
+### Added
+
+- **Timezones:** `useKinetixRelativeTime()` **(published)**: "Just now", "5 minutes ago", "3 hours ago", then the date, with days counted in the display timezone and Kinetix's locale (`ago()`, `daysAgo()`, `day()`). See [Timezones](docs/timezones.md#how-long-ago-usekinetixrelativetime).
+- **Frontend:** `@/composables/kinetixCookies` **(published)**: `readCookie`, `writeCookie(name, value, { days, domain })` and `forgetCookie`, the one cookie helper the consent bar, the appearance switch and the XSRF header now share.
+- **Widgets:** `KinetixStatSummary.vue` **(published)**, the label, value and sparkline of a stat card, shared by the stats overview widget and the table stat cards.
+
+### Changed
+
+- **Timezones:** the dates Kinetix's own components show follow the display timezone (`formats.display_timezone`) and Kinetix's locale instead of the browser's: the activity log, comments, sessions, notifications, API tokens, members list, subscription status, announcements, docs pages and the inbox, whose "Today"/"Yesterday" dividers now fall on the reader's calendar day. A naive server value (`2026-12-11 19:00:00`) is read in `app.timezone` instead of the browser's zone. Without a display timezone the browser's zone is used, as before. Comments and sessions count whole minutes and hours, as notifications already did (90 minutes reads "1 hour ago", not "2 hours ago"). **(published)** components.
+- **Timezones:** an unknown `app.timezone` falls back to `UTC` everywhere Kinetix reads it (`KinetixTimezone::default()`): the pickers' clock, the shared `kinetix_config.timezone`, reports, flows, calendar moves and exports.
+- **Timezones:** `zonedNow()` and the `timezone` field-constraint check use the same zone helpers as `useKinetixZonedTime()`.
+
+### Fixed
+
+- **Tables:** stat cards with a `chart()` draw the sparkline beside the value, so the label keeps the card's width. In a four-card row it was cut to ~78px, as 0.312.0 fixed for the stats widget. `KinetixTableStats.vue` **(published)**.
+- **Reports / Flows:** an unknown zone in a report period parameter or a business-hours flow node falls back to `app.timezone` instead of throwing.
+- **Cookie consent:** a `cookie_consent.domain` that is not a host name (`example.com;secure`) is ignored instead of being written into the cookie's attributes; the name is lower-cased.
+
+### Upgrade notes
+
+- Republish the frontend files (`php artisan vendor:publish --tag=kinetix-components --force` is safe for these vendor-managed files). A host copy of one of the components above that you customised keeps the old date formatting until you merge the change.
+- The pickers' `timezone()` and `locale()` moved into traits with the same signatures; no method was added to an extendable class.
+
 ## [0.312.0] - 2026-12-11
 
 ### Added

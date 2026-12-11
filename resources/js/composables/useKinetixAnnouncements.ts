@@ -6,6 +6,7 @@ import type { KinetixDismissMode } from '@/composables/useKinetixDismissal';
 import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
 import { statusBadgeClass } from '@/composables/useKinetixStatusColor';
 import type { KinetixStatusColor } from '@/composables/useKinetixStatusColor';
+import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
 import type {
     KinetixAnnouncement,
     KinetixAnnouncementLevelOption,
@@ -303,11 +304,12 @@ export function useKinetixAnnouncementManager() {
 
 /**
  * Presentation shared by the popover and the banner: level colors, the
- * translated level label, and dates in the app's language rather than the
- * browser's.
+ * translated level label, and dates in the reader's zone and the app's
+ * language rather than the browser's.
  */
 export function useKinetixAnnouncementFormat() {
-    const { t, te, locale } = useI18n();
+    const { t, te } = useI18n();
+    const zoned = useKinetixZonedTime();
 
     /** Levels on the shared status palette; unknown levels read neutral. */
     const levelColors: Record<string, KinetixStatusColor> = {
@@ -340,9 +342,7 @@ export function useKinetixAnnouncementFormat() {
     }
 
     function formatDate(value: string | null): string {
-        return value
-            ? new Date(value).toLocaleDateString(locale.value as string)
-            : '';
+        return zoned.format(value, { dateStyle: 'medium' });
     }
 
     return { levelColor, levelClass, levelLabel, formatDate };

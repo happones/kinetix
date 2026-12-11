@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Forms\Components;
 
 use Happones\Kinetix\Forms\Components\Concerns\CanBeTyped;
+use Happones\Kinetix\Forms\Components\Concerns\HasDateLocale;
+use Happones\Kinetix\Forms\Components\Concerns\HasPickerTimezone;
 use Happones\Kinetix\Support\KinetixLocale;
+use Happones\Kinetix\Support\KinetixTimezone;
 
 /**
  * A month-only picker. Renders a shadcn month grid by default (value 'Y-m',
@@ -14,11 +17,9 @@ use Happones\Kinetix\Support\KinetixLocale;
  */
 class MonthPicker extends Field
 {
-    use CanBeTyped;
+    use CanBeTyped, HasDateLocale, HasPickerTimezone;
 
     protected bool $useCalendar = true;
-
-    protected ?string $dateLocale = null;
 
     protected function getType(): string
     {
@@ -35,23 +36,11 @@ class MonthPicker extends Field
         return $this;
     }
 
-    /**
-     * BCP-47 locale for the month labels (e.g. 'es', 'fr').
-     */
-    public function locale(string $locale): static
-    {
-        $this->dateLocale = $locale;
-
-        return $this;
-    }
-
     protected bool $confirm = false;
 
     protected bool $showToday = false;
 
     protected bool $closeOnSelect = true;
-
-    protected ?string $pickerTimezone = null;
 
     /**
      * Commit only via an explicit Apply button: clicks update a DRAFT inside
@@ -84,18 +73,6 @@ class MonthPicker extends Field
         return $this;
     }
 
-    /**
-     * IANA timezone the current-period preset (and the initial view) reads
-     * the clock in. Defaults to Laravel's `app.timezone` — the implicit
-     * timezone of every naive value this field stores.
-     */
-    public function timezone(string $timezone): static
-    {
-        $this->pickerTimezone = $timezone;
-
-        return $this;
-    }
-
     protected function typedKind(): string
     {
         return 'month';
@@ -114,7 +91,7 @@ class MonthPicker extends Field
             'confirm'       => $this->confirm,
             'showToday'     => $this->showToday,
             'closeOnSelect' => $this->closeOnSelect,
-            'timezone'      => $this->pickerTimezone ?? (string) config('app.timezone', 'UTC'),
+            'timezone'      => $this->pickerTimezone ?? KinetixTimezone::default(),
             ...$this->typedConfig(),
         ];
     }

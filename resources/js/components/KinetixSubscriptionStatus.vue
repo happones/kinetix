@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
+import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
 import type { KinetixSubscriptionData } from '@/types/kinetix';
 import KinetixAlert from './KinetixAlert.vue';
 import KinetixConfirmModal from './KinetixConfirmModal.vue';
@@ -13,7 +14,7 @@ import CardTitle from './primitives/CardTitle.vue';
 import { cn } from './primitives/cn';
 import KinetixBadge from './primitives/KinetixBadge.vue';
 
-const { t, te, locale } = useI18n();
+const { t, te } = useI18n();
 
 const props = withDefaults(
     defineProps<{
@@ -38,12 +39,15 @@ const emit = defineEmits<{
     (e: 'resume'): void;
 }>();
 
+// Dates in the reader's zone and locale.
+const zoned = useKinetixZonedTime();
+
 const formattedEndsAt = computed(() => {
     if (!props.subscription?.endsAt) {
         return null;
     }
 
-    return new Date(props.subscription.endsAt).toLocaleDateString(locale.value);
+    return zoned.format(props.subscription.endsAt, { dateStyle: 'medium' });
 });
 
 const formattedTrialEndsAt = computed(() => {
@@ -51,9 +55,9 @@ const formattedTrialEndsAt = computed(() => {
         return null;
     }
 
-    return new Date(props.subscription.trialEndsAt).toLocaleDateString(
-        locale.value,
-    );
+    return zoned.format(props.subscription.trialEndsAt, {
+        dateStyle: 'medium',
+    });
 });
 
 /**

@@ -63,7 +63,16 @@ final class WallTime
     /** The zone naive values are stored in: `app.timezone`. */
     public static function storageZone(): string
     {
-        return DisplayTimezone::valid(config('app.timezone')) ?? 'UTC';
+        return KinetixTimezone::default();
+    }
+
+    /**
+     * Whether an Eloquent cast is a calendar date (`date`, `immutable_date`,
+     * `date:Y-m-d`): a value with no instant, never shifted between zones.
+     */
+    public static function isCalendarDateCast(mixed $cast): bool
+    {
+        return is_string($cast) && preg_match('/^(immutable_)?date(:|$)/', $cast) === 1;
     }
 
     private static function instant(mixed $value, string $naiveZone): ?CarbonImmutable

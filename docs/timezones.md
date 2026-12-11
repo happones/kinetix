@@ -124,6 +124,34 @@ The arithmetic is exported on its own from
 `formatWallTime(parts, { seconds?, separator? })`, `isValidTimezone(zone)` and
 `browserTimezone()`.
 
+### How long ago: `useKinetixRelativeTime()`
+
+For activity feeds, comments and notifications: "Just now", "5 minutes ago",
+"3 hours ago", then the date, with days counted in the same zone and locale as
+`format()`.
+
+```ts
+import { useKinetixRelativeTime } from '@/composables/useKinetixRelativeTime';
+
+const time = useKinetixRelativeTime();
+
+time.ago(comment.created_at); // '5 minutes ago' · 'Dec 9, 2026'
+time.daysAgo(message.sent_at); // 0 today, 1 yesterday…
+time.day(message.sent_at); // '2026-12-09', the user's calendar day
+```
+
+It takes `useKinetixZonedTime()`'s options plus `justNowKey` (the translation
+key for under a minute, default `kinetix.just_now`) and `dateOptions` (how a
+value a day old or more reads, default `{ dateStyle: 'medium' }`).
+
+### Kinetix's own components
+
+Every date Kinetix shows reads this way: the activity log, comments, sessions,
+notifications, API tokens, members, subscriptions, announcements, docs pages
+and the inbox (its "Today" and "Yesterday" dividers included) use the display
+timezone and Kinetix's locale, not the browser's guesses. Without a display
+timezone they use the browser's zone, as before.
+
 ## Kinetix forms: `->userTimezone()`
 
 A `DateTimePicker` in a Kinetix form (resources, settings pages, modals,

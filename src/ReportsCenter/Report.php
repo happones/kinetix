@@ -9,6 +9,7 @@ use Carbon\CarbonInterface;
 use Happones\Kinetix\Exports\Exporter;
 use Happones\Kinetix\Forms\Components\Component;
 use Happones\Kinetix\Support\DisplayTimezone;
+use Happones\Kinetix\Support\KinetixTimezone;
 use Happones\Kinetix\Support\SignedDescriptor;
 use Illuminate\Database\Eloquent\Model;
 use RuntimeException;
@@ -94,8 +95,8 @@ abstract class Report extends Exporter
             return null;
         }
 
-        $zone = is_string($value['timezone'] ?? null) ? $value['timezone'] : (string) config('app.timezone', 'UTC');
-        $app  = (string) config('app.timezone', 'UTC');
+        $app  = KinetixTimezone::default();
+        $zone = DisplayTimezone::valid($value['timezone'] ?? null) ?? $app;
 
         return [
             CarbonImmutable::parse($value['from'], $zone)->startOfDay()->setTimezone($app),

@@ -1,4 +1,5 @@
 import { computed, onMounted, ref } from 'vue';
+import { writeCookie } from './kinetixCookies';
 
 export type KinetixAppearance = 'light' | 'dark' | 'system';
 export type ResolvedAppearance = 'light' | 'dark';
@@ -25,14 +26,6 @@ export function applyAppearance(value: KinetixAppearance): void {
 
     const dark = value === 'dark' || (value === 'system' && prefersDark());
     document.documentElement.classList.toggle('dark', dark);
-}
-
-function setCookie(name: string, value: string, days = 365): void {
-    if (typeof document === 'undefined') {
-        return;
-    }
-
-    document.cookie = `${name}=${value};path=/;max-age=${days * 86400};SameSite=Lax`;
 }
 
 function stored(): KinetixAppearance | null {
@@ -71,7 +64,7 @@ export function useKinetixAppearance() {
             // ignore storage failures
         }
 
-        setCookie(STORAGE_KEY, value);
+        writeCookie(STORAGE_KEY, value);
         applyAppearance(value);
     }
 

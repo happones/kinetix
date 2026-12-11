@@ -154,11 +154,11 @@ trait InterpretsInTimezone
 
         $cast = $model->getCasts()[$column] ?? null;
 
-        if (is_string($cast)) {
-            if (preg_match('/^(immutable_)?date(:|$)/', $cast) === 1) {
-                return 'date';
-            }
+        if (WallTime::isCalendarDateCast($cast)) {
+            return 'date';
+        }
 
+        if (is_string($cast)) {
             if (preg_match('/^(immutable_|custom_)?(datetime|timestamp)(:|$)/', $cast) === 1) {
                 return 'datetime';
             }

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixActivity } from '@/composables/useKinetixActivity';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
+import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
 import type { KinetixActivityEntry } from '@/types/kinetix';
 
 /**
@@ -104,6 +105,9 @@ function changeList(
         };
     });
 }
+
+// Times in the reader's zone and locale.
+const zoned = useKinetixZonedTime();
 </script>
 
 <template>
@@ -148,7 +152,7 @@ function changeList(
                         :datetime="entry.createdAt"
                         class="text-xs shrink-0 text-muted-foreground"
                     >
-                        {{ new Date(entry.createdAt).toLocaleString() }}
+                        {{ zoned.format(entry.createdAt) }}
                     </time>
                 </div>
 

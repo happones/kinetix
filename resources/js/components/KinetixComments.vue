@@ -4,6 +4,7 @@ import type { ComponentPublicInstance } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { useKinetixComments } from '@/composables/useKinetixComments';
+import { useKinetixRelativeTime } from '@/composables/useKinetixRelativeTime';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import { useKinetixVirtualRows } from '@/composables/useKinetixVirtualRows';
 import type { KinetixComment } from '@/types/kinetix';
@@ -110,28 +111,12 @@ function initials(name: string | null): string {
         .join('');
 }
 
+const time = useKinetixRelativeTime({
+    justNowKey: 'kinetix.comment_just_now',
+});
+
 function relativeTime(value: string | null): string {
-    if (!value) {
-        return '';
-    }
-
-    const mins = Math.round((Date.now() - new Date(value).getTime()) / 60000);
-
-    if (mins < 1) {
-        return t('kinetix.comment_just_now');
-    }
-
-    if (mins < 60) {
-        return t('kinetix.minutes_ago', { minutes: mins });
-    }
-
-    const hours = Math.round(mins / 60);
-
-    if (hours < 24) {
-        return t('kinetix.hours_ago', { hours });
-    }
-
-    return new Date(value).toLocaleDateString();
+    return time.ago(value);
 }
 
 async function run(

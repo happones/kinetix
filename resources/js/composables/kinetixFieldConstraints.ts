@@ -1,3 +1,5 @@
+import { isValidTimezone } from './kinetixZonedTime';
+
 /**
  * What a field's validation rules ask of its value, as the server serialised
  * them (`FieldConstraints` → `comp.constraints`), turned into requirements the
@@ -129,16 +131,6 @@ const isIpv6 = (value: string): boolean => {
     }
 };
 
-const isTimezone = (value: string): boolean => {
-    try {
-        new Intl.DateTimeFormat('en', { timeZone: value });
-
-        return true;
-    } catch {
-        return false;
-    }
-};
-
 const FORMAT_CHECKS: Record<string, (value: string) => boolean> = {
     email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
     url: (v) => {
@@ -169,7 +161,7 @@ const FORMAT_CHECKS: Record<string, (value: string) => boolean> = {
             return false;
         }
     },
-    timezone: isTimezone,
+    timezone: isValidTimezone,
 };
 
 /** A date value or target as a time, `today`/`tomorrow` at local midnight. */

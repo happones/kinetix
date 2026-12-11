@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Forms\Components;
 
 use Happones\Kinetix\Forms\Components\Concerns\CanBeTyped;
+use Happones\Kinetix\Forms\Components\Concerns\HasPickerTimezone;
+use Happones\Kinetix\Support\KinetixTimezone;
 
 /**
  * A time-only field (no date). Renders the shadcn scrollable hour/minute
@@ -13,7 +15,7 @@ use Happones\Kinetix\Forms\Components\Concerns\CanBeTyped;
  */
 class TimePicker extends Field
 {
-    use CanBeTyped;
+    use CanBeTyped, HasPickerTimezone;
 
     protected bool $useCalendar = true;
 
@@ -69,20 +71,6 @@ class TimePicker extends Field
 
     protected bool $confirm = false;
 
-    protected ?string $pickerTimezone = null;
-
-    /**
-     * IANA timezone the Now preset reads the clock in. Defaults to Laravel's
-     * `app.timezone` — the implicit timezone of every naive value this field
-     * stores.
-     */
-    public function timezone(string $timezone): static
-    {
-        $this->pickerTimezone = $timezone;
-
-        return $this;
-    }
-
     /**
      * Commit only via an explicit Apply button: column clicks update a DRAFT
      * inside the popover; dismissing without applying discards it.
@@ -110,7 +98,7 @@ class TimePicker extends Field
             'minuteStep'  => $this->minuteStep,
             'hour12'      => $this->hour12,
             'confirm'     => $this->confirm,
-            'timezone'    => $this->pickerTimezone ?? (string) config('app.timezone', 'UTC'),
+            'timezone'    => $this->pickerTimezone ?? KinetixTimezone::default(),
             ...$this->typedConfig(),
         ];
     }

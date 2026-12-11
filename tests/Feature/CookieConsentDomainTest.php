@@ -72,6 +72,16 @@ class CookieConsentDomainTest extends TestCase
         $this->assertSame('example.com', $this->domain());
     }
 
+    public function test_a_value_that_is_not_a_host_name_is_dropped(): void
+    {
+        // It becomes a cookie attribute: `;` would start another one.
+        config()->set('kinetix.cookie_consent.domain', 'example.com;secure');
+        $this->assertNull($this->domain());
+
+        config()->set('kinetix.cookie_consent.domain', 'Example.COM');
+        $this->assertSame('example.com', $this->domain());
+    }
+
     public function test_an_empty_answer_keeps_the_choice_on_the_host(): void
     {
         config()->set('kinetix.cookie_consent.domain', '');

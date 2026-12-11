@@ -1,14 +1,11 @@
 import type { KinetixSharedProps } from '@/types/kinetix';
+import { readCookie } from './kinetixCookies';
 
 /**
  * Read Laravel's `XSRF-TOKEN` cookie for stateful (cookie/session) fetch calls.
  */
 export function xsrfToken(): string {
-    const match = document.cookie
-        .split('; ')
-        .find((row) => row.startsWith('XSRF-TOKEN='));
-
-    return match ? decodeURIComponent(match.split('=')[1]) : '';
+    return readCookie('XSRF-TOKEN') ?? '';
 }
 
 export interface KinetixFetchOptions {

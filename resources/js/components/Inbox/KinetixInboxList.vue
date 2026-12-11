@@ -2,6 +2,7 @@
 import { Search } from '@lucide/vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useKinetixRelativeTime } from '@/composables/useKinetixRelativeTime';
 import { inputClass } from '@/composables/useKinetixShadcnVariants';
 import type {
     KinetixConversation,
@@ -39,7 +40,9 @@ const channelId = defineModel<number | string | null>('channelId', {
     default: null,
 });
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+// Days and times in the reader's zone and locale.
+const time = useKinetixRelativeTime();
 
 const FILTERS: KinetixInboxFilter[] = [
     'all',
@@ -85,33 +88,24 @@ function initials(conversation: KinetixConversation): string {
 
 /** Today: the time; this week: the weekday; before: the date. */
 function when(iso: string | null): string {
-    if (!iso) {
+    const days = time.daysAgo(iso);
+
+    if (days === null) {
         return '';
     }
 
-    const date = new Date(iso);
-    const now = new Date();
-    const days = Math.floor(
-        (new Date(now.toDateString()).getTime() -
-            new Date(date.toDateString()).getTime()) /
-            86_400_000,
-    );
-
     if (days <= 0) {
-        return new Intl.DateTimeFormat(locale.value, {
-            hour: 'numeric',
-            minute: '2-digit',
-        }).format(date);
+        return time.format(iso, { hour: 'numeric', minute: '2-digit' });
     }
 
     if (days === 1) {
         return t('kinetix.inbox_yesterday');
     }
 
-    return new Intl.DateTimeFormat(
-        locale.value,
+    return time.format(
+        iso,
         days < 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' },
-    ).format(date);
+    );
 }
 
 function snippet(conversation: KinetixConversation): string {

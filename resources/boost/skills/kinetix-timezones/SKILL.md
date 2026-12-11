@@ -41,6 +41,7 @@ zoned.timezone.value;                                     // the zone in use
 - Accepts Laravel JSON instants (`…Z`, offsets), `Date`, epoch ms, naive `Y-m-d H:i[:s]` / `Y-m-dTH:i[:s]` (read in `app.timezone`, or in the user's zone for `toStorage`).
 - `Y-m-d` dates and `H:i` times are returned unchanged (never shift a calendar date); empty or invalid → `null` (`''` from `format`).
 - DST: a skipped wall time moves forward, a repeated one is its first occurrence (same as Carbon).
+- "5 minutes ago" then the date: `useKinetixRelativeTime()` from `@/composables/useKinetixRelativeTime` (`ago(value)`, `daysAgo(value)`, `day(value)`; options `justNowKey`, `dateOptions`, plus the zoned options). Kinetix's own components (activity log, comments, sessions, notifications, tokens, members, subscriptions, announcements, docs, inbox) already show dates this way.
 - Pure helpers without Vue: `@/composables/kinetixZonedTime` (`parseKinetixDateTime`, `wallTimeToInstant`, `instantToWallParts`, `formatWallTime`, `isValidTimezone`, `browserTimezone`).
 
 ## Kinetix forms: `->userTimezone()`

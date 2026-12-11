@@ -186,6 +186,28 @@ describe('KinetixTable stat cards', () => {
         expect(wrapper.find('.text-success svg').exists()).toBe(true);
     });
 
+    it('keeps the sparkline out of the label row, as the stats widget does', () => {
+        const wrapper = mountTable({
+            ...table,
+            stats: [
+                {
+                    label: 'Requests today',
+                    value: '1,204',
+                    chart: [3, 5, 4, 8, 9],
+                },
+            ],
+        });
+
+        // Beside the label, a 96px sparkline left a four-card row ~80px for
+        // the label; beside the value, the label has the card's full width.
+        const sparkline = wrapper.get('[data-kinetix-stat-sparkline]');
+        const row = sparkline.element.parentElement!;
+
+        expect(row.textContent).toContain('1,204');
+        expect(row.textContent).not.toContain('Requests today');
+        expect(sparkline.classes()).toContain('min-w-0');
+    });
+
     it('prefers the icon badge over the sparkline when both are set', () => {
         const wrapper = mountTable({
             ...table,

@@ -9,8 +9,13 @@ namespace Happones\Kinetix\Forms\Components;
  * "2026"), or a native <input type="number"> via native(). Bounds via
  * minValue()/maxValue() ('Y').
  */
+use Happones\Kinetix\Forms\Components\Concerns\HasPickerTimezone;
+use Happones\Kinetix\Support\KinetixTimezone;
+
 class YearPicker extends Field
 {
+    use HasPickerTimezone;
+
     protected bool $useCalendar = true;
 
     protected function getType(): string
@@ -33,8 +38,6 @@ class YearPicker extends Field
     protected bool $showToday = false;
 
     protected bool $closeOnSelect = true;
-
-    protected ?string $pickerTimezone = null;
 
     /**
      * Commit only via an explicit Apply button: clicks update a DRAFT inside
@@ -68,18 +71,6 @@ class YearPicker extends Field
     }
 
     /**
-     * IANA timezone the current-period preset (and the initial view) reads
-     * the clock in. Defaults to Laravel's `app.timezone` — the implicit
-     * timezone of every naive value this field stores.
-     */
-    public function timezone(string $timezone): static
-    {
-        $this->pickerTimezone = $timezone;
-
-        return $this;
-    }
-
-    /**
      * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: bool, confirm: bool, showToday: bool, closeOnSelect: bool, timezone: string}
      */
     protected function dateConfig(): array
@@ -92,7 +83,7 @@ class YearPicker extends Field
             'confirm'       => $this->confirm,
             'showToday'     => $this->showToday,
             'closeOnSelect' => $this->closeOnSelect,
-            'timezone'      => $this->pickerTimezone ?? (string) config('app.timezone', 'UTC'),
+            'timezone'      => $this->pickerTimezone ?? KinetixTimezone::default(),
         ];
     }
 }

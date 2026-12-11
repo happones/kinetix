@@ -58,6 +58,8 @@ Zero props — mount once anywhere in the root layout. `useKinetixCookieConsent(
   callable array returning one, e.g. `config('session.domain')`) so one choice
   covers every subdomain. Ignored on a host outside that domain (localhost),
   where the cookie stays host-only; never a public suffix (`com`, `github.io`).
+- Own cookies in the browser: `readCookie`, `writeCookie(name, value, { days, domain })`,
+  `forgetCookie` from `@/composables/kinetixCookies` (the bar uses the same).
 - To read consent server-side (e.g. to conditionally render a script tag):
   `request()->cookie(config('kinetix.cookie_consent.cookie_name')) === 'accepted'`.
 - i18n `cookie_consent_message`/`cookie_consent_policy_link`/

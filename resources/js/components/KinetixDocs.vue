@@ -5,6 +5,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixHelpToc } from '@/composables/useKinetixHelpToc';
 import { useKinetixLocale } from '@/composables/useKinetixLocale';
+import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
 import type { KinetixDocsPayload } from '@/types/kinetix';
 import KinetixDocsNav from './KinetixDocsNav.vue';
 import KinetixDocsSearch from './KinetixDocsSearch.vue';
@@ -41,7 +42,7 @@ const props = withDefaults(
     { lightbox: undefined, stickyOffset: undefined },
 );
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const { locales } = useKinetixLocale();
 
 const markdown = ref<InstanceType<typeof KinetixMarkdownContent> | null>(null);
@@ -54,17 +55,13 @@ const languageName = computed(
             ?.label ?? props.docs.page.locale.toUpperCase(),
 );
 
-const updated = computed(() => {
-    const date = props.docs.page.updatedAt
-        ? new Date(props.docs.page.updatedAt)
-        : null;
+const zoned = useKinetixZonedTime();
 
-    return date && !Number.isNaN(date.getTime())
-        ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(
-              date,
-          )
-        : null;
-});
+const updated = computed(
+    () =>
+        zoned.format(props.docs.page.updatedAt, { dateStyle: 'medium' }) ||
+        null,
+);
 
 /** Jump to a heading and keep it in the address bar, so it can be shared. */
 function navigate(id: string): void {

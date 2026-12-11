@@ -7,6 +7,7 @@ import {
     inputClass,
 } from '@/composables/useKinetixShadcnVariants';
 import { useKinetixTokens } from '@/composables/useKinetixTokens';
+import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
 import type { KinetixToken } from '@/types/kinetix';
 import KinetixButton from './KinetixButton.vue';
 import KinetixCheckbox from './KinetixCheckbox.vue';
@@ -157,8 +158,15 @@ async function onDelete(token: KinetixToken): Promise<void> {
     }
 }
 
+// Times in the reader's zone and locale.
+const zoned = useKinetixZonedTime();
+
+function formatDay(value: string | null): string {
+    return zoned.format(value, { dateStyle: 'medium' });
+}
+
 function formatDate(value: string | null): string {
-    return value ? new Date(value).toLocaleString() : t('kinetix.token_never');
+    return value ? zoned.format(value) : t('kinetix.token_never');
 }
 </script>
 
@@ -321,9 +329,7 @@ function formatDate(value: string | null): string {
                                     isExpired(token)
                                         ? t('kinetix.token_expired')
                                         : t('kinetix.token_expires', {
-                                              date: new Date(
-                                                  token.expiresAt,
-                                              ).toLocaleDateString(),
+                                              date: formatDay(token.expiresAt),
                                           })
                                 }}
                             </span>
@@ -354,11 +360,7 @@ function formatDate(value: string | null): string {
                 >
                     <span>
                         {{ t('kinetix.token_created') }}:
-                        {{
-                            token.createdAt
-                                ? new Date(token.createdAt).toLocaleDateString()
-                                : '—'
-                        }}
+                        {{ token.createdAt ? formatDay(token.createdAt) : '—' }}
                     </span>
                     <span>
                         {{ t('kinetix.token_last_used') }}:
