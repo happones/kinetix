@@ -8,6 +8,7 @@ use Happones\Kinetix\Confidential\Casts\ConfidentialCast;
 use Happones\Kinetix\Data\FormData;
 use Happones\Kinetix\Data\FormFieldData;
 use Happones\Kinetix\Forms\Components\Component;
+use Happones\Kinetix\Forms\Components\DateTimePicker;
 use Happones\Kinetix\Forms\Components\Field;
 use Happones\Kinetix\Forms\Components\Repeater;
 use Happones\Kinetix\Forms\Components\Select;
@@ -273,6 +274,10 @@ class Form implements Arrayable, JsonSerializable
                 if (! array_key_exists($name, $this->data)) {
                     $val               = $field->getDefaultValue($this->record);
                     $this->data[$name] = $field->hydrate($val, $this->record);
+                } elseif ($field instanceof DateTimePicker) {
+                    // Values given as an array are stored ones (a settings
+                    // page, report parameters): shown like a record's.
+                    $this->data[$name] = $field->toUserTimezone($this->data[$name], $this->record);
                 }
             }
         }
@@ -581,6 +586,12 @@ class Form implements Arrayable, JsonSerializable
             }
 
             $value = $data[$name] ?? $field->getDefaultValue($this->record);
+
+            // A default is written like a stored value; what follows reads
+            // the value as the user's.
+            if ($field instanceof DateTimePicker && ($data[$name] ?? null) === null) {
+                $value = $field->toUserTimezone($value, $this->record);
+            }
 
             // A repeater's rows: their disabled sub-fields come from the
             // stored row each row's key names, else their default.

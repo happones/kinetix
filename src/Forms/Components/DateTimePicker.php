@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Forms\Components;
 
+use Closure;
+use Happones\Kinetix\Data\FormFieldData;
 use Happones\Kinetix\Forms\Components\Concerns\CanBeTyped;
+use Happones\Kinetix\Support\DisplayTimezone;
 use Happones\Kinetix\Support\KinetixLocale;
+use Happones\Kinetix\Support\WallTime;
+use Illuminate\Database\Eloquent\Model;
 
 class DateTimePicker extends Field
 {
@@ -38,6 +43,80 @@ class DateTimePicker extends Field
         $this->pickerTimezone = $timezone;
 
         return $this;
+    }
+
+    /** @var bool|string|Closure(?Model): ?string */
+    protected bool|string|Closure $userTimezone = false;
+
+    /**
+     * Show and capture the value in the user's timezone while it is stored in
+     * `app.timezone` (keep that UTC). The form fills the picker with the
+     * stored value converted to that zone and converts what is submitted
+     * back before it is saved; the Now preset reads that zone's clock.
+     *
+     * `true` uses `kinetix.formats.display_timezone` (resolved for the
+     * current team); a zone name or a closure given the record (null on
+     * create) picks one. An empty or unknown zone converts nothing.
+     *
+     * @param bool|string|Closure(?Model): ?string $timezone
+     */
+    public function userTimezone(bool|string|Closure $timezone = true): static
+    {
+        $this->userTimezone = $timezone;
+
+        return $this;
+    }
+
+    /**
+     * The zone the value is shown and captured in, or null when it is shown
+     * as stored.
+     */
+    public function getUserTimezone(?Model $record = null): ?string
+    {
+        $zone = match (true) {
+            $this->userTimezone === false          => null,
+            $this->userTimezone === true           => DisplayTimezone::current(),
+            $this->userTimezone instanceof Closure => $this->evaluate($this->userTimezone, $record),
+            default                                => $this->userTimezone,
+        };
+
+        return DisplayTimezone::valid($zone);
+    }
+
+    /**
+     * A stored value (a Carbon, a naive value in `app.timezone`, an ISO
+     * instant) as the user's wall time; anything else unchanged.
+     */
+    public function toUserTimezone(mixed $value, ?Model $record = null): mixed
+    {
+        $zone = $this->getUserTimezone($record);
+
+        return $zone === null ? $value : WallTime::toZone($value, $zone);
+    }
+
+    public function hydrate(mixed $value, ?Model $record = null): mixed
+    {
+        return parent::hydrate($this->toUserTimezone($value, $record), $record);
+    }
+
+    public function dehydrate(mixed $value, ?Model $record = null): mixed
+    {
+        $zone = $this->getUserTimezone($record);
+
+        return parent::dehydrate($zone === null ? $value : WallTime::fromZone($value, $zone), $record);
+    }
+
+    public function toData(string $operation, ?Model $record = null): ?FormFieldData
+    {
+        $data = parent::toData($operation, $record);
+        $zone = $this->getUserTimezone($record);
+
+        if ($data !== null && $zone !== null) {
+            $data->timezone     = $this->pickerTimezone ?? $zone;
+            $data->defaultValue = WallTime::toZone($data->defaultValue, $zone);
+        }
+
+        return $data;
     }
 
     /**

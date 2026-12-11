@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Tests\Feature;
 
+use Happones\Kinetix\Forms\Components\DatePicker;
+use Happones\Kinetix\Forms\Components\DateTimePicker;
+use Happones\Kinetix\Forms\Form;
 use Happones\Kinetix\Infolists\Components\TextEntry;
 use Happones\Kinetix\Support\DisplayTimezone;
 use Happones\Kinetix\Support\KinetixTeams;
@@ -286,6 +289,142 @@ class DisplayTimezoneTest extends TestCase
         $this->withoutTeamSegment();
 
         $this->assertNull($this->sharedDisplayTimezone());
+    }
+
+    // -- DateTimePicker::userTimezone() --------------------------------------
+
+    public function test_a_picker_in_the_users_zone_shows_and_stores_utc(): void
+    {
+        $visit = $this->eveningVisit();
+        $form  = Form::make($visit)
+            ->schema([DateTimePicker::make('checked_in_at')->userTimezone('America/Mexico_City')])
+            ->fill($visit);
+
+        // 01:48 UTC on Dec 10 is 19:48 on Dec 9 in Mexico City.
+        $this->assertSame('2026-12-09T19:48', $form->toArray()['data']['checked_in_at']);
+
+        // The user picks 20:15 their time: stored as 02:15 UTC.
+        $state = $form->getState(['checked_in_at' => '2026-12-09T20:15']);
+        $this->assertSame('2026-12-10 02:15:00', $state['checked_in_at']);
+
+        $visit->update($state);
+        $this->assertSame('2026-12-10 02:15:00', $visit->fresh()->checked_in_at->format('Y-m-d H:i:s'));
+    }
+
+    public function test_the_picker_reads_the_users_clock_and_shows_its_default_in_that_zone(): void
+    {
+        $field = DateTimePicker::make('checked_in_at')
+            ->userTimezone('Asia/Tokyo')
+            ->default('2026-12-10 01:48:00');
+
+        $data = $field->toData('create');
+
+        $this->assertSame('Asia/Tokyo', $data->timezone);
+        $this->assertSame('2026-12-10T10:48', $data->defaultValue);
+
+        // An explicit picker clock still wins.
+        $this->assertSame('UTC', $field->timezone('UTC')->toData('create')->timezone);
+    }
+
+    public function test_values_filled_as_an_array_are_read_as_stored_ones(): void
+    {
+        $form = Form::make()
+            ->schema([DateTimePicker::make('starts_at')->userTimezone('America/Mexico_City')])
+            ->fill(['starts_at' => '2026-12-10 01:48:00']);
+
+        $this->assertSame('2026-12-09T19:48', $form->toArray()['data']['starts_at']);
+        $this->assertSame('2026-12-10 01:48:00', $form->getState()['starts_at']);
+    }
+
+    public function test_a_cleared_field_falls_back_to_its_default_unshifted(): void
+    {
+        $form = Form::make()
+            ->schema([DateTimePicker::make('starts_at')->userTimezone('America/Mexico_City')->default('2026-12-10 01:48:00')])
+            ->fill(['starts_at' => '2026-12-11 08:00:00']);
+
+        $this->assertSame('2026-12-10 01:48:00', $form->getState(['starts_at' => null])['starts_at']);
+    }
+
+    public function test_true_follows_the_display_zone_of_the_current_team(): void
+    {
+        config()->set('kinetix.formats.display_timezone', [TzTeamClock::class, 'zone']);
+        $mexico = TzTeam::create(['timezone' => 'America/Mexico_City']);
+        $madrid = TzTeam::create(['timezone' => 'Europe/Madrid']);
+        $user   = TzUser::create([]);
+        DB::table('team_user')->insert([
+            ['team_id' => $mexico->getKey(), 'user_id' => $user->getKey()],
+            ['team_id' => $madrid->getKey(), 'user_id' => $user->getKey()],
+        ]);
+        $this->actingAs($user);
+        $field = DateTimePicker::make('checked_in_at')->userTimezone();
+
+        $this->withTeamSegment((string) $mexico->getKey());
+        $this->assertSame('2026-12-09T19:48', $field->hydrate('2026-12-10 01:48:00'));
+        $this->assertSame('2026-12-10 01:48:00', $field->dehydrate('2026-12-09T19:48'));
+
+        KinetixTeams::forgetCurrentTeam();
+        $this->withTeamSegment((string) $madrid->getKey());
+        $this->assertSame('2026-12-10T02:48', $field->hydrate('2026-12-10 01:48:00'));
+        $this->assertSame('2026-12-10 01:48:00', $field->dehydrate('2026-12-10T02:48'));
+    }
+
+    public function test_a_closure_picks_the_zone_from_the_record(): void
+    {
+        $visit = $this->eveningVisit();
+        $field = DateTimePicker::make('checked_in_at')
+            ->userTimezone(fn (?Model $record): ?string => $record === null ? null : 'Europe/Madrid');
+
+        $this->assertSame('2026-12-10T02:48', $field->hydrate($visit->checked_in_at, $visit));
+        // On create there is no record: nothing converts.
+        $this->assertSame('2026-12-10T02:48', $field->dehydrate('2026-12-10T02:48'));
+    }
+
+    public function test_without_a_usable_zone_or_a_time_nothing_converts(): void
+    {
+        $plain = DateTimePicker::make('checked_in_at');
+        $this->assertSame('2026-12-10 01:48:00', $plain->hydrate('2026-12-10 01:48:00'));
+        $this->assertSame('2026-12-10T02:48', $plain->dehydrate('2026-12-10T02:48'));
+        $this->assertSame('UTC', $plain->toData('create')->timezone);
+
+        // No display zone configured, or an unknown name.
+        $this->assertSame('2026-12-10T02:48', DateTimePicker::make('a')->userTimezone()->dehydrate('2026-12-10T02:48'));
+        $this->assertSame('2026-12-10T02:48', DateTimePicker::make('a')->userTimezone('Mars/Olympus')->dehydrate('2026-12-10T02:48'));
+
+        $zoned = DateTimePicker::make('a')->userTimezone('Pacific/Kiritimati');
+        $this->assertSame('2026-12-10', $zoned->dehydrate('2026-12-10'));
+        $this->assertNull($zoned->dehydrate(null));
+        $this->assertSame('', $zoned->hydrate(''));
+        $this->assertSame('not a date', $zoned->dehydrate('not a date'));
+
+        // A date-only picker never converts.
+        $this->assertSame('2026-12-10', DatePicker::make('visit_day')->hydrate('2026-12-10'));
+    }
+
+    public function test_a_store_in_another_app_timezone_converts_to_it(): void
+    {
+        config()->set('app.timezone', 'Europe/Madrid');
+        $field = DateTimePicker::make('a')->userTimezone('America/Mexico_City');
+
+        // 13:00 in Mexico City is 20:00 in Madrid in December.
+        $this->assertSame('2026-12-11 20:00:00', $field->dehydrate('2026-12-11T13:00'));
+        $this->assertSame('2026-12-11T13:00', $field->hydrate('2026-12-11 20:00:00'));
+        // An ISO instant carries its own zone.
+        $this->assertSame('2026-12-11T13:00', $field->hydrate('2026-12-11T19:00:00.000000Z'));
+
+        // Seconds survive a save of an untouched form.
+        $this->assertSame('2026-12-11T13:00:30', $field->hydrate('2026-12-11 20:00:30'));
+        $this->assertSame('2026-12-11 20:00:30', $field->dehydrate($field->hydrate('2026-12-11 20:00:30')));
+    }
+
+    public function test_the_hosts_hydrate_and_dehydrate_callbacks_see_the_converted_values(): void
+    {
+        $field = DateTimePicker::make('a')
+            ->userTimezone('America/Mexico_City')
+            ->afterStateHydrated(fn (mixed $value): string => "local:{$value}")
+            ->dehydrateStateUsing(fn (mixed $value): string => "stored:{$value}");
+
+        $this->assertSame('local:2026-12-09T19:48', $field->hydrate('2026-12-10 01:48:00'));
+        $this->assertSame('stored:2026-12-10 01:48:00', $field->dehydrate('2026-12-09T19:48'));
     }
 
     private function sharedDisplayTimezone(): ?string

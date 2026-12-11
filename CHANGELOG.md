@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.309.0] - 2026-12-11
+
+### Added
+
+- **Forms:** `DateTimePicker::userTimezone(bool|string|Closure $timezone = true)`: show and capture the value in the user's timezone while it is stored in `app.timezone` (keep it UTC). Filling converts the stored value (a `datetime` cast, a naive value, an ISO instant; values filled as an array count as stored) to the user's wall time, and `getState()` converts the submission back to `Y-m-d H:i:s` in `app.timezone`, on every Kinetix save path. `true` uses `kinetix.formats.display_timezone` for the current team; a zone name or a closure given the record picks one. The Now preset reads that zone's clock and `default()` is shown in it. No effect inside a `Repeater`; `DatePicker` and `TimePicker` never convert. See [Forms](docs/forms.md#in-the-user-s-timezone-usertimezone).
+
+### Upgrade notes
+
+- `DateTimePicker` gained `userTimezone()`, `getUserTimezone()` and `toUserTimezone()`, and now overrides `hydrate()`, `dehydrate()` and `toData()` (each calls the parent). A subclass of `DateTimePicker` in your app that already defines a method with one of those three new names must rename it. Without `->userTimezone()` nothing changes.
+
 ## [0.308.0] - 2026-12-11
 
 ### Added

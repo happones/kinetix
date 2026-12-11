@@ -1005,18 +1005,47 @@ without it they use the shared app timezone, and outside an Inertia app they
 fall back to the browser clock. Invalid names never throw — they fall back
 too.
 
-To let users enter times in **their own** zone while storing UTC, convert on
-the page with [`useKinetixZonedTime()`](/timezones): `toLocal()` when filling
-the picker, `toStorage()` before submitting, and the picker's `timezone` prop
-set to `zoned.timezone.value`.
+#### In the user's timezone: `->userTimezone()`
 
-> **What this is (and isn't).** The field stores wall time in the effective
+To store UTC while each person sees and types the time in **their own** zone,
+turn on the conversion for the field:
+
+```php
+DateTimePicker::make('starts_at')->userTimezone();                       // the team's display zone
+DateTimePicker::make('starts_at')->userTimezone('America/Mexico_City');  // a fixed zone
+DateTimePicker::make('starts_at')
+    ->userTimezone(fn (?Model $record) => auth()->user()->timezone);      // the user's own
+```
+
+- **Filling** converts the stored value (a `datetime` cast, a naive value in
+  `app.timezone`, an ISO instant) to the user's wall time. Values filled as
+  an array (a settings page, report parameters) count as stored values too.
+- **Saving** (`getState()`, every Kinetix save path) converts what was
+  submitted back to `Y-m-d H:i:s` in `app.timezone`. Keep `app.timezone` at
+  `UTC` and the column stores UTC.
+- The **Now** preset reads the user's clock (an explicit `->timezone()`
+  still wins), and the field's `default()` is shown in the user's zone.
+- `true` (the default argument) uses `kinetix.formats.display_timezone`, the
+  same zone tables and infolists show dates in, resolved for the current team.
+  A closure receives the record (null on create). An empty or unknown zone
+  converts nothing.
+- A `default()`, like a stored value, is written in `app.timezone`.
+- `afterStateHydrated()` receives the converted (user) value, and
+  `dehydrateStateUsing()` the value already converted for storage.
+- Validation rules run on what the user submitted, their wall time: compare
+  against dates in that zone, and give `minValue()`/`maxValue()` in it too.
+- Inside a `Repeater` it has no effect: rows are stored as submitted.
+- Only `DateTimePicker` converts. A `DatePicker` value is a calendar date and
+  a `TimePicker` value has no date to work out an offset from.
+
+On your own Vue pages, [`useKinetixZonedTime()`](/timezones) does the same
+conversion in the browser. Use one or the other for a value, never both.
+
+> **Without `->userTimezone()`** the field stores wall time in the effective
 > timezone; with the default (`app.timezone`) that round-trips into Carbon and
-> your database with no conversion at all. A per-field `->timezone()` means
-> "this input's wall time is in *that* zone" — if it differs from
-> `app.timezone`, convert on save
-> (`Carbon::parse($value, 'Asia/Tokyo')->setTimezone(config('app.timezone'))`).
-> The pickers deliberately do **not** silently convert values between zones.
+> your database with no conversion at all. A per-field `->timezone()` only
+> moves the Now preset's clock: it means "this input's wall time is in _that_
+> zone" and does not convert.
 
 #### Typed input: keyboard entry over a mask
 

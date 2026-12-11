@@ -122,6 +122,19 @@ The arithmetic is exported on its own from
 `formatWallTime(parts, { seconds?, separator? })`, `isValidTimezone(zone)` and
 `browserTimezone()`.
 
+## Kinetix forms: `->userTimezone()`
+
+A `DateTimePicker` in a Kinetix form (resources, settings pages, modals,
+report parameters) converts on the server with one call, with nothing to do on
+the page:
+
+```php
+DateTimePicker::make('starts_at')->userTimezone();
+```
+
+It fills the picker with the user's wall time and saves `Y-m-d H:i:s` in
+`app.timezone`. See [Forms](/forms#in-the-user-s-timezone-usertimezone).
+
 ## Converting on the server instead
 
 When the browser sends the user's wall time and the zone with it, convert in

@@ -43,6 +43,19 @@ zoned.timezone.value;                                     // the zone in use
 - DST: a skipped wall time moves forward, a repeated one is its first occurrence (same as Carbon).
 - Pure helpers without Vue: `@/composables/kinetixZonedTime` (`parseKinetixDateTime`, `wallTimeToInstant`, `instantToWallParts`, `formatWallTime`, `isValidTimezone`, `browserTimezone`).
 
+## Kinetix forms: `->userTimezone()`
+
+```php
+DateTimePicker::make('starts_at')->userTimezone();                                   // team display zone
+DateTimePicker::make('starts_at')->userTimezone('America/Mexico_City');
+DateTimePicker::make('starts_at')->userTimezone(fn (?Model $record) => auth()->user()->timezone);
+```
+
+- Fill (model or array values = stored values) → user's wall time `Y-m-dTH:i` (`:s` kept when nonzero); `getState()` → `Y-m-d H:i:s` in `app.timezone`. Now preset and `default()` follow the user's zone; `default()` is written in `app.timezone`.
+- `afterStateHydrated()` sees the user value, `dehydrateStateUsing()` the stored one. Validation, `minValue()`/`maxValue()` are in the user's zone.
+- No effect inside a `Repeater`; `DatePicker`/`TimePicker` never convert. Unknown/empty zone → no conversion.
+- Use it OR `useKinetixZonedTime()` for a value, never both.
+
 ## Server: displayed dates
 
 ```php
