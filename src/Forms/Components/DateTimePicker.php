@@ -94,6 +94,17 @@ class DateTimePicker extends Field
         return $zone === null ? $value : WallTime::toZone($value, $zone);
     }
 
+    /**
+     * The user's wall time as the value to store: `Y-m-d H:i:s` in
+     * `app.timezone`; anything else unchanged.
+     */
+    public function fromUserTimezone(mixed $value, ?Model $record = null): mixed
+    {
+        $zone = $this->getUserTimezone($record);
+
+        return $zone === null ? $value : WallTime::fromZone($value, $zone);
+    }
+
     public function hydrate(mixed $value, ?Model $record = null): mixed
     {
         return parent::hydrate($this->toUserTimezone($value, $record), $record);
@@ -101,9 +112,7 @@ class DateTimePicker extends Field
 
     public function dehydrate(mixed $value, ?Model $record = null): mixed
     {
-        $zone = $this->getUserTimezone($record);
-
-        return parent::dehydrate($zone === null ? $value : WallTime::fromZone($value, $zone), $record);
+        return parent::dehydrate($this->fromUserTimezone($value, $record), $record);
     }
 
     public function toData(string $operation, ?Model $record = null): ?FormFieldData

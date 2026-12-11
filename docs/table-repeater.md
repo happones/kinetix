@@ -65,6 +65,11 @@ writes the declared columns on that relation — the same guard model as inline
 table [cell editing](/tables). Cell edits are batched per row and flushed ~500 ms
 after typing stops.
 
+A `DateTimePicker::make(...)->userTimezone()` column is shown in the user's
+zone and written in `app.timezone`, by the autosave endpoint too: the column's
+zone is sealed in the descriptor with the allowlist (see
+[Forms](/forms#in-the-user-s-timezone-usertimezone)).
+
 > Fill the field from the relation in your controller, e.g.
 > `Form::make($record)->fill()` with an `items` accessor, or pass
 > `$record->items` as the field value.

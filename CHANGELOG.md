@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.310.0] - 2026-12-11
+
+### Added
+
+- **Forms:** `DateTimePicker::userTimezone()` inside `Repeater` and `TableRepeater` rows. Each row is shown in the user's zone and stored in `app.timezone`, through layouts and nested repeaters, with locked (disabled) row values still restored from the stored rows. An autosave `TableRepeater` converts on its per-row endpoint: the column's zone is sealed in the descriptor with the allowlist. Rows that come from a relation reach the page as arrays when there is something to convert. See [Forms](docs/forms.md#in-the-user-s-timezone-usertimezone).
+
+### Upgrade notes
+
+- New methods on classes you may extend: `Repeater::rowsToUserTimezone()`, `rowsFromUserTimezone()`, `zonedSubFields()` and `convertRowTimezones()`; `TableRepeater::columnZones()`; `DateTimePicker::fromUserTimezone()`. `Repeater` now overrides `hydrate()` (it calls the parent). A subclass in your app that already defines a method with one of those names must rename it. Without `->userTimezone()` on a sub-field nothing changes.
+
 ## [0.309.0] - 2026-12-11
 
 ### Added

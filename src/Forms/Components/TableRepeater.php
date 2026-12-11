@@ -140,9 +140,31 @@ class TableRepeater extends Repeater
                 'key'      => $record->getKey(),
                 'relation' => $this->relationship,
                 'columns'  => $columns,
+                // Date-time columns shown in the user's zone: the endpoint
+                // converts them back before writing.
+                'zones' => $this->columnZones($record, $columns),
             ], DescriptorAudience::TableRepeater);
         }
 
         return $data;
+    }
+
+    /**
+     * Column => zone for the writable date-time columns with a user zone.
+     *
+     * @param  list<string>          $columns
+     * @return array<string, string>
+     */
+    protected function columnZones(Model $record, array $columns): array
+    {
+        $zones = [];
+
+        foreach (Form::fieldsIn($this->schema) as $name => $field) {
+            if ($field instanceof DateTimePicker && in_array($name, $columns, true) && ($zone = $field->getUserTimezone($record)) !== null) {
+                $zones[$name] = $zone;
+            }
+        }
+
+        return $zones;
     }
 }

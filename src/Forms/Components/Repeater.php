@@ -6,6 +6,7 @@ namespace Happones\Kinetix\Forms\Components;
 
 use Happones\Kinetix\Data\FormFieldData;
 use Happones\Kinetix\Forms\Form;
+use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -83,6 +84,91 @@ class Repeater extends Field
     }
 
     /**
+     * Stored rows with each {@see DateTimePicker::userTimezone()} sub-field
+     * (nested repeaters included) shown in the user's zone. Rows given as a
+     * collection (a relation) become arrays only when there is something to
+     * convert; anything else is returned unchanged.
+     */
+    public function rowsToUserTimezone(mixed $rows, ?Model $record = null): mixed
+    {
+        return $this->convertRowTimezones($rows, $record, toUser: true);
+    }
+
+    /**
+     * Submitted rows with each {@see DateTimePicker::userTimezone()}
+     * sub-field converted back to the value to store.
+     */
+    public function rowsFromUserTimezone(mixed $rows, ?Model $record = null): mixed
+    {
+        return $this->convertRowTimezones($rows, $record, toUser: false);
+    }
+
+    /**
+     * The sub-fields with something to convert: date-time pickers with a
+     * user zone, and repeaters holding one.
+     *
+     * @return array<string, DateTimePicker|Repeater>
+     */
+    protected function zonedSubFields(?Model $record): array
+    {
+        $zoned = [];
+
+        foreach (Form::fieldsIn($this->schema) as $name => $field) {
+            if ($field instanceof DateTimePicker && $field->getUserTimezone($record) !== null) {
+                $zoned[$name] = $field;
+            } elseif ($field instanceof self && $field->zonedSubFields($record) !== []) {
+                $zoned[$name] = $field;
+            }
+        }
+
+        return $zoned;
+    }
+
+    protected function convertRowTimezones(mixed $rows, ?Model $record, bool $toUser): mixed
+    {
+        $fields = $this->zonedSubFields($record);
+
+        if ($fields === []) {
+            return $rows;
+        }
+
+        if ($rows instanceof Arrayable) {
+            $rows = $rows->toArray();
+        }
+
+        if (! is_array($rows)) {
+            return $rows;
+        }
+
+        foreach ($rows as $position => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            foreach ($fields as $name => $field) {
+                if (! array_key_exists($name, $row)) {
+                    continue;
+                }
+
+                $row[$name] = match (true) {
+                    $field instanceof Repeater => $field->convertRowTimezones($row[$name], $record, $toUser),
+                    $toUser                    => $field->toUserTimezone($row[$name], $record),
+                    default                    => $field->fromUserTimezone($row[$name], $record),
+                };
+            }
+
+            $rows[$position] = $row;
+        }
+
+        return $rows;
+    }
+
+    public function hydrate(mixed $value, ?Model $record = null): mixed
+    {
+        return parent::hydrate($this->rowsToUserTimezone($value, $record), $record);
+    }
+
+    /**
      * Each item drops the values of the sub-schema fields its own conditions
      * hide — evaluated against THAT item's values, as the browser does when it
      * renders the item. They used to be stored with the item even though the
@@ -110,7 +196,7 @@ class Repeater extends Field
             }, $value);
         }
 
-        return parent::dehydrate($value, $record);
+        return parent::dehydrate($this->rowsFromUserTimezone($value, $record), $record);
     }
 
     /**

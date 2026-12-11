@@ -278,6 +278,8 @@ class Form implements Arrayable, JsonSerializable
                     // Values given as an array are stored ones (a settings
                     // page, report parameters): shown like a record's.
                     $this->data[$name] = $field->toUserTimezone($this->data[$name], $this->record);
+                } elseif ($field instanceof Repeater) {
+                    $this->data[$name] = $field->rowsToUserTimezone($this->data[$name], $this->record);
                 }
             }
         }
@@ -589,8 +591,12 @@ class Form implements Arrayable, JsonSerializable
 
             // A default is written like a stored value; what follows reads
             // the value as the user's.
-            if ($field instanceof DateTimePicker && ($data[$name] ?? null) === null) {
-                $value = $field->toUserTimezone($value, $this->record);
+            if (($data[$name] ?? null) === null) {
+                $value = match (true) {
+                    $field instanceof DateTimePicker => $field->toUserTimezone($value, $this->record),
+                    $field instanceof Repeater       => $field->rowsToUserTimezone($value, $this->record),
+                    default                          => $value,
+                };
             }
 
             // A repeater's rows: their disabled sub-fields come from the

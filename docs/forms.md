@@ -1034,7 +1034,11 @@ DateTimePicker::make('starts_at')
   `dehydrateStateUsing()` the value already converted for storage.
 - Validation rules run on what the user submitted, their wall time: compare
   against dates in that zone, and give `minValue()`/`maxValue()` in it too.
-- Inside a `Repeater` it has no effect: rows are stored as submitted.
+- Inside `Repeater` and `TableRepeater` rows it converts each row the same
+  way, through layouts and nested repeaters, and an autosave `TableRepeater`
+  converts on its per-row endpoint (the zone travels in its signed
+  descriptor). A closure receives the form's record, not the row. Rows that
+  come from a relation are sent to the page as arrays.
 - Only `DateTimePicker` converts. A `DatePicker` value is a calendar date and
   a `TimePicker` value has no date to work out an offset from.
 

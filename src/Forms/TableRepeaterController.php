@@ -6,8 +6,10 @@ namespace Happones\Kinetix\Forms;
 
 use Happones\Kinetix\Support\DescriptorAudience;
 use Happones\Kinetix\Support\DescriptorRejection;
+use Happones\Kinetix\Support\DisplayTimezone;
 use Happones\Kinetix\Support\EloquentRelation;
 use Happones\Kinetix\Support\SignedDescriptor;
+use Happones\Kinetix\Support\WallTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\Http\JsonResponse;
@@ -27,13 +29,21 @@ use Illuminate\Support\Facades\Gate;
  */
 class TableRepeaterController
 {
+    /**
+     * Column => the user's zone its values arrive in, from the descriptor
+     * {@see resolve()} opened (none in tokens minted before it existed).
+     *
+     * @var array<string, string>
+     */
+    private array $zones = [];
+
     public function store(Request $request): JsonResponse
     {
         [$relation, $columns] = $this->resolve($request);
 
         $this->authorizeRow($request, 'create', $relation->getRelated()::class);
 
-        $row = $relation->create($this->values($request, $columns));
+        $row = $relation->create($this->inStorageZone($this->values($request, $columns)));
 
         return response()->json(['status' => 'success', 'id' => $row->getKey()]);
     }
@@ -46,7 +56,7 @@ class TableRepeaterController
 
         $this->authorizeRow($request, 'update', $row);
 
-        $row->fill($this->values($request, $columns))->save();
+        $row->fill($this->inStorageZone($this->values($request, $columns)))->save();
 
         return response()->json(['status' => 'success']);
     }
@@ -117,6 +127,14 @@ class TableRepeaterController
         $relation = EloquentRelation::resolve($parent, $relationName);
         abort_unless($relation instanceof HasOneOrMany, 400, 'Unsupported relation type.');
 
+        $this->zones = [];
+
+        foreach ((array) ($payload['zones'] ?? []) as $column => $zone) {
+            if (is_string($column) && ($zone = DisplayTimezone::valid($zone)) !== null) {
+                $this->zones[$column] = $zone;
+            }
+        }
+
         return [$relation, array_values(array_filter($columns, 'is_string'))];
     }
 
@@ -167,5 +185,23 @@ class TableRepeaterController
             (array) $request->input('values', []),
             array_flip($columns),
         );
+    }
+
+    /**
+     * Date-time columns shown in the user's zone, converted to the value to
+     * store.
+     *
+     * @param  array<string, mixed> $values
+     * @return array<string, mixed>
+     */
+    private function inStorageZone(array $values): array
+    {
+        foreach ($this->zones as $column => $zone) {
+            if (array_key_exists($column, $values)) {
+                $values[$column] = WallTime::fromZone($values[$column], $zone);
+            }
+        }
+
+        return $values;
     }
 }

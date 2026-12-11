@@ -61,6 +61,7 @@ models, so observers fire. The relation resolves only via
 `<KinetixTableRepeater>` is rendered automatically by `KinetixForm` for the
 `table-repeater` field type. Cells reuse `KinetixFormSchema`, so all field types
 render. `useKinetixTableRepeater()` → `{ create, update, remove }` backs autosave.
+A `DateTimePicker::make()->userTimezone()` column shows in the user's zone and is stored in `app.timezone`, autosave included (the zone is sealed in the descriptor; skill `kinetix-timezones`).
 i18n: `add_item`, `remove`, `export`, `table_repeater_empty`.
 
 ## Disabled columns
