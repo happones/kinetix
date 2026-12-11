@@ -264,6 +264,15 @@ word it yourself.
 A report without `parameterSchema()` works as before: the `parameters` a
 client sends reach `parameter()` unchecked, minus the reserved keys below.
 
+::: warning Method names a report shares with Kinetix
+`parameterSchema()`, `period()`, `periodTimezone()` and
+`describeParameters()` are methods of `Report`. A subclass that already has a
+method by one of these names (a `protected function period()` holding its
+date range, say) fails to load with _Declaration … must be compatible_, or,
+with a compatible signature, is called by Kinetix for something else. Rename
+yours, for example to `reportPeriod()`.
+:::
+
 ### Reserved parameter keys
 
 `ids` (a bulk selection) and `relation` (a relation scope) narrow what an

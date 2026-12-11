@@ -64,6 +64,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `KinetixMemberFields` now renders through the new internal `Form/KinetixSchemaFields.vue`, which the report forms share. **(published)** both files.
 
+**Upgrade note:** `Report` gained four public methods: `parameterSchema(): array`, `period(string $name = 'period'): ?array`, `periodTimezone(int|string|null $teamId): ?string` and `describeParameters(array $parameters): ?string`. Check your `Report` subclasses before upgrading:
+- **A different signature is a fatal error on load.** A method of the same name that isn't `public`, takes other parameters or returns another type fails with *Declaration … must be compatible*. A report that kept its date range in `protected function period()` is the usual case. Rename yours (for example to `reportPeriod()`).
+- **A compatible signature is silently picked up.** Kinetix calls `parameterSchema()`, `periodTimezone()` and `describeParameters()` itself: when building the launcher and schedule forms, validating parameters, resolving period presets, and in the runs table's Parameters column. Kinetix never calls `period()`. If one of your methods has a compatible signature but means something else, rename it.
+
 ## [0.304.0] - 2026-12-09
 
 ### Added
