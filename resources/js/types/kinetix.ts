@@ -415,6 +415,12 @@ export interface KinetixCookieConsentConfig {
     enabled: boolean;
     cookieName?: string;
     expiryDays?: number;
+    /**
+     * Domain the choice is saved for (e.g. `example.com`, shared by every
+     * subdomain), or null for the current host only. Ignored on a host that
+     * is not under it.
+     */
+    domain?: string | null;
     position?: 'bottom' | 'top';
     policyUrl?: string | null;
 }

@@ -26,6 +26,9 @@ No migration, route, or controller — it's entirely config + a client-side cook
     // How long the choice is remembered before the bar reappears.
     'expiry_days' => env('KINETIX_COOKIE_CONSENT_EXPIRY_DAYS', 365),
 
+    // Domain the choice is saved for; null = the current host only.
+    'domain' => env('KINETIX_COOKIE_CONSENT_DOMAIN'),
+
     // 'bottom' | 'top'.
     'position' => env('KINETIX_COOKIE_CONSENT_POSITION', 'bottom'),
 
@@ -72,6 +75,42 @@ import { useKinetixCookieConsent } from '@/composables/useKinetixCookieConsent';
 
 useKinetixCookieConsent().visible.value = true;
 ```
+
+### One choice for every subdomain
+
+By default the cookie belongs to the host the visitor chose on, so an app that
+gives each team its own subdomain (`acme.example.com`, `globex.example.com`)
+asks again on every one. Set `domain` to save the choice for the whole domain:
+
+```dotenv
+KINETIX_COOKIE_CONSENT_DOMAIN=example.com
+```
+
+Or reuse the session cookie's domain with a callback (a callable array, so the
+config stays cacheable):
+
+```php
+'domain' => [App\Support\CookieDomain::class, 'consent'],
+```
+
+```php
+class CookieDomain
+{
+    public static function consent(): ?string
+    {
+        return config('session.domain'); // '.example.com'
+    }
+}
+```
+
+- A leading dot is optional; an empty value keeps the host-only cookie.
+- On a host outside the domain (`localhost`, a preview URL) the choice is saved
+  for that host, as without `domain`: browsers drop a cookie whose domain the
+  host is not under.
+- A choice already saved on the host is replaced by the domain-wide one the
+  next time the visitor picks. Until then they keep the host's choice there.
+- Use a registrable domain (`example.com`), never a public suffix such as
+  `com` or `github.io`: the browser rejects it and the bar keeps coming back.
 
 If you need to know server-side whether a visitor has consented (e.g. to
 conditionally render a script tag), read the same cookie from the incoming

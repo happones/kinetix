@@ -1494,6 +1494,10 @@ return [
         // Days before the bar asks again.
         'expiry_days' => env('KINETIX_COOKIE_CONSENT_EXPIRY_DAYS', 365),
 
+        // Domain the choice is saved for, e.g. 'example.com' for every
+        // subdomain; null = the current host only. Or [Class::class, 'method'].
+        'domain' => env('KINETIX_COOKIE_CONSENT_DOMAIN'),
+
         // 'bottom' | 'top'.
         'position' => env('KINETIX_COOKIE_CONSENT_POSITION', 'bottom'),
 

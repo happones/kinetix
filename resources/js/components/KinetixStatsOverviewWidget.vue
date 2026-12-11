@@ -139,11 +139,37 @@ const sparklineColorClass = (color?: string) =>
                                     {{ stat.badge }}
                                 </KinetixBadge>
                             </span>
-                            <span
-                                class="text-3xl font-bold mt-2 tracking-tight block text-foreground"
+                            <!-- The sparkline sits beside the value, not the
+                                 label: next to the label it left a four-card
+                                 row ~80px for the label, cut to "Requests t…".
+                                 It shrinks before the value does. -->
+                            <div
+                                class="mt-2 gap-3 flex items-end justify-between"
                             >
-                                {{ stat.value }}
-                            </span>
+                                <span
+                                    class="text-3xl font-bold tracking-tight block shrink-0 text-foreground"
+                                >
+                                    {{ stat.value }}
+                                </span>
+                                <div
+                                    v-if="
+                                        !(
+                                            stat.icon && resolveIcon(stat.icon)
+                                        ) &&
+                                        stat.chart &&
+                                        stat.chart.length >= 2
+                                    "
+                                    class="min-w-0 h-[40px] w-[120px]"
+                                    :class="
+                                        sparklineColorClass(
+                                            stat.descriptionColor,
+                                        )
+                                    "
+                                    data-kinetix-stat-sparkline
+                                >
+                                    <KinetixSparkline :data="stat.chart" />
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Leading icon badge -->
@@ -160,15 +186,6 @@ const sparklineColorClass = (color?: string) =>
                                 :is="resolveIcon(stat.icon)"
                                 class="size-5"
                             />
-                        </div>
-
-                        <!-- Sparkline Chart (colored by status token via currentColor) -->
-                        <div
-                            v-else-if="stat.chart && stat.chart.length >= 2"
-                            class="mt-1 h-[40px] w-[120px] shrink-0"
-                            :class="sparklineColorClass(stat.descriptionColor)"
-                        >
-                            <KinetixSparkline :data="stat.chart" />
                         </div>
                     </div>
 

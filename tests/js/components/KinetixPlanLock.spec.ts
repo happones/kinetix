@@ -164,6 +164,21 @@ describe('KinetixPlanLock', () => {
         expect(lock.text()).toContain('Upgrade required');
     });
 
+    it('keeps the overlay as wide as its container, whatever the content', () => {
+        pageProps.kinetix_billing = billing({ capabilities: { api: false } });
+
+        const wrapper = mountLock({
+            feature: 'capabilities.api',
+            variant: 'overlay',
+        });
+
+        // The implicit `auto` column grew to the content's widest line (a URL
+        // in a <pre>) and scrolled the whole page sideways on a phone.
+        expect(wrapper.find('.grid').classes()).toContain(
+            'grid-cols-[minmax(0,1fr)]',
+        );
+    });
+
     it('drops the overlay blur when blur is disabled', () => {
         pageProps.kinetix_billing = billing({ capabilities: { api: false } });
 

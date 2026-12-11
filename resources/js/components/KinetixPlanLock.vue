@@ -178,8 +178,14 @@ const onBadgeClick = (event: MouseEvent) => {
              over the content: the cell is as tall as the taller of the two,
              so a lock taller than a short panel grows the panel rather than
              spilling over the next one (and covering its upgrade button).
-             `*:flex-1` stretches the content's own box to that height. -->
-        <div v-else-if="variant === 'overlay'" class="grid">
+             `*:flex-1` stretches the content's own box to that height. The
+             one column is `minmax(0, 1fr)`, not the implicit `auto`: an auto
+             column grows to the content's widest unbreakable line (a URL in a
+             `<pre>`), which pushed the whole page sideways on a phone. -->
+        <div
+            v-else-if="variant === 'overlay'"
+            class="grid grid-cols-[minmax(0,1fr)]"
+        >
             <div
                 class="pointer-events-none flex flex-col opacity-40 select-none [grid-area:1/1] *:flex-1"
                 :class="blurred ? 'blur-[2px]' : ''"

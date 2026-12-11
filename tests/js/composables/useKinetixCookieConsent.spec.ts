@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
     props: {} as Record<string, unknown>,
@@ -89,6 +89,91 @@ describe('useKinetixCookieConsent', () => {
         second.checkConsent();
 
         expect(second.visible.value).toBe(false);
+    });
+
+    describe('saved for a domain', () => {
+        let writes: string[];
+
+        beforeEach(() => {
+            writes = [];
+            vi.spyOn(document, 'cookie', 'set').mockImplementation((value) => {
+                writes.push(value);
+            });
+        });
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+            vi.unstubAllGlobals();
+        });
+
+        function onHost(hostname: string, domain: string | null): void {
+            vi.stubGlobal('location', { hostname });
+            state.props = { kinetix_cookie_consent: { enabled: true, domain } };
+        }
+
+        it('writes the choice for the domain a subdomain belongs to', () => {
+            onHost('acme.example.com', '.example.com');
+
+            useKinetixCookieConsent().accept();
+
+            // The host-only cookie of an earlier choice goes first, so it is
+            // not read before the shared one.
+            expect(writes).toHaveLength(2);
+            expect(writes[0]).toMatch(
+                /^kinetix_cookie_consent=;path=\/;expires=Thu, 01 Jan 1970/,
+            );
+            expect(writes[0]).not.toContain('domain=');
+            expect(writes[1]).toMatch(
+                /^kinetix_cookie_consent=accepted;path=\/;max-age=\d+;SameSite=Lax;domain=example\.com$/,
+            );
+        });
+
+        it('writes it for the domain on the apex itself', () => {
+            onHost('example.com', 'example.com');
+
+            useKinetixCookieConsent().decline();
+
+            expect(writes.at(-1)).toContain('declined');
+            expect(writes.at(-1)).toContain(';domain=example.com');
+        });
+
+        it('keeps the choice on a host outside the domain, which would drop it', () => {
+            onHost('localhost', 'example.com');
+            useKinetixCookieConsent().accept();
+
+            onHost('notexample.com', 'example.com');
+            useKinetixCookieConsent().accept();
+
+            expect(writes).toHaveLength(2);
+            writes.forEach((cookie) => expect(cookie).not.toContain('domain='));
+        });
+
+        it('keeps the choice on the host when no domain is configured', () => {
+            onHost('acme.example.com', null);
+
+            useKinetixCookieConsent().accept();
+
+            expect(writes).toEqual([
+                expect.stringMatching(
+                    /^kinetix_cookie_consent=accepted;path=\/;max-age=\d+;SameSite=Lax$/,
+                ),
+            ]);
+        });
+    });
+
+    it('reads a cookie name with regex characters literally', () => {
+        state.props = {
+            kinetix_cookie_consent: {
+                enabled: true,
+                cookieName: 'app.consent',
+            },
+        };
+        document.cookie = 'appXconsent=accepted;path=/';
+
+        const { visible, checkConsent } = useKinetixCookieConsent();
+        checkConsent();
+
+        expect(visible.value).toBe(true);
     });
 
     it('defaults to enabled: false when the shared prop is missing entirely', () => {

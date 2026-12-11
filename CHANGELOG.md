@@ -13,6 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.312.0] - 2026-12-11
+
+### Added
+
+- **Cookie consent:** `cookie_consent.domain` (`KINETIX_COOKIE_CONSENT_DOMAIN`, or a `[Class::class, 'method']` callback) saves the visitor's choice for a whole domain, so an app with a subdomain per team asks once instead of on every host. Shared as `KinetixCookieConsentConfig.domain` **(published)** and applied by `useKinetixCookieConsent` **(published)** only on hosts under that domain; elsewhere (localhost, previews) the cookie stays host-only. Default `null`: the cookie is written as before. See [Cookie consent](docs/cookie-consent.md#one-choice-for-every-subdomain).
+
+### Changed
+
+- **Widgets:** a `Stat` with `->chart()` draws its sparkline beside the value instead of beside the label, so the label keeps the card's full width. In a four-card row next to the sidebar it was cut to ~80px ("Requests t…"). The sparkline now shrinks before the value does. `KinetixStatsOverviewWidget.vue` **(published)**.
+
+### Fixed
+
+- **Billing:** `<KinetixPlanLock variant="overlay">` **(published)** no longer widens the page when its content has a long unbreakable line (a URL in a `<pre>`, a row of tabs): its grid column is `minmax(0, 1fr)` instead of `auto`, which grew to the content's width and scrolled a phone screen sideways.
+- **Cookie consent:** a `cookie_name` with regex characters (`app.consent`) is matched literally when the bar checks for an earlier choice.
+
+### Upgrade notes
+
+- Republish the frontend files (`php artisan vendor:publish --tag=kinetix-components --force` is safe for these vendor-managed files) to get the three changes. The new config key arrives through the config merge; nothing to add by hand.
+
 ## [0.311.0] - 2026-12-11
 
 ### Added

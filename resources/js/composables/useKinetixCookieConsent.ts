@@ -13,17 +13,55 @@ function readCookie(name: string): string | null {
         return null;
     }
 
-    const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = document.cookie.match(
+        new RegExp(`(?:^|; )${escaped}=([^;]*)`),
+    );
 
     return match ? decodeURIComponent(match[1]) : null;
 }
 
-function writeCookie(name: string, value: string, days: number): void {
+/**
+ * The configured cookie domain, when this page's host belongs to it. A cookie
+ * written with a domain the host is not under is dropped by the browser
+ * without an error, so on any other host (localhost, a preview URL) the choice
+ * stays on the host, as it does with no domain.
+ */
+function cookieDomain(domain: string | null | undefined): string | null {
+    const bare = (domain ?? '').trim().replace(/^\./, '').toLowerCase();
+    const host = typeof location === 'undefined' ? '' : location.hostname;
+
+    if (bare === '' || host === '') {
+        return null;
+    }
+
+    const lowerHost = host.toLowerCase();
+
+    return lowerHost === bare || lowerHost.endsWith(`.${bare}`) ? bare : null;
+}
+
+function writeCookie(
+    name: string,
+    value: string,
+    days: number,
+    domain: string | null,
+): void {
     if (typeof document === 'undefined') {
         return;
     }
 
-    document.cookie = `${name}=${value};path=/;max-age=${days * 86400};SameSite=Lax`;
+    const cookie = `${name}=${value};path=/;max-age=${days * 86400};SameSite=Lax`;
+
+    if (domain === null) {
+        document.cookie = cookie;
+
+        return;
+    }
+
+    // A choice made before the domain was configured lives on this host only;
+    // left there it would be read before the new one.
+    document.cookie = `${name}=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT;SameSite=Lax`;
+    document.cookie = `${cookie};domain=${domain}`;
 }
 
 const visible = ref(false);
@@ -33,7 +71,7 @@ const checked = ref(false);
  * Config-driven cookie consent bar. Whether the visitor has already
  * responded is resolved entirely client-side (a plain browser cookie, no
  * server round-trip) — the shared `kinetix_cookie_consent` prop only carries
- * the configurable bits (cookie name/expiry/position/policy link).
+ * the configurable bits (cookie name/expiry/domain/position/policy link).
  */
 export function useKinetixCookieConsent() {
     const page = usePage<KinetixSharedProps>();
@@ -49,6 +87,8 @@ export function useKinetixCookieConsent() {
         () => config.value.expiryDays ?? DEFAULT_EXPIRY_DAYS,
     );
 
+    const domain = computed(() => cookieDomain(config.value.domain));
+
     function checkConsent(): void {
         checked.value = true;
         visible.value =
@@ -56,12 +96,22 @@ export function useKinetixCookieConsent() {
     }
 
     function accept(): void {
-        writeCookie(cookieName.value, 'accepted', expiryDays.value);
+        writeCookie(
+            cookieName.value,
+            'accepted',
+            expiryDays.value,
+            domain.value,
+        );
         visible.value = false;
     }
 
     function decline(): void {
-        writeCookie(cookieName.value, 'declined', expiryDays.value);
+        writeCookie(
+            cookieName.value,
+            'declined',
+            expiryDays.value,
+            domain.value,
+        );
         visible.value = false;
     }
 

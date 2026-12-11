@@ -373,7 +373,7 @@ Groups multiple statistical KPI cards.
   - `descriptionColor(string $color)`: trend color (`success` / `danger` / `warning` / `info` / `gray`). Defaults to `gray`.
   - `badge(string $text, string $color = 'gray')`: a small trend chip in the card header (e.g. `('+6.1%', 'success')`).
   - `url(string $label, string $href)`: a footer link (e.g. `('View more', '/revenue')`).
-  - `chart(array $trendPoints)`: numeric array to draw an SVG sparkline (shown when no `icon` is set).
+  - `chart(array $trendPoints)`: numeric array to draw an SVG sparkline (shown when no `icon` is set). It sits beside the value, so the label keeps the card's full width; on a narrow card it shrinks before the value does.
 
 ```php
 Stat::make('Sales today', '$502.30')

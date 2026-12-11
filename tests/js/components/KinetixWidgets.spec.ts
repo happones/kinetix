@@ -63,4 +63,59 @@ describe('widgets use the shadcn Card primitive', () => {
         expect(wrapper.text()).toContain('Users');
         expect(wrapper.text()).toContain('Sales');
     });
+
+    it('StatsOverviewWidget keeps the sparkline out of the label row', () => {
+        const wrapper = mount(KinetixStatsOverviewWidget, {
+            props: {
+                widget: {
+                    ...baseWidget,
+                    type: 'stats',
+                    data: {
+                        stats: [
+                            {
+                                label: 'Requests today',
+                                value: '1,204',
+                                chart: [3, 5, 4, 8],
+                            },
+                        ],
+                    },
+                },
+            },
+        });
+
+        // Beside the label, a 120px sparkline left a four-card row ~80px for
+        // the label; beside the value, the label has the card's full width.
+        const sparkline = wrapper.get('[data-kinetix-stat-sparkline]');
+        const row = sparkline.element.parentElement!;
+
+        expect(row.textContent).toContain('1,204');
+        expect(row.textContent).not.toContain('Requests today');
+        expect(sparkline.classes()).toContain('min-w-0');
+        expect(sparkline.classes()).not.toContain('shrink-0');
+    });
+
+    it('StatsOverviewWidget shows the icon instead of the sparkline', () => {
+        const wrapper = mount(KinetixStatsOverviewWidget, {
+            props: {
+                widget: {
+                    ...baseWidget,
+                    type: 'stats',
+                    data: {
+                        stats: [
+                            {
+                                label: 'Users',
+                                value: '10',
+                                icon: 'users',
+                                chart: [1, 2, 3],
+                            },
+                        ],
+                    },
+                },
+            },
+        });
+
+        expect(wrapper.find('[data-kinetix-stat-sparkline]').exists()).toBe(
+            false,
+        );
+    });
 });

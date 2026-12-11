@@ -27,6 +27,7 @@ No migration, route, or controller — entirely config + a client-side cookie.
     'enabled'     => env('KINETIX_COOKIE_CONSENT_ENABLED', false),
     'cookie_name' => env('KINETIX_COOKIE_CONSENT_COOKIE_NAME', 'kinetix_cookie_consent'),
     'expiry_days' => env('KINETIX_COOKIE_CONSENT_EXPIRY_DAYS', 365),
+    'domain'      => env('KINETIX_COOKIE_CONSENT_DOMAIN'), // null = this host only
     'position'    => env('KINETIX_COOKIE_CONSENT_POSITION', 'bottom'), // 'bottom' | 'top'
     'policy_url'  => env('KINETIX_COOKIE_CONSENT_POLICY_URL'),
 ],
@@ -53,6 +54,10 @@ Zero props — mount once anywhere in the root layout. `useKinetixCookieConsent(
 - `<KinetixCookieConsent>` is a lazy shell: the bar's body loads only while the
   banner is enabled and the consent cookie is absent, or once
   `useKinetixCookieConsent().visible.value = true` (a "Cookie settings" link).
+- **Subdomains** (one per team, say): set `domain` (`example.com`, or a
+  callable array returning one, e.g. `config('session.domain')`) so one choice
+  covers every subdomain. Ignored on a host outside that domain (localhost),
+  where the cookie stays host-only; never a public suffix (`com`, `github.io`).
 - To read consent server-side (e.g. to conditionally render a script tag):
   `request()->cookie(config('kinetix.cookie_consent.cookie_name')) === 'accepted'`.
 - i18n `cookie_consent_message`/`cookie_consent_policy_link`/

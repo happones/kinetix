@@ -3054,6 +3054,7 @@ class KinetixServiceProvider extends ServiceProvider
                 'enabled'    => true,
                 'cookieName' => config('kinetix.cookie_consent.cookie_name', 'kinetix_cookie_consent'),
                 'expiryDays' => (int) config('kinetix.cookie_consent.expiry_days', 365),
+                'domain'     => self::cookieConsentDomain(),
                 'position'   => config('kinetix.cookie_consent.position', 'bottom'),
                 'policyUrl'  => config('kinetix.cookie_consent.policy_url'),
             ];
@@ -3700,6 +3701,31 @@ class KinetixServiceProvider extends ServiceProvider
                 KinetixStateReset::run(true);
             });
         }
+    }
+
+    /**
+     * The domain the cookie consent choice is saved for: the configured name,
+     * or what a `[Class::class, 'method']` callback returns; null (the current
+     * host only) when empty.
+     */
+    private static function cookieConsentDomain(): ?string
+    {
+        $domain = config('kinetix.cookie_consent.domain');
+
+        // A domain name has no backslash: a string with one is an invokable
+        // class, never looked up through the autoloader for a plain name.
+        if (is_array($domain) || (is_string($domain) && str_contains($domain, '\\'))) {
+            $callback = ConfigCallback::resolve($domain);
+            $domain   = $callback === null ? null : $callback();
+        }
+
+        if (! is_string($domain)) {
+            return null;
+        }
+
+        $domain = ltrim(trim($domain), '.');
+
+        return $domain === '' ? null : $domain;
     }
 
     /**
