@@ -2,13 +2,15 @@
 
 Kinetix runs as a dependency inside other people's Laravel applications. Every class here is either public API that hosts build on, or an internal that must stay out of their way. Deliver Laravel-native code that a host developer can use, extend and debug without reading the package source.
 
-Also binding: the REQUIRED "Server Performance Rules" and "Endpoint Security Rules" and the module sections in `.agents/skills/kinetix-development/SKILL.md`.
+Also binding: the REQUIRED "Design Principles: DRY, SOLID, KISS", "Server Performance Rules" and "Endpoint Security Rules" and the module sections in `.agents/skills/kinetix-development/SKILL.md`.
 
 ## Code style
 
 - `declare(strict_types=1)`, constructor promotion, explicit parameter and return types, array-shape PHPDoc, curly braces always, PHPDoc over inline comments, TitleCase enum cases.
 - Small focused classes; dependency injection over service location in hot paths; immutable value objects where state does not change.
 - No abstraction without a concrete need; do not rebuild what Laravel already provides.
+- One helper per concept: find it before writing one (`KinetixTimezone`, `DisplayTimezone::valid()`, `WallTime`, `ConfigCallback`, `Memo`, `KinetixTeams`). A bug fixed in one copy is fixed in every copy in the same release.
+- `KinetixServiceProvider` registers; it does not build. A new shared prop or resolver is its own class that the provider calls.
 - Pint re-aligns a multi-line `&&` condition or a `match (true)` arm with comparisons on every run, so `pint --test` never passes: write those as separate `if`s or early returns.
 - Comments and PHPDoc never name other admin frameworks (see the root `CLAUDE.md`).
 

@@ -34,6 +34,7 @@ Each finding: severity, file:line, the problem, a concrete failure or attack sce
 - Mass assignment, SQL injection (raw fragments, column names from input, `orderByRaw`), XSS (`v-html`, Markdown, URLs), CSRF, path traversal, file uploads, unsafe deserialization.
 - Sensitive data in props, logs, events, exceptions or exports; information leaks in error messages.
 - Insecure defaults; privilege escalation through roles, tokens or impersonation.
+- Every boundary value validated before use, config and env values included: no SQL, regex, HTML, header or cookie string built from an unvalidated value; unknown values fail closed, never a 500.
 
 ## Team isolation (multi-team by default)
 
@@ -57,6 +58,7 @@ Each finding: severity, file:line, the problem, a concrete failure or attack sce
 
 - Fits the module boundaries and the plan; deviations justified in the plan file.
 - No new abstraction without a concrete need; no duplicated primitive (Kinetix components, composables, shared PHP helpers).
+- DRY/SOLID/KISS per the development skill's "Design Principles": the diff reuses the shared helper for its concept; a bug fix reached every copy of the pattern (grep the sibling markup, regex or loop); a third copy is refactored, not added; the provider only wires; overrides keep the parent's contract; no speculative option or untested setting state.
 - Public API intentional, named consistently with its siblings, documented (docs page + Boost skill), backward compatible or with an upgrade note.
 - Every method added to a class hosts extend has a specific name and an upgrade note naming it: a host subclass may already define it (fatal if incompatible, silently overridden if compatible).
 

@@ -262,6 +262,120 @@ that test, never an accident.
    attributes) and `Support\SensitiveKeys` (arbitrary payload keys).** Never
    a local list of key names.
 
+### Design Principles: DRY, SOLID, KISS (REQUIRED — 2026-12-11)
+
+Kinetix is code other people extend, debug and upgrade without reading it.
+These rules decide where code goes and when to refactor; they apply to PHP and
+to the published Vue/TS alike. The 2026-12-11 audit of the timezone arc
+(v0.307–v0.312) is the worked example behind each rule.
+
+**DRY — one source of truth per concept.**
+
+1. **Before writing a helper, find the existing one** (`trail grep`,
+   `trail ask --source`). The shared homes, per concept:
+   - App/storage timezone and zone validation: `Support\KinetixTimezone`
+     (public), `Support\DisplayTimezone::valid()`, and `Support\WallTime`
+     (`@internal`, conversions).
+   - Config callbacks: `Support\ConfigCallback::resolve()`.
+   - Per-request memo: `Support\Memo`. Team resolution: `KinetixTeams`.
+   - JS wall times, zones and instants: `composables/kinetixZonedTime.ts`.
+     Instant display in the reader's zone and locale: `useKinetixZonedTime()`.
+   - Status colors, shadcn variants and dialog shells: see the Vue rules
+     above.
+2. **Duplicated knowledge, not duplicated text.** Two code paths that must
+   change together are one concept and get one helper. Similar-looking code
+   with different reasons to change stays separate. Copying is not the
+   remedy.
+3. **A bug fixed in one copy is fixed in every copy, in the same release.**
+   Before closing a bug, grep for the sibling pattern (the same markup, regex
+   or loop). v0.312.0 fixed the stat sparkline that cut its label in
+   `KinetixStatsOverviewWidget` while `KinetixTableStats` kept the identical
+   layout and the identical bug.
+4. **Rule of three.** A second copy is a warning, written down in the review.
+   A third copy is a refactor, done before adding it. Two components that
+   render the same structure (a stat card, a date cell) share a component.
+5. **One formatter per kind of value.** Instants shown to a person go through
+   `useKinetixZonedTime()` (reader's zone, Kinetix locale), never
+   `new Date(x).toLocaleString()`. Cookies go through one cookie helper,
+   never a hand-built `document.cookie` string per component.
+
+**SOLID, for a Laravel package.**
+
+- **S — one reason to change per class or component.** `KinetixServiceProvider`
+  registers bindings, routes, publishes and shares; it does not build them.
+  A new shared prop or resolver goes into its own class under `Support\` (or
+  its module), and the provider calls it. No new private helpers in the
+  provider. A Vue component past ~400 lines splits into composables and
+  subcomponents (KinetixTable is the reference).
+- **O — extend through documented seams, not by editing switches.** Use:
+  - config callbacks as callable arrays;
+  - protected methods with specific names;
+  - traits per capability;
+  - `registerIcons()` and Data fields.
+
+  When a third type joins an `instanceof` chain, move the behaviour onto the
+  types (a method they implement) instead of a fourth branch.
+- **L — an override keeps the parent's contract.** It takes the same types,
+  adds no stricter preconditions and calls `parent::` when the base does real
+  work (`Repeater::hydrate()`). A subclass hook never removes a guarantee the
+  docs state for the base class.
+- **I — small capabilities, not fat bases.** A behaviour several classes share
+  is a trait in a `Concerns` namespace (`CanBeTyped`, `InterpretsInTimezone`),
+  not a method on the base class every subclass inherits. Data payloads carry
+  only the fields their component reads.
+- **D — depend on what a host may swap through the container.** Storage,
+  cache, HTTP clients, mailers, queues and the clock use Laravel contracts and
+  facades. Static helpers are only for pure functions and request-memoized
+  lookups (`Memo` keys by request, so Octane stays safe). Never hold
+  per-request state in a static property.
+
+**KISS — the simplest code that meets the contract.**
+
+- No speculative options: a new option, mode or parameter needs a consumer
+  who asked for it and a test that uses it. A multi-state setting (`bool |
+  string | Closure | null`) documents and tests every state, or it is too
+  many states.
+- Flat methods: early returns, one level of branching per method, around 40
+  lines at most. A pure conversion (`WallTime`, `kinetixZonedTime.ts`) stays
+  pure, and the reactive or Eloquent wrapper around it stays thin.
+- Laravel, Carbon, Intl, Vue and Reka already solve most problems: use them
+  before writing your own.
+- Readable beats clever. A regex, a bit trick or a one-liner that needs a
+  comment to decode becomes a named function.
+
+**When to refactor (the decision rule).** Refactor when:
+
+- a fix had to be repeated, or was missed, in a copy;
+- the same concept exists three or more times;
+- a class or component you are touching anyway has two unrelated reasons to
+  change;
+- hosts patch around a missing extension point.
+
+Do not refactor for taste. Do not break public API to refactor: a rename keeps
+the old name as a deprecated alias for one minor release. A refactor ships as
+its own release, with tests that pin the current behaviour written first, and
+with its own review pass.
+
+**Safety at every boundary (with the Endpoint Security Rules below).**
+
+- Validate every value that crosses a boundary before it is used: request
+  input, signed descriptors, config and env values, and props the browser
+  receives.
+- Never build SQL, a regex, HTML, a header or a cookie string from an
+  unvalidated value. Allow-list column names and escape regex input.
+  Normalize cookie attributes (a domain is hostname characters only).
+- Fail closed: an unknown zone, a missing team or an expired token yields
+  nothing, never everything, and never a 500.
+
+**Package hygiene.**
+
+- **Versions:** SemVer, with an upgrade note for every behaviour change and
+  every method added to an extendable class. Every API used exists at the
+  floors (PHP 8.3, Laravel 12.0, inertia-laravel 2.0).
+- **Boot:** no work at boot that a disabled module pays for.
+- **Visibility:** internals are `@internal`, `final` or `private`.
+- **Published files:** vendor-managed, never named like a host file.
+
 ### Localization & Documentation Rules
 
 - **Shipped locales (v0.89.0)**: en, es, fr, pt, zh, ja, ru — EVERY new key must be added to all seven (`TranslationParityTest` enforces). Publishing is selective: `kinetix.translations.locales` (null = all; string 'en,ja' from env or array) drives `KinetixServiceProvider::translationPublishMap()` → per-locale dirs on the `kinetix-translations` tag (and therefore `kinetix:upgrade`). Tests `TranslationPublishTest`/`TranslationPublishAllTest` (reflection-clear `ServiceProvider::$publishes` statics before boot — they leak across tests).

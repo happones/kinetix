@@ -2,7 +2,7 @@
 
 This code ships to host applications: `components/`, `composables/`, `stores/`, `plugins/`, `icons/` and `types/kinetix.ts` are published into the host's `resources/js`. Build components that feel native to Vue developers, integrate naturally with Inertia, and stay accessible and light.
 
-Also binding: the REQUIRED "Accessibility Rules" and "Bundle & Loading Rules" and the module sections in `.agents/skills/kinetix-development/SKILL.md`.
+Also binding: the REQUIRED "Design Principles: DRY, SOLID, KISS", "Accessibility Rules" and "Bundle & Loading Rules" and the module sections in `.agents/skills/kinetix-development/SKILL.md`.
 
 ## Stack and style
 
@@ -10,6 +10,8 @@ Also binding: the REQUIRED "Accessibility Rules" and "Bundle & Loading Rules" an
 - UI in the shadcn style on reka-ui, designed deliberately rather than assembled from defaults.
 - Reuse the Kinetix primitives (KinetixButton, KinetixModal, KinetixBadge, KinetixSwitch, KinetixAlert, KinetixCopyable…) instead of re-implementing them. DRY is required: search `components/` before adding one.
 - No state library unless a real need exists; computed over watchers; no duplicated state.
+- One formatter per kind of value: instants shown to a person go through `useKinetixZonedTime()` (reader's zone, Kinetix locale), wall-time and zone math through `kinetixZonedTime.ts`, never `new Date(x).toLocaleString()` or a local `Intl` parts loop. Pure logic lives in a `kinetixX.ts` module; the `useKinetixX()` composable only adds reactivity.
+- Two components that render the same structure (a stat card, a date cell) share one component; a fix to one copy is a fix to all of them.
 - Published comments never name other admin frameworks (see the root `CLAUDE.md`).
 
 ## Component architecture
