@@ -18,6 +18,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Inertia;
 
 class TzTeam extends Model
 {
@@ -249,5 +250,57 @@ class DisplayTimezoneTest extends TestCase
 
         $this->assertSame('2026-12-10 01:48', TextColumn::make('checked_in_at')->dateTime('Y-m-d H:i')->getState($this->eveningVisit()));
         $this->assertSame(1, TzTeamClock::$calls);
+    }
+
+    public function test_the_frontend_hears_the_display_zone_for_the_current_team(): void
+    {
+        $this->assertNull($this->sharedDisplayTimezone());
+
+        config()->set('kinetix.formats.display_timezone', 'Europe/Madrid');
+        $this->assertSame('Europe/Madrid', $this->sharedDisplayTimezone());
+
+        config()->set('kinetix.formats.display_timezone', 'Mars/Olympus');
+        $this->assertNull($this->sharedDisplayTimezone());
+
+        config()->set('kinetix.formats.display_timezone', [TzTeamClock::class, 'zone']);
+        $mexico = TzTeam::create(['timezone' => 'America/Mexico_City']);
+        $madrid = TzTeam::create(['timezone' => 'Europe/Madrid']);
+        $user   = TzUser::create([]);
+        DB::table('team_user')->insert([
+            ['team_id' => $mexico->getKey(), 'user_id' => $user->getKey()],
+            ['team_id' => $madrid->getKey(), 'user_id' => $user->getKey()],
+        ]);
+        $this->actingAs($user);
+
+        $this->withTeamSegment((string) $mexico->getKey());
+        $this->assertSame('America/Mexico_City', $this->sharedDisplayTimezone());
+
+        KinetixTeams::forgetCurrentTeam();
+        $this->withTeamSegment((string) $madrid->getKey());
+        $this->assertSame('Europe/Madrid', $this->sharedDisplayTimezone());
+    }
+
+    public function test_a_throwing_callback_shares_no_zone_instead_of_breaking_the_page(): void
+    {
+        config()->set('kinetix.formats.display_timezone', [TzBrokenClock::class, 'zone']);
+        $this->withoutTeamSegment();
+
+        $this->assertNull($this->sharedDisplayTimezone());
+    }
+
+    private function sharedDisplayTimezone(): ?string
+    {
+        $shared = Inertia::getShared('kinetix_config');
+        $config = is_callable($shared) ? $shared() : $shared;
+
+        return $config['display_timezone'];
+    }
+}
+
+class TzBrokenClock
+{
+    public static function zone(?Model $team): ?string
+    {
+        throw new \RuntimeException('The team has no settings row.');
     }
 }

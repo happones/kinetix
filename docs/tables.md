@@ -347,7 +347,9 @@ callback runs once per request and team. An unknown zone name counts as none.
   pickers stay in `app.timezone`; the pickers' *Today*/*Now* presets still
   read that clock.
 - `Happones\Kinetix\Support\DisplayTimezone::current()` returns the zone for
-  the current request, for dates you format yourself.
+  the current request, for dates you format yourself. The browser receives it
+  as `kinetix_config.display_timezone`; `useKinetixZonedTime()` shows and
+  captures dates in it on your own pages (see [Timezones](/timezones)).
 
 > **Rating recipe** — no dedicated column needed:
 > `TextColumn::make('score')->formatStateUsing(fn ($v) => str_repeat('★', (int) $v) . str_repeat('☆', 5 - (int) $v))`.

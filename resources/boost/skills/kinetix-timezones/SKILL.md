@@ -1,0 +1,63 @@
+---
+name: kinetix-timezones
+description: "Store date-times in UTC and show or capture them in the user's or team's timezone with Kinetix: useKinetixZonedTime() (toLocal, toStorage, toUtc, format) in the browser, kinetix.formats.display_timezone for table columns and infolist entries on the server. Activates when a form captures a date-time, a page shows one, a user or team has a timezone, or values look shifted by hours or a day."
+license: MIT
+metadata:
+  author: happones
+---
+
+# Kinetix Timezones
+
+## When to Apply
+
+Activate this skill when:
+- A form captures a date-time (`KinetixDateTimePicker`, a `DateTimePicker` field) that users enter in their own zone.
+- A page shows a stored date-time to users in another zone than the server's.
+- Users or teams have a timezone setting.
+- Dates appear shifted by hours, or by a day around midnight.
+
+## The rule
+
+Store in UTC (`app.timezone` = `UTC`), convert only at the edges: when showing a value and when reading what the user typed. Never store a user's wall time as if it were UTC.
+
+## Browser: `useKinetixZonedTime()`
+
+```ts
+import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
+
+const zoned = useKinetixZonedTime();                      // or { timezone: () => user.timezone }
+
+form.starts_at = zoned.toLocal(event.starts_at);          // stored → 'Y-m-dTH:i' in the user's zone (picker format)
+zoned.toStorage(form.starts_at);                          // user's wall time → 'Y-m-d H:i:s' in app.timezone
+zoned.toUtc(event.starts_at);                             // → '2026-12-11T19:00:00.000Z'
+zoned.format(event.starts_at);                            // 'Dec 11, 2026, 1:00 PM' in the user's zone + Kinetix locale
+zoned.format(event.starts_at, { timeStyle: 'short' });    // Intl.DateTimeFormat options
+zoned.timezone.value;                                     // the zone in use
+```
+
+- Convert in `useForm().transform()` (or before `router.put`) with `toStorage`; load with `toLocal`.
+- Pass `:timezone="zoned.timezone.value"` to `KinetixDateTimePicker` so its Now preset reads the same clock as the value.
+- User zone order: `timezone` option → `kinetix_config.display_timezone` (server-resolved for the current team) → browser → `app.timezone`. Unknown zones are skipped.
+- Accepts Laravel JSON instants (`…Z`, offsets), `Date`, epoch ms, naive `Y-m-d H:i[:s]` / `Y-m-dTH:i[:s]` (read in `app.timezone`, or in the user's zone for `toStorage`).
+- `Y-m-d` dates and `H:i` times are returned unchanged (never shift a calendar date); empty or invalid → `null` (`''` from `format`).
+- DST: a skipped wall time moves forward, a repeated one is its first occurrence (same as Carbon).
+- Pure helpers without Vue: `@/composables/kinetixZonedTime` (`parseKinetixDateTime`, `wallTimeToInstant`, `instantToWallParts`, `formatWallTime`, `isValidTimezone`, `browserTimezone`).
+
+## Server: displayed dates
+
+```php
+// config/kinetix.php
+'formats' => [
+    'display_timezone' => [App\Support\TeamClock::class, 'zone'],   // IANA name or callable array given ?Model $team
+],
+```
+
+- Applies to `date()`, `dateTime()`, `isoDate()`, `isoDateTime()` columns and entries; `->timezone()` overrides one. Display only: stored values and the pickers stay in `app.timezone`.
+- Jobs and schedules (no request): `DisplayTimezone::forTeam($teamKey)`.
+- Converting on the server instead of the browser: `Carbon::parse($input, $zone)->utc()` after validating the zone with the `timezone` rule. Convert in one place only, never both.
+
+## Teams
+
+The display zone is resolved per request for the current team and shared to the browser; a team switch re-reads it. Teams off: the callback hears `null`. Nothing is cached client-side.
+
+Docs: `docs/timezones.md`.

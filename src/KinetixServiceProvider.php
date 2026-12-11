@@ -185,6 +185,7 @@ use Happones\Kinetix\Spotlight\SpotlightController;
 use Happones\Kinetix\Spotlight\SpotlightRegistry;
 use Happones\Kinetix\Support\BootWarnings;
 use Happones\Kinetix\Support\ConfigCallback;
+use Happones\Kinetix\Support\DisplayTimezone;
 use Happones\Kinetix\Support\KinetixConfig;
 use Happones\Kinetix\Support\KinetixLookupSlots;
 use Happones\Kinetix\Support\KinetixSchedule;
@@ -2744,6 +2745,22 @@ class KinetixServiceProvider extends ServiceProvider
     protected static array $sharedProps = [];
 
     /**
+     * The display timezone for the shared config. Shared on every page, the
+     * error page included, so an app callback that throws is reported and
+     * read as "no zone" instead of breaking every response.
+     */
+    protected function sharedDisplayTimezone(): ?string
+    {
+        try {
+            return DisplayTimezone::current();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
      * Share again the props something flushed from Inertia's shared data
      * (see {@see ShareKinetixProps}). One still there is left alone — the
      * app replacing it is a mistake the override guard reports, not one to
@@ -2789,6 +2806,9 @@ class KinetixServiceProvider extends ServiceProvider
                 // date/time string the pickers produce. Their Today/Now presets
                 // ask the clock HERE, never in the browser's timezone.
                 'timezone' => (string) config('app.timezone', 'UTC'),
+                // `kinetix.formats.display_timezone` for the current team (null
+                // when unset): the zone useKinetixZonedTime shows and captures in.
+                'display_timezone' => $this->sharedDisplayTimezone(),
                 // The resolved team route key on its own, so the app can build
                 // its OWN team-prefixed links (useKinetixTeams().teamUrl()) —
                 // route_prefix is Kinetix's internal endpoint base, not a

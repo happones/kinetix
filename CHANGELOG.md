@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.308.0] - 2026-12-11
+
+### Added
+
+- **Timezones:** `useKinetixZonedTime()` **(published)**: store date-times in UTC, show and capture them in the user's zone. `toLocal()` turns a stored value (Laravel's JSON instants, or a naive value in `app.timezone`) into the user's wall time in the date-time pickers' `Y-m-dTH:i` format; `toStorage()` turns the user's input back into `Y-m-d H:i:s` in `app.timezone`; `toUtc()` gives an ISO UTC string; `format()` formats in the user's zone and Kinetix's locale. The zone is the `timezone` option (e.g. the user's own), else `kinetix.formats.display_timezone` for the current team, else the browser's. Calendar dates (`Y-m-d`) and bare times are never converted; DST gaps and overlaps resolve as Carbon does. No date library is added. See [Timezones](docs/timezones.md).
+- **Timezones:** `kinetixZonedTime.ts` **(published)**, the same conversions without Vue (`parseKinetixDateTime`, `wallTimeToInstant`, `instantToWallParts`, `formatWallTime`, `isValidTimezone`, `browserTimezone`).
+- **Timezones:** `kinetix_config.display_timezone`, the display timezone resolved on the server for the current team (null when unset), and its `display_timezone` field on the `KinetixConfig` type in `types/kinetix.ts` **(published)**.
+- **Agent skill:** `kinetix-timezones`, and the [Timezones](docs/timezones.md) docs page.
+
+### Upgrade notes
+
+- Re-publish the components tag to get the two new composables and the type. Nothing changes until a page uses them.
+
 ## [0.307.0] - 2026-12-11
 
 ### Added

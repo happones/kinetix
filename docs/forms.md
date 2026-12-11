@@ -1005,6 +1005,11 @@ without it they use the shared app timezone, and outside an Inertia app they
 fall back to the browser clock. Invalid names never throw — they fall back
 too.
 
+To let users enter times in **their own** zone while storing UTC, convert on
+the page with [`useKinetixZonedTime()`](/timezones): `toLocal()` when filling
+the picker, `toStorage()` before submitting, and the picker's `timezone` prop
+set to `zoned.timezone.value`.
+
 > **What this is (and isn't).** The field stores wall time in the effective
 > timezone; with the default (`app.timezone`) that round-trips into Carbon and
 > your database with no conversion at all. A per-field `->timezone()` means

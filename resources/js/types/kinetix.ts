@@ -140,6 +140,11 @@ export interface KinetixConfig {
     max_toasts?: number;
     /** Laravel's app timezone — implicit timezone of naive picker values. */
     timezone?: string | null;
+    /**
+     * `kinetix.formats.display_timezone` resolved for the current team; null
+     * when unset. `useKinetixZonedTime` shows and captures dates in it.
+     */
+    display_timezone?: string | null;
     sound: { enabled: boolean; path: string };
     /**
      * `reduced` stills Kinetix's JS-driven motion (transition presets,
