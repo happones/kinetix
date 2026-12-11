@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Entitlements;
 
+use Happones\Kinetix\Billing\Exceptions\PlanFeatureUnavailableException;
 use Happones\Kinetix\Billing\UpsellResponse;
 use Illuminate\Contracts\Support\Arrayable;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +24,8 @@ final class Verdict implements Arrayable
         public readonly ?DenialReason $reason = null,
         /** Units left on the entitlement's usage limit; null = unlimited or no limit declared. */
         public readonly ?int $remaining = null,
+        /** The plan feature dot-path behind a plan or limit denial (`capabilities.api`, `usage.projects`). */
+        public readonly ?string $planFeature = null,
     ) {}
 
     public static function allow(string $entitlement, ?int $remaining = null): self
@@ -30,9 +33,9 @@ final class Verdict implements Arrayable
         return new self($entitlement, true, null, $remaining);
     }
 
-    public static function deny(string $entitlement, DenialReason $reason, ?int $remaining = null): self
+    public static function deny(string $entitlement, DenialReason $reason, ?int $remaining = null, ?string $planFeature = null): self
     {
-        return new self($entitlement, false, $reason, $remaining);
+        return new self($entitlement, false, $reason, $remaining, $planFeature);
     }
 
     public function denied(): bool
@@ -62,9 +65,11 @@ final class Verdict implements Arrayable
     /**
      * Stop the request unless this verdict allows it.
      *
-     * A plan/limit denial on a web request takes the upsell path (a redirect
-     * to the configured upgrade page); everything else aborts with the
-     * reason's status. Returns null when allowed, so a middleware can simply
+     * A plan/limit denial takes the upsell path: a redirect to the configured
+     * upgrade page on a web request, otherwise a
+     * {@see PlanFeatureUnavailableException} naming this entitlement.
+     * Everything else aborts with the reason's status. Returns null when
+     * allowed, so a middleware can simply
      * `return $this->verdict->enforce() ?? $next($request);`.
      */
     public function enforce(): ?Response
@@ -74,7 +79,13 @@ final class Verdict implements Arrayable
         }
 
         if ($this->isUpsell()) {
-            return UpsellResponse::make($this->message());
+            return UpsellResponse::forDenial(new PlanFeatureUnavailableException(
+                feature: $this->planFeature,
+                entitlement: $this->entitlement,
+                label: app(EntitlementRegistry::class)->get($this->entitlement)?->getLabel(),
+                limitReached: $this->reason === DenialReason::Limit,
+                message: $this->message(),
+            ));
         }
 
         abort($this->status(), $this->message());

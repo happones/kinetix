@@ -88,12 +88,18 @@ BillingManager::for($billable)->subscribe('pro', $paymentMethod, 'monthly');
 ### 3. Route gating
 
 ```php
-Route::post('/export', ...)->middleware('plan.feature:capabilities.api'); // dot-path, plain 403
+Route::post('/export', ...)->middleware('plan.feature:capabilities.api'); // dot-path, 403
 Route::post('/export', ...)->middleware('kinetix.plan:api');              // capability, upsell-aware
 ```
 
 `kinetix.plan:` redirects denied WEB requests to `kinetix.billing.upgrade_url`
 (`KINETIX_BILLING_UPGRADE_URL`, e.g. `/billing`) with a flash toast; JSON (or no URL) → 403.
+Every route plan-gate 403 (`plan.feature`, `kinetix.plan` without a redirect, a plan/limit denial of
+`kinetix.entitled`) is `Billing\Exceptions\PlanFeatureUnavailableException` (extends
+`HttpException`, 403, same message) with `feature` (dot-path, e.g. `capabilities.api`),
+`entitlement`, `label` and `limitReached`. In the app's exception handler, check
+`$e instanceof PlanFeatureUnavailableException` to show an upgrade CTA instead of the
+permission copy on direct URLs. `PlanLimitExceededException` / `UsageLimitExceededException` stay separate.
 Frontend: `<KinetixPlanGate feature="capabilities.api">` = `<KinetixPlanFeature>` with a built-in
 lock-card + Upgrade CTA denied state (`#locked` slot overrides); `useKinetixPlan()` adds
 `allows('api')` + `upgradeUrl`.

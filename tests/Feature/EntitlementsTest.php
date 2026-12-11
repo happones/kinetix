@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tests\Feature;
 
 use Happones\Kinetix\Billing\Concerns\HasPlan;
+use Happones\Kinetix\Billing\Exceptions\PlanFeatureUnavailableException;
 use Happones\Kinetix\Billing\Plan;
 use Happones\Kinetix\Billing\PlanCatalog;
 use Happones\Kinetix\Entitlements\DenialReason;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class EntUser extends Authenticatable
 {
@@ -377,6 +379,70 @@ class EntitlementsTest extends TestCase
             ->get('/ent-api-json', fn () => 'never');
 
         $this->actingAs($this->user())->getJson('/ent-api-json')->assertForbidden();
+    }
+
+    public function test_a_plan_denial_names_the_entitlement_its_label_and_the_plan_feature(): void
+    {
+        $this->freePlan(['capabilities' => ['api' => false]]);
+        KinetixEntitlements::define('api.use')->label('API access')->plan('api');
+
+        Route::middleware(['web', 'kinetix.entitled:api.use'])
+            ->get('/ent-api-denial', fn () => 'never');
+
+        $denial = $this->entitlementDenial(fn () => $this->actingAs($this->user())->getJson('/ent-api-denial'));
+
+        $this->assertInstanceOf(PlanFeatureUnavailableException::class, $denial);
+        $this->assertSame(403, $denial->getStatusCode());
+        $this->assertSame('api.use', $denial->entitlement);
+        $this->assertSame('API access', $denial->label);
+        $this->assertSame('capabilities.api', $denial->feature);
+        $this->assertFalse($denial->limitReached);
+    }
+
+    public function test_a_limit_denial_says_the_limit_was_reached(): void
+    {
+        $this->freePlan(['usage' => ['projects' => 3]]);
+        KinetixEntitlements::define('projects.create')->limit('projects', fn (): int => 3);
+
+        Route::middleware(['web', 'kinetix.entitled:projects.create'])
+            ->post('/ent-projects', fn () => 'never');
+
+        $denial = $this->entitlementDenial(fn () => $this->actingAs($this->user())->postJson('/ent-projects'));
+
+        $this->assertInstanceOf(PlanFeatureUnavailableException::class, $denial);
+        $this->assertSame('projects.create', $denial->label);
+        $this->assertSame('usage.projects', $denial->feature);
+        $this->assertTrue($denial->limitReached);
+    }
+
+    public function test_a_permission_denial_is_not_a_plan_denial(): void
+    {
+        $this->freePlan(['capabilities' => ['api' => true]]);
+        Gate::define('api.manage', fn (): bool => false);
+        KinetixEntitlements::define('api.manage')->plan('api')->permission('api.manage');
+
+        Route::middleware(['web', 'kinetix.entitled:api.manage'])
+            ->get('/ent-manage', fn () => 'never');
+
+        $denial = $this->entitlementDenial(fn () => $this->actingAs($this->user())->getJson('/ent-manage'));
+
+        $this->assertSame(403, $denial->getStatusCode());
+        $this->assertNotInstanceOf(PlanFeatureUnavailableException::class, $denial);
+    }
+
+    private function entitlementDenial(callable $request): HttpException
+    {
+        $this->withoutExceptionHandling();
+
+        try {
+            $request();
+        } catch (HttpException $denial) {
+            return $denial;
+        } finally {
+            $this->withExceptionHandling();
+        }
+
+        $this->fail('Expected a denial.');
     }
 
     public function test_the_middleware_allows_and_accepts_several_entitlements(): void

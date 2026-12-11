@@ -234,10 +234,15 @@ just your routes), list the middleware under
 `'webhooks' => ['kinetix.entitled:webhooks.manage']`.
 
 Both take the upsell path for a plan/limit denial: a redirect to
-`kinetix.billing.upgrade_url` carrying a toast, falling back to a plain 403 when
+`kinetix.billing.upgrade_url` carrying a toast, falling back to a 403 when
 no upgrade page is configured (and always a 403 for JSON requests) — the same
 behavior as the `kinetix.plan` middleware, because they share one
-implementation.
+implementation. That 403 is a `PlanFeatureUnavailableException` carrying the
+entitlement's name, its label, the plan feature path and whether the usage
+limit was reached, so your error page can offer an upgrade instead of a
+permission message (see
+[Billing](/billing#tell-a-plan-denial-from-a-permission-denial)). Flag and
+permission denials stay plain `HttpException`s.
 
 > **Entitlements are not a replacement for policies.** An entitlement answers
 > "may this user do this KIND of thing here" — a class-level question. "May

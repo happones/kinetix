@@ -13,6 +13,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.307.0] - 2026-12-11
+
+### Added
+
+- **Billing:** `Billing\Exceptions\PlanFeatureUnavailableException`, the 403 behind every plan gate on a route: `plan.feature`, `kinetix.plan` when it does not redirect (JSON, or no `kinetix.billing.upgrade_url`), and a plan or usage-limit denial of `kinetix.entitled`. It extends `HttpException` with the same status and message, and carries `feature` (the plan dot-path, e.g. `capabilities.api` or `usage.projects`), `entitlement`, `label` and `limitReached`. An app's error page can now tell "your plan doesn't include this" from "your role doesn't allow it" on a direct URL, and offer an upgrade instead of telling a team owner to ask the owner for access. See [Billing](docs/billing.md#tell-a-plan-denial-from-a-permission-denial).
+- **Billing:** `UpsellResponse::forDenial(PlanFeatureUnavailableException $denial)`, the upsell answer for a denial that names what the plan lacks; `UpsellResponse::make($message)` keeps working and throws the same exception with no feature.
+- **Entitlements:** `Verdict` carries the plan dot-path behind a plan or limit denial (`$verdict->planFeature`, a new trailing argument of `Verdict::deny()`).
+
+### Changed
+
+- **Billing:** `plan.feature` throws `PlanFeatureUnavailableException` instead of calling `abort(403)`; `UpsellResponse` and `Verdict::enforce()` throw it instead of a plain `HttpException`. Status and message are unchanged.
+
+### Upgrade notes
+
+- Nothing to change. An exception handler that matches `HttpException` or a 403 status keeps matching; only code that compares the exact class (`get_class($e) === HttpException::class`) would miss the subclass. No method was added to a class you extend.
+
 ## [0.306.0] - 2026-12-09
 
 ### Changed

@@ -492,7 +492,7 @@ What to get right:
 Two middleware, one per style:
 
 ```php
-// Dot-path, plain 403 when denied:
+// Dot-path, 403 when denied (see below to tell it from a permission 403):
 Route::post('/api/tokens', ...)->middleware('plan.feature:capabilities.api');
 
 // Capability name, UPSELL-aware: a denied web request redirects to
@@ -504,6 +504,52 @@ Route::post('/api/tokens', ...)->middleware('kinetix.plan:api');
 ```dotenv
 KINETIX_BILLING_UPGRADE_URL=/billing
 ```
+
+#### Tell a plan denial from a permission denial
+
+A route refused by a plan gate — `plan.feature`, `kinetix.plan` when it does
+not redirect, and a plan or limit denial of [`kinetix.entitled`](/entitlements) —
+throws `Happones\Kinetix\Billing\Exceptions\PlanFeatureUnavailableException`.
+(Creating past a limit throws `PlanLimitExceededException` and consuming past an
+allowance `UsageLimitExceededException`, both below; match them too if your
+error page should sell an upgrade for those.) It
+extends `HttpException` with status 403 and the same translated message, so an
+app that ignores it sees no change. Your error page can recognize it and offer
+an upgrade instead of "ask an admin for access" (the user may be the team's
+owner):
+
+```php
+// bootstrap/app.php
+use Happones\Kinetix\Billing\Exceptions\PlanFeatureUnavailableException;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+
+->withExceptions(function (Exceptions $exceptions) {
+    $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
+        if ($response->getStatusCode() === 403 && ! $request->expectsJson()) {
+            return Inertia::render('Error', [
+                'status'  => 403,
+                'reason'  => $e instanceof PlanFeatureUnavailableException ? 'plan' : 'permission',
+                'feature' => $e instanceof PlanFeatureUnavailableException ? $e->label ?? $e->feature : null,
+            ])->toResponse($request)->setStatusCode(403);
+        }
+
+        return $response;
+    });
+})
+```
+
+| Property       | Holds                                                                                                                                                                                                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `feature`      | The plan feature dot-path that refused: `capabilities.cli` for `plan.feature:capabilities.cli`, `capabilities.api` for `kinetix.plan:api`, the entitlement's plan path or `usage.{key}` for `kinetix.entitled`. Null when thrown by `UpsellResponse::make($message)`. |
+| `entitlement`  | The entitlement name, when `kinetix.entitled` refused; otherwise null.                                                                                                                                                                                                |
+| `label`        | The entitlement's label (its name when none was declared), for upgrade copy; otherwise null. Map `feature` to your own labels for the two plan middleware.                                                                                                            |
+| `limitReached` | True when the plan includes the feature but its usage limit is used up.                                                                                                                                                                                               |
+
+The exception carries no team or plan data, only the names your routes and
+entitlements already declare.
 
 ### Enforce usage limits on creation (`EnforcesPlanLimits`)
 

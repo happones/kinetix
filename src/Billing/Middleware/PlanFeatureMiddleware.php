@@ -6,6 +6,7 @@ namespace Happones\Kinetix\Billing\Middleware;
 
 use Closure;
 use Happones\Kinetix\Billing\BillingManager;
+use Happones\Kinetix\Billing\Exceptions\PlanFeatureUnavailableException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -13,7 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Gate a route on a plan feature: `->middleware('plan.feature:capabilities.api')`.
  *
  * Resolves the billable through {@see BillingManager}
- * and aborts 403 when the current plan does not grant the dot-path feature.
+ * and answers 403 when the current plan does not grant the dot-path feature:
+ * a {@see PlanFeatureUnavailableException} carrying `$feature`, so the app's
+ * error page can offer an upgrade instead of a permission message.
  */
 class PlanFeatureMiddleware
 {
@@ -25,7 +28,7 @@ class PlanFeatureMiddleware
             && $billable->canUseFeature($feature);
 
         if (! $allowed) {
-            abort(403, (string) __('kinetix.billing_feature_unavailable'));
+            throw new PlanFeatureUnavailableException($feature);
         }
 
         return $next($request);

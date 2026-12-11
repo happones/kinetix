@@ -285,17 +285,17 @@ class Entitlement
             return null;
         }
 
+        $path = $this->planFeaturePath ?? 'capabilities.'.$this->planCapability;
+
         // Billing IS on but no billable resolves (a guest, a misconfigured
         // resolver): capabilities fail CLOSED, matching `planAllows()`.
         if ($billable === null || ! method_exists($billable, 'canUseFeature')) {
-            return Verdict::deny($this->name, DenialReason::Plan);
+            return Verdict::deny($this->name, DenialReason::Plan, planFeature: $path);
         }
-
-        $path = $this->planFeaturePath ?? 'capabilities.'.$this->planCapability;
 
         return $billable->canUseFeature($path)
             ? null
-            : Verdict::deny($this->name, DenialReason::Plan);
+            : Verdict::deny($this->name, DenialReason::Plan, planFeature: $path);
     }
 
     /**
@@ -320,7 +320,7 @@ class Entitlement
 
         return $billable->isWithinPlanLimit($this->limitKey, $count)
             ? [null, $remaining]
-            : [Verdict::deny($this->name, DenialReason::Limit, $remaining), $remaining];
+            : [Verdict::deny($this->name, DenialReason::Limit, $remaining, 'usage.'.$this->limitKey), $remaining];
     }
 
     protected function resolveCount(Model $billable): int

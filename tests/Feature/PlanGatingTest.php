@@ -6,8 +6,10 @@ namespace Happones\Kinetix\Tests\Feature;
 
 use Happones\Kinetix\Billing\Concerns\EnforcesPlanLimits;
 use Happones\Kinetix\Billing\Concerns\HasPlan;
+use Happones\Kinetix\Billing\Exceptions\PlanFeatureUnavailableException;
 use Happones\Kinetix\Billing\Exceptions\PlanLimitExceededException;
 use Happones\Kinetix\Billing\Plan;
+use Happones\Kinetix\Billing\UpsellResponse;
 use Happones\Kinetix\Flash\KinetixFlash;
 use Happones\Kinetix\Tests\TestCase;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +18,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class PgUser extends Authenticatable
 {
@@ -149,6 +152,78 @@ class PlanGatingTest extends TestCase
             ->get('/pg-guest', fn () => 'never');
 
         $this->getJson('/pg-guest')->assertForbidden();
+    }
+
+    public function test_the_plan_feature_middleware_throws_a_plan_denial_the_app_can_tell_apart(): void
+    {
+        Route::middleware(['web', 'plan.feature:capabilities.cli'])
+            ->get('/pg-cli', fn () => response()->json(['ok' => true]));
+
+        $this->freePlan(['capabilities' => ['cli' => false]]);
+        $user = PgUser::create(['name' => 'Jane']);
+
+        // Unhandled, it is the same 403 as before, web and JSON alike.
+        $this->actingAs($user)->get('/pg-cli')->assertForbidden();
+        $this->actingAs($user)->getJson('/pg-cli')
+            ->assertForbidden()
+            ->assertJsonPath('message', __('kinetix.billing_feature_unavailable'));
+
+        $denial = $this->planDenial(fn () => $this->actingAs($user)->get('/pg-cli'));
+
+        $this->assertSame(403, $denial->getStatusCode());
+        $this->assertSame('capabilities.cli', $denial->feature);
+        $this->assertNull($denial->entitlement);
+        $this->assertFalse($denial->limitReached);
+
+        Plan::query()->update(['features' => json_encode(['capabilities' => ['cli' => true]])]);
+        $this->actingAs($user)->getJson('/pg-cli')->assertOk();
+    }
+
+    public function test_the_plan_capability_middleware_names_the_capability_when_it_does_not_redirect(): void
+    {
+        Route::middleware(['web', 'kinetix.plan:api'])
+            ->get('/pg-api-denial', fn () => 'never');
+
+        $this->freePlan(['capabilities' => ['api' => false]]);
+        $user = PgUser::create(['name' => 'Jane']);
+
+        // No upgrade page configured: even a web request gets the 403.
+        $denial = $this->planDenial(fn () => $this->actingAs($user)->get('/pg-api-denial'));
+        $this->assertSame('capabilities.api', $denial->feature);
+
+        // With one, JSON still gets the 403 while web is redirected.
+        config()->set('kinetix.billing.upgrade_url', '/billing');
+        $denial = $this->planDenial(fn () => $this->actingAs($user)->getJson('/pg-api-denial'));
+        $this->assertSame('capabilities.api', $denial->feature);
+    }
+
+    public function test_an_upsell_response_made_from_a_message_throws_the_plan_denial(): void
+    {
+        try {
+            UpsellResponse::make('Upgrade for this.');
+            $this->fail('Expected a plan denial.');
+        } catch (PlanFeatureUnavailableException $denial) {
+            $this->assertSame(403, $denial->getStatusCode());
+            $this->assertSame('Upgrade for this.', $denial->getMessage());
+            $this->assertNull($denial->feature);
+        }
+
+        $this->assertInstanceOf(HttpException::class, new PlanFeatureUnavailableException('capabilities.api'));
+    }
+
+    private function planDenial(callable $request): PlanFeatureUnavailableException
+    {
+        $this->withoutExceptionHandling();
+
+        try {
+            $request();
+        } catch (PlanFeatureUnavailableException $denial) {
+            return $denial;
+        } finally {
+            $this->withExceptionHandling();
+        }
+
+        $this->fail('Expected a plan denial.');
     }
 
     public function test_enforces_plan_limits_blocks_creation_at_the_limit(): void
