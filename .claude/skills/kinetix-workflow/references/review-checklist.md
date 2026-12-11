@@ -58,6 +58,7 @@ Each finding: severity, file:line, the problem, a concrete failure or attack sce
 - Fits the module boundaries and the plan; deviations justified in the plan file.
 - No new abstraction without a concrete need; no duplicated primitive (Kinetix components, composables, shared PHP helpers).
 - Public API intentional, named consistently with its siblings, documented (docs page + Boost skill), backward compatible or with an upgrade note.
+- Every method added to a class hosts extend has a specific name and an upgrade note naming it: a host subclass may already define it (fatal if incompatible, silently overridden if compatible).
 
 ## Performance
 

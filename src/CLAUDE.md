@@ -16,6 +16,7 @@ Also binding: the REQUIRED "Server Performance Rules" and "Endpoint Security Rul
 
 - A public method, config key, event, Data field or published file is a contract: intentional, named like its siblings, documented (`docs/` page + Boost skill in `resources/boost/skills/`), and backward compatible. A break needs a CHANGELOG "Changed" entry and an upgrade note.
 - Adding a parameter to an overridable public method breaks subclasses that redefine it: say so in the upgrade notes.
+- Adding a method (public or protected) to a class hosts extend (`Report`, `Resource`, `Page`, `Widget`, `Table`/`Form` components, exporters, steps…) can collide with a method a host subclass already has. A different signature is a fatal *must be compatible* on load. A compatible one is silently called by Kinetix for its own purpose. Prefer specific names over generic ones (`period`, `label`, `schema`), and list every added method in an upgrade note telling hosts to rename theirs. 0.305.0 added `Report::period()` without one and broke a host's `TeamReport::period()`.
 - Keep internals internal (`@internal`, private, or final where extension makes no sense).
 - Config callbacks are callable arrays (`[Class::class, 'method']`), never closures: closures break `config:cache`.
 - Use only APIs that exist at the lowest allowed version (Laravel 12.0, inertia-laravel 2.0). Probe newer ones with `method_exists` and keep a working fallback.
