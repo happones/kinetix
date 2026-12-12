@@ -19,6 +19,7 @@ import TextareaField from './fields/TextareaField.vue';
 import TextInputField from './fields/TextInputField.vue';
 import ToggleField from './fields/ToggleField.vue';
 import { KINETIX_FORM_FIELD_LOADERS as LAZY } from './kinetixFormFieldLoaders';
+import { kinetixCustomFormField } from './kinetixFormFieldRegistry';
 
 const props = defineProps<{
     comp: any;
@@ -171,6 +172,16 @@ const DELEGATE_FIELDS: Record<string, Delegate> = {
             required: c.addressRequired ?? [],
             neighborhoods: c.addressNeighborhoods ?? false,
             postalCodeLookup: c.addressPostalCodeLookup ?? false,
+        }),
+    },
+    'map-picker': {
+        component: LAZY['map-picker'],
+        props: (c, values) => ({
+            id: fieldId(c.name),
+            config: c.mapConfig,
+            disabled: c.isDisabled,
+            // "Locate from the address" reads the address fields.
+            values,
         }),
     },
     'date-range-picker': {
@@ -387,8 +398,36 @@ const dedicated = computed<Component | null>(() => {
     return entry ? kinetixComponentOf(entry) : null;
 });
 const delegate = computed<Delegate | null>(
-    () => DELEGATE_FIELDS[fieldType.value] ?? null,
+    () => DELEGATE_FIELDS[fieldType.value] ?? customDelegate(fieldType.value),
 );
+
+/**
+ * A field type of the app's own (registerKinetixFormField), rendered like a
+ * built-in passthrough: `value` in, `update:value` out.
+ */
+function customDelegate(type: string): Delegate | null {
+    if (DEDICATED_FIELDS[type] || type === 'table-repeater') {
+        return null;
+    }
+
+    const custom = kinetixCustomFormField(type);
+
+    if (!custom) {
+        return null;
+    }
+
+    return {
+        component: custom.component,
+        props: (c, values) =>
+            custom.props
+                ? custom.props(c, values, fieldId(c.name))
+                : {
+                      id: fieldId(c.name),
+                      config: c.fieldConfig ?? null,
+                      disabled: c.isDisabled,
+                  },
+    };
+}
 const delegateComponent = computed<Component | null>(() =>
     delegate.value ? kinetixComponentOf(delegate.value.component) : null,
 );

@@ -14,6 +14,7 @@ use Happones\Kinetix\Actions\ExportAction;
 use Happones\Kinetix\Actions\ImportAction;
 use Happones\Kinetix\Data\RecordModalsData;
 use Happones\Kinetix\Data\RelationManagerData;
+use Happones\Kinetix\Forms\Contracts\WritesAttributes;
 use Happones\Kinetix\Forms\Form;
 use Happones\Kinetix\Forms\SearchScope;
 use Happones\Kinetix\Infolists\Infolist;
@@ -922,12 +923,17 @@ abstract class RelationManager implements Arrayable, JsonSerializable
 
         $pivotColumns = $relation->getPivotColumns();
 
-        foreach (array_keys($form->getFields()) as $name) {
-            if (! in_array($name, $pivotColumns, true)) {
-                throw new RuntimeException(
-                    'AttachAction form field "'.$name.'" ('.static::class.') is not a pivot column — '
-                    .'declare it in the relationship\'s withPivot() so the attach endpoint can write it.'
-                );
+        foreach ($form->getFields() as $field => $definition) {
+            // A field kept in several attributes writes those, not its name.
+            $names = $definition instanceof WritesAttributes ? $definition->attributeNames() : [];
+
+            foreach ($names === [] ? [$field] : $names as $name) {
+                if (! in_array($name, $pivotColumns, true)) {
+                    throw new RuntimeException(
+                        'AttachAction form field "'.$name.'" ('.static::class.') is not a pivot column — '
+                        .'declare it in the relationship\'s withPivot() so the attach endpoint can write it.'
+                    );
+                }
             }
         }
 

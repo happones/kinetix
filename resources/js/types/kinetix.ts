@@ -1856,6 +1856,45 @@ export interface KinetixPostalCodeMatch {
     neighborhoods: KinetixNeighborhoodOption[];
 }
 
+/** A MapPicker's value: a point and, when the field has one, its radius in meters. */
+export interface KinetixGeoPoint {
+    latitude: number;
+    longitude: number;
+    radius: number | null;
+}
+
+/** A place the geocode endpoint found. */
+export interface KinetixPlace {
+    label: string;
+    latitude: number;
+    longitude: number;
+}
+
+/** A MapPicker's `mapConfig` (MapPicker::toData()). */
+export interface KinetixMapFieldConfig {
+    driver: 'leaflet' | 'google' | 'mapbox' | 'maplibre';
+    /** The driver's public settings (tiles, browser key, `pk.` token, style). */
+    settings: Record<string, unknown>;
+    /** Where the map opens while empty: [latitude, longitude]. */
+    center: [number, number];
+    zoom: number;
+    /** The zoom a placed point is shown at. */
+    pointZoom: number;
+    height: number;
+    /** Signed token for the geocode endpoint; null = no address search. */
+    geocodeToken: string | null;
+    searchable: boolean;
+    /** Sibling fields "Locate from the address" reads. */
+    geocodeFrom: string[];
+    myLocation: boolean;
+    radius: {
+        min: number;
+        max: number;
+        step: number;
+        default: number | null;
+    } | null;
+}
+
 export type KinetixImportModeValue = 'create' | 'upsert' | 'update' | 'replace';
 
 export interface KinetixImportMode {

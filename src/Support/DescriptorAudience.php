@@ -29,6 +29,7 @@ enum DescriptorAudience: string
     case Upload            = 'form.upload';
     case UploadReceipt     = 'form.upload-receipt';
     case AddressLocations  = 'form.address-locations';
+    case MapGeocode        = 'form.map-geocode';
     case CalendarMove      = 'calendar.move';
     case KanbanMove        = 'kanban.move';
     case ClassToken        = 'class';

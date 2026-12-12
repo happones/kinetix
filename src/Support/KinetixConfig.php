@@ -37,6 +37,7 @@ final class KinetixConfig
         'locations.providers',
         'announcements.levels',
         'notification_preferences.channels',
+        'maps.geocoders',
     ];
 
     /**

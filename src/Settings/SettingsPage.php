@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Settings;
 
 use Happones\Kinetix\Forms\Components\Component;
+use Happones\Kinetix\Forms\Contracts\WritesAttributes;
 use Happones\Kinetix\Forms\Form;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
@@ -110,8 +111,14 @@ abstract class SettingsPage
         $settings ??= KinetixSettings::manager();
         $values = [];
 
-        foreach (array_keys($this->form()->getFields()) as $name) {
-            $values[$name] = $settings->get($this->prefixed($name));
+        foreach ($this->form()->getFields() as $name => $field) {
+            // A value kept in several settings (a map pin's latitude and
+            // longitude): each is read, and the form composes the field.
+            $attributes = $field instanceof WritesAttributes ? $field->attributeNames() : [];
+
+            foreach ($attributes === [] ? [$name] : $attributes as $key) {
+                $values[$key] = $settings->get($this->prefixed($key));
+            }
         }
 
         return $values;

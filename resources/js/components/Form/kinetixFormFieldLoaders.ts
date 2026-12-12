@@ -1,9 +1,11 @@
 import {
     defineKinetixLazy,
+    isKinetixLazy,
     KinetixLazyBlockSkeleton,
     preloadKinetixLazy,
 } from '@/composables/kinetixLazy';
 import type { KinetixLazyComponent } from '@/composables/kinetixLazy';
+import { kinetixCustomFormField } from './kinetixFormFieldRegistry';
 
 /**
  * The form field types whose code downloads on first use, keyed by schema
@@ -68,6 +70,9 @@ export const KINETIX_FORM_FIELD_LOADERS: Record<string, KinetixLazyComponent> =
         'address-picker': defineKinetixLazy(
             () => import('../KinetixAddressPicker.vue'),
         ),
+        'map-picker': defineKinetixLazy(
+            () => import('../KinetixMapPicker.vue'),
+        ),
         'date-range-picker': defineKinetixLazy(
             () => import('../KinetixDateRangePicker.vue'),
         ),
@@ -127,7 +132,7 @@ export function kinetixFormFieldLoadersFor(
 
             const entry =
                 typeof type === 'string'
-                    ? KINETIX_FORM_FIELD_LOADERS[type]
+                    ? (KINETIX_FORM_FIELD_LOADERS[type] ?? customLoader(type))
                     : undefined;
 
             if (entry) {
@@ -159,4 +164,11 @@ export function kinetixFormFieldLoadersFor(
  */
 export function preloadKinetixFormFields(schema: unknown[]): Promise<void> {
     return preloadKinetixLazy(kinetixFormFieldLoadersFor(schema));
+}
+
+/** An app field's loader (registerKinetixFormField), when it was given one. */
+function customLoader(type: string): KinetixLazyComponent | undefined {
+    const component = kinetixCustomFormField(type)?.component;
+
+    return component && isKinetixLazy(component) ? component : undefined;
 }

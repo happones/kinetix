@@ -1491,6 +1491,23 @@ other Kinetix descriptor.
 
 ---
 
+### `MapPicker`
+A point on a map with an optional radius (a geofence): search an address, use the
+device's location, click or drag the pin, or type the coordinates. Its value is
+`{ latitude, longitude, radius }`, kept in its own columns or in one array
+attribute. The map is drawn by Leaflet, Google Maps, Mapbox or MapLibre, which
+your app registers once. See [Maps](/maps).
+
+```php
+use Happones\Kinetix\Forms\Components\MapPicker;
+
+MapPicker::make('location')
+    ->latitude('latitude')
+    ->longitude('longitude')
+    ->radius('geofence_radius', min: 10, max: 5000, default: 150)
+    ->geocodeFrom(['address']);
+```
+
 ### `RichEditor`
 A rich text / WYSIWYG field with **three swappable editor drivers**. The default
 driver comes from `config('kinetix.forms.rich_editor')`; override per field with
@@ -2041,6 +2058,63 @@ user's upload — even with user scoping off). Uploads are throttled per user by
 localized 429. Rendering and upload state live in `KinetixFileUpload.vue`.
 
 ---
+
+### Field types of your own
+
+A form can render a field type of your app's own. On the server, extend `Field`,
+name the type in `getType()`, and send the browser what it needs from
+`clientFieldConfig()` (it arrives as the field's `fieldConfig`; never put a
+secret there):
+
+```php
+use Happones\Kinetix\Forms\Components\Field;
+use Illuminate\Database\Eloquent\Model;
+
+class ShiftPicker extends Field
+{
+    protected function getType(): string
+    {
+        return 'shift-picker';
+    }
+
+    protected function clientFieldConfig(?Model $record = null): ?array
+    {
+        return ['shifts' => Shift::query()->pluck('name', 'id')->all()];
+    }
+}
+```
+
+In the browser, register its component once, from your entry file:
+
+```ts
+// resources/js/app.ts
+import { registerKinetixFormField } from '@/components/kinetix/Form/kinetixFormFieldRegistry';
+
+registerKinetixFormField('shift-picker', {
+    loader: () => import('@/components/ShiftPicker.vue'), // or component: ShiftPicker
+});
+```
+
+The component receives the field's value as `value` and emits `update:value`
+with the new one. By default it also gets `id` (what the field's label points
+to), `config` (the `fieldConfig`) and `disabled`. Pass `props` to build them
+yourself; it gets the field's schema entry, the form's values and the id:
+
+```ts
+registerKinetixFormField('shift-picker', {
+    loader: () => import('@/components/ShiftPicker.vue'),
+    props: (field, values, id) => ({ id, shifts: field.fieldConfig?.shifts, branch: values.branch_id }),
+});
+```
+
+A component given as a `loader` downloads the first time a form shows it, with
+the form's other field types. A type Kinetix already has keeps its own component.
+Validation, `required()`, conditions and `live()` work as for any field.
+
+A field whose one value is kept in several attributes implements
+`Happones\Kinetix\Forms\Contracts\WritesAttributes` (`attributeNames()`,
+`stateFromAttributes()`, `attributesFromState()`), as `MapPicker` does: the form
+fills it from those attributes and saves them back.
 
 ## 5. Operations & Visibility Constraints
 

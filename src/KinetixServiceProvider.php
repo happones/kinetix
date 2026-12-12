@@ -136,6 +136,8 @@ use Happones\Kinetix\Locale\Middleware\SetKinetixLocale;
 use Happones\Kinetix\Locations\KinetixLocations;
 use Happones\Kinetix\Locations\LocationController;
 use Happones\Kinetix\Mail\MailTemplateController;
+use Happones\Kinetix\Maps\GeocodeController;
+use Happones\Kinetix\Maps\KinetixMaps;
 use Happones\Kinetix\Markdown\Highlighting\CodeHighlighter;
 use Happones\Kinetix\Markdown\Highlighting\PhikiHighlighter;
 use Happones\Kinetix\Markdown\MarkdownRenderer;
@@ -312,6 +314,7 @@ class KinetixServiceProvider extends ServiceProvider
         // Scoped, not a singleton: it memoizes lookups, which must not outlive
         // the request under Octane.
         $this->app->scoped(KinetixLocations::class);
+        $this->app->scoped(KinetixMaps::class);
 
         // The settings store + page registry are app-wide singletons.
         $this->app->singleton(SettingsManager::class);
@@ -3591,6 +3594,13 @@ class KinetixServiceProvider extends ServiceProvider
                 // so the browser can cache the answers.
                 Route::get('locations', LocationController::class)
                     ->name('kinetix.forms.locations');
+
+                // Address search for a map field. GET so the browser can
+                // cache the answers; throttled, since each one may cost the
+                // app a paid geocoding request.
+                Route::get('geocode', GeocodeController::class)
+                    ->middleware(KinetixThrottle::middleware('kinetix-geocode'))
+                    ->name('kinetix.forms.geocode');
 
                 // Server-driven reactivity ($get/$set): rebuilds the form from
                 // its signed descriptor and returns the schema recomputed

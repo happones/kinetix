@@ -12,6 +12,7 @@ use Happones\Kinetix\Forms\Components\DateTimePicker;
 use Happones\Kinetix\Forms\Components\Field;
 use Happones\Kinetix\Forms\Components\Repeater;
 use Happones\Kinetix\Forms\Components\Select;
+use Happones\Kinetix\Forms\Contracts\WritesAttributes;
 use Happones\Kinetix\Resources\Resource;
 use Happones\Kinetix\Support\Contracts\ResolvesRelationships;
 use Happones\Kinetix\Support\DescriptorAudience;
@@ -250,6 +251,23 @@ class Form implements Arrayable, JsonSerializable
             $fields        = $this->getFields();
             $extractedData = [];
             foreach ($fields as $name => $field) {
+                // A value kept in several attributes (a map pin's latitude
+                // and longitude columns) is read from them.
+                $attributes = $field instanceof WritesAttributes ? $field->attributeNames() : [];
+
+                if ($attributes !== []) {
+                    $stored = [];
+
+                    foreach ($attributes as $attribute) {
+                        $stored[$attribute] = $data->getAttribute($attribute);
+                    }
+
+                    $value                = $field->stateFromAttributes($stored) ?? $field->getDefaultValue($data);
+                    $extractedData[$name] = $field->hydrate($value, $data);
+
+                    continue;
+                }
+
                 // A hidden attribute (`password`, `remember_token`, a 2FA
                 // secret) never travels to the browser: data_get() reads past
                 // $hidden, so an edit form used to ship the password hash. On
@@ -271,6 +289,23 @@ class Form implements Arrayable, JsonSerializable
 
             $fields = $this->getFields();
             foreach ($fields as $name => $field) {
+                $attributes = $field instanceof WritesAttributes ? $field->attributeNames() : [];
+
+                // Stored values given by attribute (a settings page's): the
+                // field's value is composed from them.
+                if ($attributes !== [] && ! array_key_exists($name, $this->data) && array_intersect_key($this->data, array_flip($attributes)) !== []) {
+                    $stored = [];
+
+                    foreach ($attributes as $attribute) {
+                        $stored[$attribute] = $this->data[$attribute] ?? null;
+                    }
+
+                    // Not hydrate(): an array fill never runs the fields' hooks.
+                    $this->data[$name] = $field->stateFromAttributes($stored);
+
+                    continue;
+                }
+
                 if (! array_key_exists($name, $this->data)) {
                     $val               = $field->getDefaultValue($this->record);
                     $this->data[$name] = $field->hydrate($val, $this->record);
@@ -598,6 +633,30 @@ class Form implements Arrayable, JsonSerializable
             }
 
             $state[$name] = $field->dehydrate($value, $this->record);
+        }
+
+        return $this->writeAttributes($state, $fields);
+    }
+
+    /**
+     * The state with each {@see WritesAttributes} field's value replaced by
+     * the attributes it is kept in.
+     *
+     * @param  array<string, mixed> $state
+     * @param  array<string, Field> $fields
+     * @return array<string, mixed>
+     */
+    private function writeAttributes(array $state, array $fields): array
+    {
+        foreach ($fields as $name => $field) {
+            if (! $field instanceof WritesAttributes || $field->attributeNames() === [] || ! array_key_exists($name, $state)) {
+                continue;
+            }
+
+            $value = $state[$name];
+            unset($state[$name]);
+
+            $state = [...$state, ...$field->attributesFromState($value)];
         }
 
         return $state;

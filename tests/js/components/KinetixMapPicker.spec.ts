@@ -1,0 +1,349 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from 'vue-i18n';
+
+vi.mock('@inertiajs/vue3', () => ({ usePage: () => ({ props: {} }) }));
+const fetchMock = vi.fn();
+vi.mock('@/composables/useKinetixHttp', () => ({
+    kinetixFetch: (...args: unknown[]) => fetchMock(...args),
+    kinetixRoutePrefix: () => '_kinetix',
+}));
+
+type Point = { latitude: number; longitude: number };
+
+/** A map that records what it was told and lets a test click it. */
+const fakeMap = () => {
+    const clicks: ((point: Point) => void)[] = [];
+    const drags: ((point: Point) => void)[] = [];
+
+    return {
+        setView: vi.fn(),
+        setPin: vi.fn(),
+        setCircle: vi.fn(),
+        onClick: (listener: (point: Point) => void) => clicks.push(listener),
+        onPinMoved: (listener: (point: Point) => void) => drags.push(listener),
+        resize: vi.fn(),
+        destroy: vi.fn(),
+        click: (point: Point) => clicks.forEach((listener) => listener(point)),
+        drag: (point: Point) => drags.forEach((listener) => listener(point)),
+    };
+};
+
+let map: ReturnType<typeof fakeMap> | null = null;
+vi.mock('@/composables/kinetixMaps', () => ({
+    createKinetixMap: async () => map,
+}));
+
+import KinetixMapPicker from '@/components/KinetixMapPicker.vue';
+
+const i18n = createI18n({
+    legacy: false,
+    locale: 'en',
+    missingWarn: false,
+    fallbackWarn: false,
+    messages: {
+        en: {
+            kinetix: {
+                map_search: 'Search',
+                map_no_results: 'No places found.',
+                map_search_failed: 'Search unavailable.',
+                map_address_empty: 'Fill in the address first.',
+                map_unavailable: "The map can't be shown.",
+                map_pin_set: 'Pin at {latitude}, {longitude}',
+                map_location_unavailable: 'No location.',
+                map_latitude: 'Latitude',
+                map_longitude: 'Longitude',
+                map_radius: 'Radius',
+            },
+        },
+    },
+});
+
+const config = (overrides: Record<string, unknown> = {}) => ({
+    driver: 'leaflet',
+    settings: {},
+    center: [20, 0],
+    zoom: 2,
+    pointZoom: 16,
+    height: 320,
+    geocodeToken: 'tok',
+    searchable: true,
+    geocodeFrom: [],
+    myLocation: false,
+    radius: { min: 10, max: 5000, step: 1, default: 150 },
+    ...overrides,
+});
+
+const mountPicker = async (props: Record<string, unknown> = {}) => {
+    const wrapper = mount(KinetixMapPicker, {
+        props: { config: config(), value: null, ...props },
+        global: { plugins: [i18n] },
+        attachTo: document.body,
+    });
+    await flushPromises();
+
+    return wrapper;
+};
+
+const emitted = (wrapper: Awaited<ReturnType<typeof mountPicker>>) =>
+    wrapper.emitted('update:value')?.map(([value]) => value) ?? [];
+
+beforeEach(() => {
+    map = fakeMap();
+    fetchMock.mockReset();
+});
+
+afterEach(() => {
+    document.body.innerHTML = '';
+});
+
+describe('KinetixMapPicker', () => {
+    it('places the pin where the map is clicked, with the default radius', async () => {
+        const wrapper = await mountPicker();
+
+        map!.click({ latitude: 19.43260771234, longitude: -99.1332 });
+
+        expect(emitted(wrapper)).toEqual([
+            { latitude: 19.4326077, longitude: -99.1332, radius: 150 },
+        ]);
+    });
+
+    it('draws the value: the pin, draggable, and its radius', async () => {
+        await mountPicker({
+            value: { latitude: 1, longitude: 2, radius: 300 },
+        });
+
+        expect(map!.setPin).toHaveBeenLastCalledWith(
+            { latitude: 1, longitude: 2 },
+            true,
+        );
+        expect(map!.setCircle).toHaveBeenLastCalledWith(
+            { latitude: 1, longitude: 2 },
+            300,
+        );
+    });
+
+    it('keeps the radius when the pin is dragged', async () => {
+        const wrapper = await mountPicker({
+            value: { latitude: 1, longitude: 2, radius: 300 },
+        });
+
+        map!.drag({ latitude: 3, longitude: 4 });
+
+        expect(emitted(wrapper)).toEqual([
+            { latitude: 3, longitude: 4, radius: 300 },
+        ]);
+    });
+
+    it('ignores clicks while disabled and locks the pin', async () => {
+        const wrapper = await mountPicker({
+            disabled: true,
+            value: { latitude: 1, longitude: 2, radius: null },
+        });
+
+        map!.click({ latitude: 5, longitude: 6 });
+
+        expect(emitted(wrapper)).toEqual([]);
+        expect(map!.setPin).toHaveBeenLastCalledWith(
+            { latitude: 1, longitude: 2 },
+            false,
+        );
+    });
+
+    it('takes typed coordinates once both are valid, and clears on both empty', async () => {
+        const wrapper = await mountPicker({
+            value: { latitude: 1, longitude: 2, radius: 150 },
+        });
+        const [latitude, longitude] = wrapper.findAll(
+            'input[inputmode="decimal"]',
+        );
+
+        await latitude.setValue('91');
+        expect(emitted(wrapper)).toEqual([]);
+
+        await latitude.setValue('19.5');
+        expect(emitted(wrapper)).toEqual([
+            { latitude: 19.5, longitude: 2, radius: 150 },
+        ]);
+        expect(map!.setView).toHaveBeenLastCalledWith(
+            { latitude: 19.5, longitude: 2, radius: 150 },
+            16,
+        );
+
+        await latitude.setValue('');
+        await longitude.setValue('');
+        expect(emitted(wrapper).at(-1)).toBeNull();
+    });
+
+    it('keeps the radius within its bounds', async () => {
+        const wrapper = await mountPicker({
+            value: { latitude: 1, longitude: 2, radius: 150 },
+        });
+        const radius = wrapper.get('input[type="number"]');
+
+        await radius.setValue('9000');
+
+        expect(emitted(wrapper)).toEqual([
+            { latitude: 1, longitude: 2, radius: 5000 },
+        ]);
+    });
+
+    it('searches on request, lists the places and places the chosen one', async () => {
+        fetchMock.mockResolvedValue({
+            results: [
+                { label: 'Zócalo', latitude: 19.4326, longitude: -99.1332 },
+                { label: 'Zócalo 2', latitude: 19.5, longitude: -99.2 },
+            ],
+        });
+        const wrapper = await mountPicker();
+
+        await wrapper.get('input[type="search"]').setValue('Zócalo');
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        await wrapper.get('input[type="search"]').trigger('keydown', {
+            key: 'Enter',
+        });
+        await flushPromises();
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/_kinetix/forms/geocode?token=tok&q=Z%C3%B3calo',
+        );
+
+        const places = wrapper.findAll('ul button');
+        expect(places.map((place) => place.text())).toEqual([
+            'Zócalo',
+            'Zócalo 2',
+        ]);
+
+        await places[1].trigger('click');
+        expect(emitted(wrapper)).toEqual([
+            { latitude: 19.5, longitude: -99.2, radius: 150 },
+        ]);
+    });
+
+    it('says when nothing was found or the search failed', async () => {
+        fetchMock.mockResolvedValueOnce({ results: [] });
+        const wrapper = await mountPicker();
+        const input = wrapper.get('input[type="search"]');
+
+        await input.setValue('Nowhere');
+        await input.trigger('keydown', { key: 'Enter' });
+        await flushPromises();
+        expect(wrapper.get('[role="status"]').text()).toBe('No places found.');
+
+        fetchMock.mockRejectedValueOnce(new Error('502'));
+        await input.trigger('keydown', { key: 'Enter' });
+        await flushPromises();
+        expect(wrapper.get('[role="status"]').text()).toBe(
+            'Search unavailable.',
+        );
+    });
+
+    it("locates the form's address and places the best match", async () => {
+        fetchMock.mockResolvedValue({
+            results: [
+                { label: 'Av. 1, CDMX', latitude: 19.4, longitude: -99.1 },
+            ],
+        });
+        const wrapper = await mountPicker({
+            config: config({ geocodeFrom: ['address', 'reference'] }),
+            values: {
+                address: {
+                    line1: 'Av. 1',
+                    cityId: '9',
+                    city: 'CDMX',
+                    line2: '',
+                },
+                reference: 'Near the park',
+            },
+        });
+
+        const locate = wrapper
+            .findAll('button')
+            .find((button) => button.text().includes('locate_from_address'));
+        await locate!.trigger('click');
+        await flushPromises();
+
+        expect(fetchMock.mock.calls[0][0]).toContain(
+            `q=${encodeURIComponent('Av. 1, CDMX, Near the park').replace(/%20/g, '+')}`,
+        );
+        expect(emitted(wrapper)).toEqual([
+            { latitude: 19.4, longitude: -99.1, radius: 150 },
+        ]);
+    });
+
+    it('asks for the address before locating it', async () => {
+        const wrapper = await mountPicker({
+            config: config({ geocodeFrom: ['address'] }),
+            values: { address: null },
+        });
+
+        const locate = wrapper
+            .findAll('button')
+            .find((button) => button.text().includes('locate_from_address'));
+        await locate!.trigger('click');
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(wrapper.get('[role="status"]').text()).toBe(
+            'Fill in the address first.',
+        );
+    });
+
+    it("uses the device's location", async () => {
+        const getCurrentPosition = vi.fn((success: PositionCallback) =>
+            success({
+                coords: { latitude: 10, longitude: 20 },
+            } as GeolocationPosition),
+        );
+        vi.stubGlobal('navigator', {
+            ...navigator,
+            geolocation: { getCurrentPosition },
+        });
+
+        const wrapper = await mountPicker({
+            config: config({ myLocation: true, searchable: false }),
+        });
+        const button = wrapper
+            .findAll('button')
+            .find((candidate) => candidate.text().includes('use_my_location'));
+        await button!.trigger('click');
+
+        expect(emitted(wrapper)).toEqual([
+            { latitude: 10, longitude: 20, radius: 150 },
+        ]);
+
+        vi.unstubAllGlobals();
+    });
+
+    it('still takes coordinates when the map cannot be drawn', async () => {
+        map = null;
+        const wrapper = await mountPicker();
+
+        expect(wrapper.text()).toContain("The map can't be shown.");
+
+        const [latitude, longitude] = wrapper.findAll(
+            'input[inputmode="decimal"]',
+        );
+        await latitude.setValue('1');
+        await longitude.setValue('2');
+
+        expect(emitted(wrapper)).toEqual([
+            { latitude: 1, longitude: 2, radius: 150 },
+        ]);
+    });
+
+    it("points the field's label at the search, or at the latitude without one", async () => {
+        const searchable = await mountPicker({ id: 'f-location' });
+        expect(searchable.get('input[type="search"]').attributes('id')).toBe(
+            'f-location',
+        );
+
+        const plain = await mountPicker({
+            id: 'f-location',
+            config: config({ searchable: false }),
+        });
+        expect(plain.get('input[inputmode="decimal"]').attributes('id')).toBe(
+            'f-location',
+        );
+    });
+});

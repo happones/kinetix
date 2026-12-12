@@ -13,6 +13,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.315.0] - 2026-12-12
+
+### Added
+
+- **Maps:** a new `MapPicker` form field for a point on a map, with an optional radius around it (a geofence). People search an address, use their device's location, click the map, drag the pin, or type the coordinates. The value `{latitude, longitude, radius}` is kept in its own columns (`->latitude('latitude')->longitude('longitude')->radius('geofence_radius', min: 10, max: 5000, default: 150)`) or in one array attribute. It validates itself (ranges, both coordinates or neither, radius bounds). `->geocodeFrom(['address'])` places the pin from the address fields of the same form. The latitude and longitude inputs are always there: they are the keyboard and screen-reader path, and the fallback when the map can't be drawn. `KinetixMapPicker.vue`, `composables/kinetixMaps.ts`, `kinetixMapLeaflet.ts`, `kinetixMapGoogle.ts`, `kinetixMapGl.ts`, `kinetixMapShapes.ts`, `useKinetixMap.ts` **(published)**. See the new Maps docs page.
+- **Maps:** map drivers for Leaflet (OpenStreetMap, the default, no key), Google Maps, Mapbox GL and MapLibre GL, behind one small interface (`KinetixMapView`). Kinetix never imports a map library: the app installs one and registers it with `registerKinetixMaps()`. Google needs no package (Kinetix loads its script with the browser key). Only each driver's public settings reach the browser.
+- **Maps:** address search on the server through geocoders: Nominatim, Google and Mapbox, or a class of your own (`Happones\Kinetix\Maps\Geocoder`). The new endpoint `GET {prefix}/forms/geocode` takes a signed token (user and team) naming the geocoder, so the keys stay on the server. It is throttled per user (`kinetix-geocode`) and cached on the server and in the browser.
+- **Maps:** new config section `kinetix.maps` (`driver`, `drivers`, `center`, `zoom`, `point_zoom`, `geocoder`, `geocoders`, `geocode_limit`, `geocode_cache`, `browser_cache`, `geocode_throttle`). `kinetix:doctor` reports a secret Mapbox token sent to the browser, an unknown geocoder, and a Google or Mapbox driver without its key.
+- **Forms:** field types of the app's own. A `Field` subclass names its type in `getType()` and sends settings from the new `clientFieldConfig()` (as `fieldConfig`). In the browser, `registerKinetixFormField('type', { component | loader, props })` from `Form/kinetixFormFieldRegistry.ts` **(published)** renders it, with the `value` / `update:value` contract of every Kinetix control. A lazy one downloads with the form's other field types. Built-in types can't be replaced.
+- **Forms:** a field can keep one value in several attributes by implementing `Forms\Contracts\WritesAttributes`. The form fills it from those attributes, `getState()` returns them instead of the field's name, a settings page stores one setting per attribute, and an attach form checks each of them against the pivot columns.
+- Every new string ships in the 8 locales **(published)**.
+
+### Upgrade notes
+
+- `Field` gains a protected method, `clientFieldConfig(?Model $record = null): ?array`. If one of your field classes already has a method with that name, rename it: a different signature is a fatal error on load, and a compatible one would be sent to the browser as `fieldConfig`.
+- To use `MapPicker`, install the map library of your driver and register it (see the Maps docs). Nothing changes for forms without one.
+- The new config keys reach your config through the merge; nothing to add by hand.
+
 ## [0.314.0] - 2026-12-12
 
 ### Added

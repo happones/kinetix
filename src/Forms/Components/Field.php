@@ -669,7 +669,20 @@ abstract class Field extends Component
             weekStartsOn: $this->rangeConfig()['weekStartsOn'] ?? null,
             conditions: $conditions === [] ? null : $conditions,
             constraints: FieldConstraints::from($rules, $this->getType()),
+            fieldConfig: $this->clientFieldConfig($record),
         );
+    }
+
+    /**
+     * What a field type of the app's own sends to its component (registered
+     * with `registerKinetixFormField()`), as `fieldConfig`. Never put a secret
+     * here: it reaches the browser.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function clientFieldConfig(?Model $record = null): ?array
+    {
+        return null;
     }
 
     /**

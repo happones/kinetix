@@ -11,6 +11,7 @@ use Happones\Kinetix\Credentials\IdentityResolver;
 use Happones\Kinetix\Credentials\PasswordPolicy;
 use Happones\Kinetix\Entitlements\Entitlement;
 use Happones\Kinetix\Entitlements\EntitlementRegistry;
+use Happones\Kinetix\Maps\KinetixMaps;
 use Happones\Kinetix\Membership\MemberActivationNotification;
 use Happones\Kinetix\Membership\MemberFields;
 use Happones\Kinetix\Membership\MemberProvision;
@@ -116,6 +117,7 @@ class DoctorCommand extends Command
         $this->checkIndexes();
         $this->checkWebhookSecrets();
         $this->checkChannelPhoneCountries();
+        $this->checkMaps();
         $this->checkTokenTeamColumn();
         $this->checkConfidentialEnvelopes();
         $this->checkThrottles();
@@ -1228,6 +1230,36 @@ class DoctorCommand extends Command
             $this->warn_('Tokens', "{$unsealed} token(s) carry no team seal",
                 'They are listed in every team and pass kinetix.token-team without a team; revoke and re-issue them, '
                 .'or set tokens.require_team to refuse them.');
+        }
+    }
+
+    /**
+     * The map settings reach the browser: a secret Mapbox token (`sk.`)
+     * there is published to everyone who opens a form. A driver without its
+     * key draws no map, and an unknown geocoder breaks every map field.
+     */
+    protected function checkMaps(): void
+    {
+        $token = config('kinetix.maps.drivers.mapbox.token');
+
+        if (is_string($token) && str_starts_with($token, 'sk.')) {
+            $this->error_('Maps', 'maps.drivers.mapbox.token is a secret token, and it is sent to the browser',
+                'Use a public token (pk.…) for the map, and keep the secret one in maps.geocoders.mapbox.token.');
+        }
+
+        $driver = config('kinetix.maps.driver', 'leaflet');
+        $needs  = ['google' => 'key', 'mapbox' => 'token'];
+
+        if (is_string($driver) && isset($needs[$driver]) && ! filled(config("kinetix.maps.drivers.{$driver}.{$needs[$driver]}"))) {
+            $this->warn_('Maps', "the {$driver} map driver has no {$needs[$driver]}, so map fields show no map",
+                "Set maps.drivers.{$driver}.{$needs[$driver]}, or use another driver.");
+        }
+
+        $geocoder = config('kinetix.maps.geocoder');
+
+        if (is_string($geocoder) && $geocoder !== '' && ! app(KinetixMaps::class)->exists($geocoder)) {
+            $this->error_('Maps', "maps.geocoder names [{$geocoder}], which is not in maps.geocoders",
+                'Add it to maps.geocoders, name a Geocoder class, or set maps.geocoder to null to turn the address search off.');
         }
     }
 

@@ -53,6 +53,7 @@ final class KinetixThrottle
         'kinetix-relation-picker'      => ['search.relation_throttle', '60,1', null],
         'kinetix-notification-routing' => ['notification_routing.preview_throttle', '30,1', null],
         'kinetix-uploads'              => ['filesystem.upload_throttle', '60,1', null],
+        'kinetix-geocode'              => ['maps.geocode_throttle', '30,1', null],
     ];
 
     /**

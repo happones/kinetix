@@ -1238,6 +1238,56 @@ return [
         ],
     ],
 
+    // ── Maps (MapPicker) ─────────────────────────────────────────── docs: maps
+    'maps' => [
+        // Who draws the map: leaflet | google | mapbox | maplibre. The app
+        // registers the driver's library (registerKinetixMaps()).
+        'driver' => env('KINETIX_MAPS_DRIVER', 'leaflet'),
+
+        // Each driver's settings. They reach the browser: only public keys.
+        'drivers' => [
+            'leaflet' => [
+                'tiles'       => env('KINETIX_MAPS_TILES', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+                'attribution' => '&copy; OpenStreetMap contributors',
+                'max_zoom'    => 19,
+            ],
+            'google' => [
+                'key'    => env('KINETIX_MAPS_GOOGLE_BROWSER_KEY'),
+                'map_id' => env('KINETIX_MAPS_GOOGLE_MAP_ID'),
+            ],
+            'mapbox' => [
+                'token' => env('KINETIX_MAPS_MAPBOX_PUBLIC_TOKEN'),
+                'style' => env('KINETIX_MAPS_MAPBOX_STYLE', 'mapbox://styles/mapbox/streets-v12'),
+            ],
+            'maplibre' => [
+                'style' => env('KINETIX_MAPS_MAPLIBRE_STYLE', 'https://demotiles.maplibre.org/style.json'),
+            ],
+        ],
+
+        // Where an empty map opens ([lat, lng], zoom), and the zoom on a point.
+        'center'     => [20.0, 0.0],
+        'zoom'       => 2,
+        'point_zoom' => 16,
+
+        // The address search: a geocoders entry, or null to turn it off.
+        'geocoder'  => env('KINETIX_MAPS_GEOCODER', 'nominatim'),
+        'geocoders' => [
+            'nominatim' => [
+                'driver' => 'nominatim',
+                'url'    => env('KINETIX_MAPS_NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
+                'email'  => env('KINETIX_MAPS_NOMINATIM_EMAIL'),
+            ],
+            'google' => ['driver' => 'google', 'key' => env('KINETIX_MAPS_GOOGLE_SERVER_KEY')],
+            'mapbox' => ['driver' => 'mapbox', 'token' => env('KINETIX_MAPS_MAPBOX_SERVER_TOKEN')],
+        ],
+
+        // Results per search; seconds answers stay cached (server, browser).
+        'geocode_limit'    => 5,
+        'geocode_cache'    => 86400,
+        'browser_cache'    => 3600,
+        'geocode_throttle' => '30,1',
+    ],
+
     // ── Language switcher ───────────────────────────────────────── docs: locale
     // The choice lives in the session (and on the user with the migration);
     // the `kinetix.locale` middleware applies it.

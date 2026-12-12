@@ -92,6 +92,7 @@ export default withMermaid(
           { text: "Kanban", link: "/kanban" },
           { text: "Calendar", link: "/calendar" },
           { text: "Forms", link: "/forms" },
+          { text: "Maps", link: "/maps" },
           { text: "Search", link: "/search" },
           { text: "Media Library", link: "/media-library" },
           { text: "Lightbox", link: "/lightbox" },
