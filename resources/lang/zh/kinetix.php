@@ -613,6 +613,8 @@ return [
     'activity_event_created'                => '已创建',
     'activity_event_updated'                => '已更新',
     'activity_event_deleted'                => '已删除',
+    'activity_event_restored'               => '已恢复',
+    'activity_event_force_deleted'          => '已永久删除',
     'activity_by'                           => '由 :name',
     'activity_system'                       => '系统',
     'activity_empty'                        => '暂无活动。',

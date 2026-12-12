@@ -13,6 +13,14 @@ export const i18n = createI18n({
     messages: {
         en: {
             kinetix: {
+                // activity log
+                activity_event_created: 'Created',
+                activity_event_updated: 'Updated',
+                activity_event_deleted: 'Deleted',
+                activity_event_restored: 'Restored',
+                activity_event_force_deleted: 'Permanently deleted',
+                activity_by: 'by {name}',
+                activity_system: 'System',
                 // click-to-copy
                 copy: 'Copy',
                 close: 'Close',

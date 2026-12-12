@@ -204,6 +204,41 @@ class ActivityTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_the_feed_carries_the_description_and_the_app_labels_for_its_events(): void
+    {
+        config()->set('kinetix.activity.event_labels', [
+            'approved'       => 'activity.approved',
+            'synced'         => 'Synced from the ERP',
+            'catalog.merged' => 'Merged',
+            'broken'         => ['not', 'a', 'label'],
+        ]);
+        app('translator')->addLines(['activity.approved' => 'Aprobado'], 'es');
+        app()->setLocale('es');
+
+        $this->actingAs(ActivityUser::create(['name' => 'Support']));
+        $product = LoggedProduct::create(['name' => 'A']);
+
+        KinetixActivity::log('restored', $product, ['reason' => 'Ticket 42'], description: 'Support fix: Ticket 42');
+
+        foreach (['approved', 'synced', 'catalog.merged', 'broken'] as $event) {
+            KinetixActivity::log($event, $product);
+        }
+
+        $entries = collect($this->actingAs($this->manager())
+            ->getJson('/_kinetix/activity?subject_type='.urlencode(LoggedProduct::class).'&subject_id='.$product->id)
+            ->assertOk()
+            ->json('data'))
+            ->keyBy('event');
+
+        $this->assertSame('Support fix: Ticket 42', $entries['restored']['description']);
+        $this->assertNull($entries['restored']['eventLabel'], 'Kinetix labels its own events in the browser');
+        $this->assertNull($entries['created']['eventLabel']);
+        $this->assertSame('Aprobado', $entries['approved']['eventLabel'], 'a translation key is translated');
+        $this->assertSame('Synced from the ERP', $entries['synced']['eventLabel'], 'text is kept as it is');
+        $this->assertSame('Merged', $entries['catalog.merged']['eventLabel'], 'a dotted event is one key');
+        $this->assertNull($entries['broken']['eventLabel']);
+    }
+
     public function test_prune_deletes_old_entries(): void
     {
         $this->actingAs(ActivityUser::create(['name' => 'Editor']));

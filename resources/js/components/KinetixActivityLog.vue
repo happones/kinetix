@@ -10,7 +10,8 @@ import type { KinetixActivityEntry } from '@/types/kinetix';
  * A team-scoped activity timeline. Drop it in globally, or scope it to one record
  * (per feature) by passing `subject-type` + `subject-id` — e.g. on a product's
  * show page to see that product's change history. Self-loading and paginated
- * ("load more"); descriptions are composed from i18n so they translate.
+ * ("load more"); event labels come from i18n so they translate, and an entry's
+ * own description shows under its header.
  */
 const props = defineProps<{
     subjectType?: string;
@@ -47,12 +48,36 @@ async function fetchPage(page: number): Promise<void> {
 
 onMounted(() => fetchPage(1));
 
-function eventLabel(event: string): string {
-    const key = `kinetix.activity_event_${event}`;
+/**
+ * The app's own label first (`kinetix.activity.event_labels`, translated on
+ * the server), then Kinetix's `activity_event_*` key for the event in
+ * snake_case (`forceDeleted` → `activity_event_force_deleted`), then the raw
+ * event name.
+ */
+function eventLabel(entry: KinetixActivityEntry): string {
+    if (entry.eventLabel) {
+        return entry.eventLabel;
+    }
+
+    const snake = entry.event
+        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+        .toLowerCase();
+    const key = `kinetix.activity_event_${snake}`;
     const label = t(key);
 
-    // Unknown/custom events fall back to the raw event name.
-    return label === key ? event : label;
+    return label === key ? entry.event : label;
+}
+
+/**
+ * The entry's description, unless it only repeats the event name (the
+ * activitylog driver stores the event there when none was given).
+ */
+function description(entry: KinetixActivityEntry): string | null {
+    const text = entry.description?.trim() ?? '';
+
+    return text !== '' && text.toLowerCase() !== entry.event.toLowerCase()
+        ? text
+        : null;
 }
 
 /** Longest value a change line shows; the full one is in its tooltip. */
@@ -136,7 +161,7 @@ const zoned = useKinetixZonedTime();
             >
                 <div class="gap-2 flex items-baseline justify-between">
                     <span class="text-sm font-medium text-foreground">
-                        {{ eventLabel(entry.event) }}
+                        {{ eventLabel(entry) }}
                         <span class="font-normal text-muted-foreground">
                             {{
                                 entry.causerName
@@ -155,6 +180,13 @@ const zoned = useKinetixZonedTime();
                         {{ zoned.format(entry.createdAt) }}
                     </time>
                 </div>
+
+                <p
+                    v-if="description(entry)"
+                    class="mt-1 text-sm [overflow-wrap:anywhere] whitespace-pre-line text-foreground"
+                >
+                    {{ description(entry) }}
+                </p>
 
                 <ul
                     v-if="changeList(entry).length"

@@ -647,13 +647,15 @@ return [
     'settings_saved' => 'Configurações salvas.',
 
     // Registro de atividade
-    'activity_event_created' => 'Criado',
-    'activity_event_updated' => 'Atualizado',
-    'activity_event_deleted' => 'Excluído',
-    'activity_by'            => 'por :name',
-    'activity_system'        => 'Sistema',
-    'activity_empty'         => 'Ainda não há atividade.',
-    'activity_load_more'     => 'Carregar mais',
+    'activity_event_created'       => 'Criado',
+    'activity_event_updated'       => 'Atualizado',
+    'activity_event_deleted'       => 'Excluído',
+    'activity_event_restored'      => 'Restaurado',
+    'activity_event_force_deleted' => 'Excluído permanentemente',
+    'activity_by'                  => 'por :name',
+    'activity_system'              => 'Sistema',
+    'activity_empty'               => 'Ainda não há atividade.',
+    'activity_load_more'           => 'Carregar mais',
 
     // Personificação
     'impersonate'         => 'Personificar',

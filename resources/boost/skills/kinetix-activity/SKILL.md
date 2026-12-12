@@ -37,6 +37,8 @@ php artisan migrate
     'teams'          => env('KINETIX_ACTIVITY_TEAMS', false),
     'per_page'       => env('KINETIX_ACTIVITY_PER_PAGE', 15),
     'retention_days' => env('KINETIX_ACTIVITY_RETENTION_DAYS', 365),
+    // event => translation key (or text): labels for the app's own events.
+    'event_labels'   => [],
 ],
 ```
 
@@ -102,9 +104,19 @@ Self-loading, paginated ("load more") timeline. Scope per record with
 <KinetixActivityLog />
 ```
 
-Descriptions are composed from i18n (`activity_event_*`, `activity_by`,
-`activity_system`) so "Created by Jane" / "Actualizado por Mo" translate across
-en/es/fr/pt. For a custom UI use `useKinetixActivity().load(params)`.
+Each line is composed from i18n (`activity_event_*`, `activity_by`,
+`activity_system`) so "Created by Jane" / "Restaurado por Mo" translate into every
+shipped locale. Kinetix labels `created`, `updated`, `deleted`, `restored` and
+`force_deleted` (camelCase events read the snake_case key). Label the app's own
+events with `activity.event_labels` (`'approved' => 'activity.approved'`): the server
+translates it into the entry's `eventLabel`, which wins over Kinetix's label. Never
+add keys to the published `lang/{locale}/kinetix.php`: `kinetix:upgrade` overwrites it.
+
+The entry's `description` shows under its line (plain text), unless it only repeats
+the event name. Record the reason for a change there:
+`KinetixActivity::log('restored', $record, ['reason' => $reason], description: $reason)`.
+
+For a custom UI use `useKinetixActivity().load(params)`.
 
 ## UUID / ULID Host Models
 

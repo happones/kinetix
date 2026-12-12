@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.314.0] - 2026-12-12
+
+### Added
+
+- **Activity:** the activity log shows an entry's `description` under its line, so the reason recorded with a change (`KinetixActivity::log('restored', $record, $properties, description: 'Support fix: Ticket 42')`) reaches the team that reads the feed. A description that only repeats the event name (what the activitylog driver stores when none was given) is not shown. `KinetixActivityLog.vue` **(published)**.
+- **Activity:** `restored` and `force_deleted` have labels in every locale (`activity_event_restored`, `activity_event_force_deleted`) **(published)**. A camelCase event (`forceDeleted`) reads the snake_case key. Before, such an entry showed its raw English name ("restored by Support") in every language.
+- **Activity:** `kinetix.activity.event_labels` labels an app's own events: event => translation key (or the text itself). The server translates it in the reader's locale and sends it as `ActivityData::$eventLabel` (`KinetixActivityEntry.eventLabel` in `types/kinetix.ts` **(published)**), which the feed shows before Kinetix's own label. Default `[]`.
+
+### Upgrade notes
+
+- Re-publish the components, types and translations (`kinetix:upgrade` does it). The new config key needs nothing from you: the default reaches your config through the merge.
+- `ActivityData` gains a last constructor argument, `?string $eventLabel = null`. Code that builds it positionally keeps working.
+
 ## [0.313.6] - 2026-12-11
 
 ### Fixed

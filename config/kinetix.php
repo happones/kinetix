@@ -1350,6 +1350,10 @@ return [
         'retention_days' => env('KINETIX_ACTIVITY_RETENTION_DAYS', 365),
 
         'max_per_page' => 100,
+
+        // The feed's label for an event of your own: event => translation key
+        // (or the text itself), e.g. ['approved' => 'activity.approved'].
+        'event_labels' => [],
     ],
 
     // ── Billing (laravel/cashier) ────────────────────────────────── docs: billing

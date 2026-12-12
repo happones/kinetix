@@ -38,6 +38,8 @@ Enable it in `config/kinetix.php` (opt-in, default off):
     'per_page'       => env('KINETIX_ACTIVITY_PER_PAGE', 15),
     // Window kept by kinetix:activity:prune.
     'retention_days' => env('KINETIX_ACTIVITY_RETENTION_DAYS', 365),
+    // Labels for your own events (see "Labels for your own events").
+    'event_labels'   => [],
 ],
 ```
 
@@ -119,10 +121,45 @@ defineProps<{ product: { id: number } }>()
 
 <Screenshot name="activity-log" alt="Activity log feed" />
 
-Entries render a localized line — **`Created by Jane`**, **`Updated by Mo`** — and
-updates list the changed fields. Descriptions are composed from i18n keys
-(`activity_event_*`, `activity_by`, `activity_system`), so they translate across
-en / es / fr / pt.
+Entries render a localized line — **`Created by Jane`**, **`Restored by Mo`** — and
+updates list the changed fields. The line is composed from i18n keys
+(`activity_event_*`, `activity_by`, `activity_system`), so it translates into every
+shipped locale. Kinetix labels `created`, `updated`, `deleted`, `restored` and
+`force_deleted` (an event named in camelCase, such as `forceDeleted`, reads the
+snake_case key). Any other event shows its raw name unless you label it (below).
+
+An entry's `description` shows under its line, so a reason recorded with the change
+reaches whoever reads the feed:
+
+```php
+KinetixActivity::log('restored', $department, ['reason' => 'Ticket 42'], description: 'Support fix: Ticket 42');
+// Restored by Support
+// Support fix: Ticket 42
+```
+
+A description that only repeats the event name is not shown: the
+spatie/laravel-activitylog driver stores the event there when none was given.
+The description is shown as plain text, never as HTML.
+
+### Labels for your own events
+
+Give your events a label in `config/kinetix.php`: a translation key, translated in
+the reader's locale, or the text itself. Your label wins over Kinetix's, so it can
+also rename a built-in event.
+
+```php
+'activity' => [
+    // …
+    'event_labels' => [
+        'approved' => 'activity.approved', // lang/{locale}/activity.php → 'approved' => 'Aprobado'
+        'synced'   => 'Synced from the ERP',
+    ],
+],
+```
+
+The label is resolved on the server and sent as the entry's `eventLabel` (null when
+the event has none). Labels are global, not per team: they name events, they hold
+no team's data.
 
 Need a custom UI? Use the `useKinetixActivity()` composable — `load(params)`
 returns `{ data, pagination }` (filters: `subject_type`, `subject_id`, `event`,

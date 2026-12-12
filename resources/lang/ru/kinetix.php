@@ -613,6 +613,8 @@ return [
     'activity_event_created'                => 'Создано',
     'activity_event_updated'                => 'Обновлено',
     'activity_event_deleted'                => 'Удалено',
+    'activity_event_restored'               => 'Восстановлено',
+    'activity_event_force_deleted'          => 'Удалено навсегда',
     'activity_by'                           => '— :name',
     'activity_system'                       => 'Система',
     'activity_empty'                        => 'Активности пока нет.',

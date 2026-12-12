@@ -609,6 +609,8 @@ return [
     'activity_event_created'                         => 'Erstellt',
     'activity_event_updated'                         => 'Aktualisiert',
     'activity_event_deleted'                         => 'Gelöscht',
+    'activity_event_restored'                        => 'Wiederhergestellt',
+    'activity_event_force_deleted'                   => 'Endgültig gelöscht',
     'activity_by'                                    => 'von :name',
     'activity_system'                                => 'System',
     'activity_empty'                                 => 'Noch keine Aktivität.',

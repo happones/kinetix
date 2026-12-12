@@ -26,6 +26,7 @@ class ActivityData extends Data
         public int|string|null $subjectId,
         public array $changes,
         public ?string $createdAt,
+        public ?string $eventLabel = null,
     ) {}
 
     /**
@@ -33,6 +34,8 @@ class ActivityData extends Data
      * model into one DTO, so the frontend contract is driver-agnostic. The
      * recorded values pass {@see ActivityRedactor::redactFor()}: whatever
      * reads activity through here never sees a secret, old rows included.
+     * `eventLabel` is the app's own label for the event
+     * (`kinetix.activity.event_labels`), in the current locale.
      */
     public static function fromModel(Model $activity): self
     {
@@ -52,10 +55,11 @@ class ActivityData extends Data
         $createdAt   = $activity->getAttribute('created_at');
         $subjectType = $activity->getAttribute('subject_type');
         $subjectType = is_string($subjectType) ? $subjectType : null;
+        $event       = (string) $activity->getAttribute('event');
 
         return new self(
             $activity->getKey(),
-            (string) $activity->getAttribute('event'),
+            $event,
             $activity->getAttribute('description'),
             is_string($causerName) ? $causerName : null,
             $activity->getAttribute('causer_id'),
@@ -68,7 +72,28 @@ class ActivityData extends Data
                 'attributes' => ActivityRedactor::redactFor($subjectType, (array) ($changes['attributes'] ?? [])),
             ],
             $createdAt instanceof \DateTimeInterface ? $createdAt->format(\DateTimeInterface::ATOM) : null,
+            self::eventLabel($event),
         );
+    }
+
+    /**
+     * The label `kinetix.activity.event_labels` gives an event: a translation
+     * key, translated, or the text itself. Null when the app gives none, so
+     * the feed falls back to its own `activity_event_*` labels.
+     */
+    private static function eventLabel(string $event): ?string
+    {
+        // Read as a map: an event name may hold a dot.
+        $labels = config('kinetix.activity.event_labels', []);
+        $label  = is_array($labels) ? ($labels[$event] ?? null) : null;
+
+        if (! is_string($label) || $label === '') {
+            return null;
+        }
+
+        $translated = __($label);
+
+        return is_string($translated) ? $translated : $label;
     }
 
     /**

@@ -1296,6 +1296,8 @@ export interface KinetixActivityEntry {
         attributes: Record<string, unknown>;
     };
     createdAt: string | null;
+    /** The app's own label for the event (`kinetix.activity.event_labels`), translated. */
+    eventLabel: string | null;
 }
 
 /** The paginated activity feed response. */

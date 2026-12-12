@@ -613,6 +613,8 @@ return [
     'activity_event_created'                => '作成',
     'activity_event_updated'                => '更新',
     'activity_event_deleted'                => '削除',
+    'activity_event_restored'               => '復元',
+    'activity_event_force_deleted'          => '完全に削除',
     'activity_by'                           => ':name による',
     'activity_system'                       => 'システム',
     'activity_empty'                        => 'アクティビティはまだありません。',
