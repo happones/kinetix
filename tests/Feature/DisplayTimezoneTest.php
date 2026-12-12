@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Tests\Feature;
 
+use DateTimeZone;
 use Happones\Kinetix\Forms\Components\DatePicker;
 use Happones\Kinetix\Forms\Components\DateTimePicker;
 use Happones\Kinetix\Forms\Form;
@@ -319,8 +320,15 @@ class DisplayTimezoneTest extends TestCase
         $this->assertSame('America/Mexico_City', DisplayTimezone::valid('America/Mexico_City'));
         $this->assertSame('America/Mexico_City', DisplayTimezone::valid('america/mexico_city'));
         $this->assertSame('UTC', DisplayTimezone::valid('UTC'));
-        $this->assertSame('US/Eastern', DisplayTimezone::valid('US/Eastern'));
-        $this->assertSame('EST', DisplayTimezone::valid('EST')); // an IANA zone, unlike CEST
+        // Old IANA aliases, unlike CEST. Some systems leave them out of the
+        // zone data PHP reads (Ubuntu since 24.04 ships them apart, in
+        // tzdata-legacy): there PHP cannot use them, so they are not valid.
+        foreach (['US/Eastern', 'EST'] as $alias) {
+            $known = in_array($alias, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true);
+
+            $this->assertSame($known ? $alias : null, DisplayTimezone::valid($alias), $alias);
+        }
+
         $this->assertSame('+05:30', DisplayTimezone::valid('+05:30'));
         $this->assertSame('-03:00', DisplayTimezone::valid('-03:00'));
 

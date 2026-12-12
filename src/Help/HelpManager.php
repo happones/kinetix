@@ -520,6 +520,10 @@ class HelpManager
      */
     protected function fingerprint(): string
     {
+        // PHP keeps the last file's stat between requests of a long-lived
+        // worker, and some builds keep it after touch(): read fresh mtimes.
+        clearstatcache();
+
         return md5(implode('|', array_map(
             static fn (string $path): string => $path.':'.(string) filemtime($path),
             $this->allMarkdownFiles(),

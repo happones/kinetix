@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.313.6] - 2026-12-11
+
+### Fixed
+
+- **Help Center:** the article index always picks up an edited file. The index is keyed on the files' modification times, but PHP can hand back a stale one: a long-lived worker (Octane) keeps the last file's stat between requests, and some PHP builds (Ubuntu's stock 8.3.6) keep it even after `touch()`. With a single article, the edit never showed. The stat cache is now cleared before the times are read.
+- **Tests:** CI fails again only when something is really broken. Since 0.313.1 the PHP suites failed on GitHub's Ubuntu runners. One test expected `US/Eastern` to be a valid display zone, but Ubuntu 24.04 ships the old zone aliases separately, in `tzdata-legacy`, and the PHP that CI installs reads the system's zone data. Where PHP doesn't know an alias, it isn't valid, and the test now expects that.
+
 ## [0.313.5] - 2026-12-11
 
 ### Security
