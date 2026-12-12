@@ -173,7 +173,8 @@ class ActivityLogger
     }
 
     /**
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>             $filters
+     * @return LengthAwarePaginator<int, Model>
      */
     protected function queryViaNative(array $filters, int $perPage, int $page): LengthAwarePaginator
     {
@@ -184,7 +185,8 @@ class ActivityLogger
     }
 
     /**
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>             $filters
+     * @return LengthAwarePaginator<int, Model>
      */
     protected function queryViaSpatie(array $filters, int $perPage, int $page): LengthAwarePaginator
     {

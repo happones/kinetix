@@ -255,7 +255,8 @@ class FlowsTest extends TestCase
                 'menu' => ['options', ['text' => '¿Qué necesitas?', 'options' => [['id' => 'a', 'label' => 'Precios'], ['id' => 'b', 'label' => 'Horarios']]]],
                 'b'    => ['message', ['text' => 'Abrimos de 9 a 18']],
             ],
-            [['start', 'next', 'menu'], ['menu', 'b', 'b']],
+            [['start', 'next', 'menu'],
+                ['menu', 'b', 'b']],
             ['type' => 'any_message'],
         );
 
@@ -425,8 +426,10 @@ class FlowsTest extends TestCase
                 ['id' => 'tell', 'type' => 'message', 'data' => ['text' => 'Tu pedido {{order_id}} está: {{state}}']],
             ],
             'edges' => [
-                ['source' => 'start', 'target' => 'ask'], ['source' => 'ask', 'target' => 'api'],
-                ['source'                                           => 'api', 'target' => 'wait'], ['source' => 'wait', 'target' => 'tell'],
+                ['source' => 'start', 'target' => 'ask'],
+                ['source' => 'ask', 'target' => 'api'],
+                ['source' => 'api', 'target' => 'wait'],
+                ['source' => 'wait', 'target' => 'tell'],
             ],
         ];
 
@@ -453,8 +456,10 @@ class FlowsTest extends TestCase
         $flow  = $this->flow(['x' => ['message', ['text' => 'saved']]]);
         $graph = [
             'nodes' => [
-                ['id' => 'start', 'type' => 'start'], ['id' => 'api', 'type' => 'http', 'data' => ['url' => 'http://169.254.169.254/latest/meta-data']],
-                ['id'                                       => 'ok', 'type' => 'message', 'data' => ['text' => 'ok']], ['id' => 'err', 'type' => 'message', 'data' => ['text' => 'No pude consultar']],
+                ['id' => 'start', 'type' => 'start'],
+                ['id' => 'api', 'type' => 'http', 'data' => ['url' => 'http://169.254.169.254/latest/meta-data']],
+                ['id' => 'ok', 'type' => 'message', 'data' => ['text' => 'ok']],
+                ['id' => 'err', 'type' => 'message', 'data' => ['text' => 'No pude consultar']],
             ],
             'edges' => [['source' => 'start', 'target' => 'api'], ['source' => 'api', 'target' => 'ok'], ['source' => 'api', 'sourceHandle' => 'error', 'target' => 'err']],
         ];
@@ -505,8 +510,10 @@ class FlowsTest extends TestCase
         $flow  = $this->flow(['x' => ['message', ['text' => 'saved']]]);
         $graph = [
             'nodes' => [
-                ['id' => 'start', 'type' => 'start'], ['id' => 'api', 'type' => 'http', 'data' => ['url' => 'https://93.184.216.34/r']],
-                ['id'                                       => 'ok', 'type' => 'message', 'data' => ['text' => 'ok']], ['id' => 'err', 'type' => 'message', 'data' => ['text' => 'refused']],
+                ['id' => 'start', 'type' => 'start'],
+                ['id' => 'api', 'type' => 'http', 'data' => ['url' => 'https://93.184.216.34/r']],
+                ['id' => 'ok', 'type' => 'message', 'data' => ['text' => 'ok']],
+                ['id' => 'err', 'type' => 'message', 'data' => ['text' => 'refused']],
             ],
             'edges' => [['source' => 'start', 'target' => 'api'], ['source' => 'api', 'target' => 'ok'], ['source' => 'api', 'sourceHandle' => 'error', 'target' => 'err']],
         ];

@@ -450,7 +450,7 @@ final class InertiaEntryFile
             $after  = $from + 3;
         }
 
-        if ($params === null || $after === null || ! $this->is($after, 'punct', '{') || $this->matching($after) !== $to) {
+        if ($params === null || ! $this->is($after, 'punct', '{') || $this->matching($after) !== $to) {
             return [null, null];
         }
 

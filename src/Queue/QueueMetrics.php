@@ -58,13 +58,7 @@ class QueueMetrics
             $jobs = collect(app('queue.failer')->all())
                 ->sortByDesc('failed_at')
                 ->take($limit)
-                ->map(fn ($job): array => [
-                    'id'         => $job->id,
-                    'connection' => $job->connection ?? null,
-                    'queue'      => $job->queue      ?? null,
-                    'name'       => $this->jobName($job->payload ?? null),
-                    'failedAt'   => isset($job->failed_at) ? (string) $job->failed_at : null,
-                ])
+                ->map(fn (object $job): array => $this->failedJobRow($job))
                 ->values()
                 ->all();
 
@@ -72,6 +66,26 @@ class QueueMetrics
         } catch (Throwable) {
             return [];
         }
+    }
+
+    /**
+     * One failed job as the dashboard lists it. The failer hands back plain
+     * database rows, so every column is read as optional.
+     *
+     * @return array{id: int|string, connection: string|null, queue: string|null, name: string, failedAt: string|null}
+     */
+    private function failedJobRow(object $job): array
+    {
+        $payload  = data_get($job, 'payload');
+        $failedAt = data_get($job, 'failed_at');
+
+        return [
+            'id'         => data_get($job, 'id'),
+            'connection' => data_get($job, 'connection'),
+            'queue'      => data_get($job, 'queue'),
+            'name'       => $this->jobName(is_string($payload) ? $payload : null),
+            'failedAt'   => $failedAt === null ? null : (string) $failedAt,
+        ];
     }
 
     /**

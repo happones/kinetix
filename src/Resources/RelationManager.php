@@ -622,7 +622,7 @@ abstract class RelationManager implements Arrayable, JsonSerializable
             $this->relatedResource();
         }
 
-        if ($modalModes !== [] && $descriptor !== null) {
+        if ($modalModes !== []) {
             $this->wireRecordModals($table, $relation, $descriptor, $modalModes);
         }
 

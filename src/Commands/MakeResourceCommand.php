@@ -213,8 +213,8 @@ class MakeResourceCommand extends Command
 
             foreach ($columns as $column) {
                 $colName    = $column['name'];
-                $colType    = strtolower($column['type_name'] ?? 'string');
-                $isNullable = $column['nullable'] ?? true;
+                $colType    = strtolower($column['type_name']);
+                $isNullable = $column['nullable'];
 
                 if (in_array($colName, $serverOwned, true)) {
                     continue;

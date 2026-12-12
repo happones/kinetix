@@ -1985,7 +1985,7 @@ class DoctorCommand extends Command
         $expected = array_map('strtolower', $columns);
 
         foreach (Schema::getIndexes($table) as $index) {
-            $indexed = array_map(static fn (mixed $column): string => strtolower((string) $column), (array) ($index['columns'] ?? []));
+            $indexed = array_map(static fn (mixed $column): string => strtolower((string) $column), $index['columns']);
 
             if (array_slice($indexed, 0, count($expected)) === $expected) {
                 return true;

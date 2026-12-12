@@ -333,7 +333,7 @@ class ImportExportNotificationTest extends TestCase
             CustomMessageImporter::class,
             'kinetix-imports/widgets.csv',
             ['delimiter' => ',', 'enclosure' => '"', 'skipLines' => 0, 'hasHeader' => true],
-            ['name'      => 0],
+            ['name' => 0],
             NotifyRecipient::class,
             $user->id,
         ))->handle();
@@ -379,7 +379,7 @@ class ImportExportNotificationTest extends TestCase
             LabelledWidgetImporter::class,
             'kinetix-imports/labelled.csv',
             ['delimiter' => ',', 'enclosure' => '"', 'skipLines' => 0, 'hasHeader' => true],
-            ['name'      => 0],
+            ['name' => 0],
             NotifyRecipient::class,
             $user->id,
         ))->handle();
@@ -404,7 +404,7 @@ class ImportExportNotificationTest extends TestCase
             NotifyWidgetImporter::class,
             'kinetix-imports/widgets.csv',
             ['delimiter' => ',', 'enclosure' => '"', 'skipLines' => 0, 'hasHeader' => true],
-            ['name'      => 0],
+            ['name' => 0],
             NotifyRecipient::class,
             $user->id,
         ))->handle();
@@ -420,7 +420,7 @@ class ImportExportNotificationTest extends TestCase
             FlakyRowImporter::class,
             'kinetix-imports/widgets2.csv',
             ['delimiter' => ',', 'enclosure' => '"', 'skipLines' => 0, 'hasHeader' => true],
-            ['name'      => 0],
+            ['name' => 0],
             NotifyRecipient::class,
             $user2->id,
         ))->handle();

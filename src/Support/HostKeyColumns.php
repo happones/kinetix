@@ -94,7 +94,7 @@ class HostKeyColumns
             }
 
             $expected  = HostKeys::type($declared['kind']);
-            $actual    = strtolower((string) ($info['type_name'] ?? ''));
+            $actual    = strtolower($info['type_name']);
             $isInteger = in_array($actual, static::INTEGER_TYPES, true);
 
             if (($expected === 'bigint') === $isInteger) {
@@ -104,8 +104,8 @@ class HostKeyColumns
             $found[] = [
                 ...$declared,
                 'expected' => $expected,
-                'actual'   => (string) ($info['type'] ?? $actual),
-                'nullable' => (bool) ($info['nullable'] ?? false),
+                'actual'   => $info['type'],
+                'nullable' => $info['nullable'],
             ];
         }
 

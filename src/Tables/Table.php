@@ -1283,7 +1283,7 @@ class Table implements Arrayable, JsonSerializable
      * inlines everything on one row when it is wide; 'inline' or 'stacked'
      * force one arrangement at every width.
      *
-     * @param 'auto'|'inline'|'stacked' $layout
+     * @param string $layout 'auto', 'inline' or 'stacked'
      */
     public function toolbarLayout(string $layout): static
     {

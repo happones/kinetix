@@ -68,7 +68,7 @@ class ReconcileSubscription extends Subscription
         return $this;
     }
 
-    public function cancel()
+    public function cancel($options = [])
     {
         static::$calls[] = 'cancel:'.$this->stripe_id;
 

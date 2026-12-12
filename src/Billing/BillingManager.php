@@ -525,11 +525,13 @@ class BillingManager
      */
     public function paymentMethods(): array
     {
-        if (! method_exists($this->billable, 'paymentMethods')) {
+        $billable = $this->billable;
+
+        if (! method_exists($billable, 'paymentMethods')) {
             return [];
         }
 
-        return $this->readFromStripe(fn (): array => $this->billable->paymentMethods()
+        return $this->readFromStripe(static fn (): array => $billable->paymentMethods()
             ->map(static fn ($pm): array => [
                 'id'       => $pm->id,
                 'brand'    => $pm->card->brand,
@@ -543,11 +545,13 @@ class BillingManager
 
     public function defaultPaymentMethodId(): ?string
     {
-        if (! method_exists($this->billable, 'defaultPaymentMethod')) {
+        $billable = $this->billable;
+
+        if (! method_exists($billable, 'defaultPaymentMethod')) {
             return null;
         }
 
-        return $this->readFromStripe(fn (): ?string => $this->billable->defaultPaymentMethod()?->id, null);
+        return $this->readFromStripe(static fn (): ?string => $billable->defaultPaymentMethod()?->id, null);
     }
 
     /**
@@ -555,11 +559,13 @@ class BillingManager
      */
     public function invoices(): array
     {
-        if (! method_exists($this->billable, 'invoices')) {
+        $billable = $this->billable;
+
+        if (! method_exists($billable, 'invoices')) {
             return [];
         }
 
-        return $this->readFromStripe(fn (): array => $this->billable->invoices()
+        return $this->readFromStripe(static fn (): array => $billable->invoices()
             ->map(static fn ($invoice): array => [
                 'id'     => $invoice->id,
                 'date'   => $invoice->date()->toFormattedDateString(),

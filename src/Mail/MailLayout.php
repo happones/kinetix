@@ -28,7 +28,7 @@ final class MailLayout
     public static function content(string $html): Content
     {
         return self::enabled()
-            ? new Content(markdown: self::VIEW, with: ['body' => self::htmlBlock($html)])
+            ? (new Content(with: ['body' => self::htmlBlock($html)]))->markdown(self::VIEW)
             : new Content(htmlString: $html);
     }
 

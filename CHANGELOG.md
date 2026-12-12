@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.313.3] - 2026-12-11
+
+### Fixed
+
+- **Tests:** the billing test double of a Cashier subscription accepts Cashier 16.12's `cancel(array $options = [])`. The suite failed to load on the latest Cashier.
+
+### Changed
+
+- The development lock moves to the latest compatible versions (Laravel 13.46, Cashier 16.12, PhpSpreadsheet 5.12, Symfony 8.2, PHPStan 2.4, Pint 1.32), clearing every `composer audit` advisory in it. Hosts resolve their own versions: nothing changes in what Kinetix requires.
+- Internal code reads the shapes Laravel 12+ guarantees (`Schema::getColumns()`, `Schema::getIndexes()`) without fallbacks that no longer apply, and the failed-jobs list reads each row through one helper. Behaviour is unchanged.
+
 ## [0.313.2] - 2026-12-11
 
 ### Fixed
