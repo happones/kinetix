@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.313.4] - 2026-12-11
+
+### Fixed
+
+- **Migrations (published):** the ten migrations that read `Schema::getIndexes()` or `Schema::getColumns()` (`000028`, `000030`, `000045`–`000052`) no longer fall back on keys Laravel always returns. An app whose static analysis covers `database/migrations` failed 21 checks with PHPStan 2.4 and Larastan 3.16. Behaviour is unchanged. Kinetix's own analysis now covers its migrations.
+
+### Upgrade notes
+
+- Only if your static analysis covers `database/migrations`: copy those ten files again from `vendor/happones/kinetix/database/migrations/` over your published copies. They keep their names, and the ones that already ran don't run again.
+
 ## [0.313.3] - 2026-12-11
 
 ### Fixed

@@ -6,6 +6,7 @@ parameters:
 
     paths:
         - src
+        - database/migrations
         # Host-shaped calls into the public API: see tests/Types/HostUsage.php.
         - tests/Types
 

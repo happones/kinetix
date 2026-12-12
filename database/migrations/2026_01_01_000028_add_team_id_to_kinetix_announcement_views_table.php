@@ -67,7 +67,7 @@ return new class extends Migration
     protected function hasUniqueOnUserAlone(): bool
     {
         foreach (Schema::getIndexes('kinetix_announcement_views') as $index) {
-            if (($index['unique'] ?? false) && ($index['columns'] ?? []) === ['user_id']) {
+            if ($index['unique'] && $index['columns'] === ['user_id']) {
                 return true;
             }
         }

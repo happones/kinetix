@@ -51,8 +51,8 @@ return new class extends Migration
     protected function alreadyWide(): bool
     {
         foreach (Schema::getColumns($this->table) as $column) {
-            if (strcasecmp((string) ($column['name'] ?? ''), $this->column) === 0) {
-                return EncryptedWithPlaintextFallback::fits((string) ($column['type_name'] ?? ''), (string) ($column['type'] ?? ''));
+            if (strcasecmp($column['name'], $this->column) === 0) {
+                return EncryptedWithPlaintextFallback::fits($column['type_name'], $column['type']);
             }
         }
 

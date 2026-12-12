@@ -45,7 +45,7 @@ return new class extends Migration
         }
 
         foreach (Schema::getIndexes('kinetix_announcements') as $index) {
-            if (($index['name'] ?? '') === 'kinetix_announcements_feed_index') {
+            if ($index['name'] === 'kinetix_announcements_feed_index') {
                 return true;
             }
         }

@@ -68,7 +68,7 @@ return new class extends Migration
         $expected = array_map('strtolower', $this->columns);
 
         foreach (Schema::getIndexes($this->table) as $index) {
-            $columns = array_map(static fn (mixed $column): string => strtolower((string) $column), (array) ($index['columns'] ?? []));
+            $columns = array_map(static fn (mixed $column): string => strtolower((string) $column), $index['columns']);
 
             if (array_slice($columns, 0, count($expected)) === $expected) {
                 return true;
@@ -81,7 +81,7 @@ return new class extends Migration
     protected function hasOwnIndex(): bool
     {
         foreach (Schema::getIndexes($this->table) as $index) {
-            if (strtolower((string) ($index['name'] ?? '')) === $this->index) {
+            if (strtolower($index['name']) === $this->index) {
                 return true;
             }
         }
