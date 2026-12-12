@@ -359,6 +359,14 @@ payment confirmed (3-D Secure), Cashier has already saved the subscription as
 confirmed, so a payer who leaves the confirmation page keeps the plan they had.
 Subscribing again cancels that abandoned `incomplete` subscription first.
 
+When a billable has more than one subscription of the type (a duplicate
+created in the Stripe dashboard, or one from before
+[One subscription per billable](#one-subscription-per-billable)), the plan,
+the billing page, `cancel()`, `resume()` and plan changes all use the newest
+one that is still valid, and the newest of all only when none is. A newer
+duplicate that was canceled does not take away the plan the older one still
+pays for.
+
 A new subscription is created with Cashier's `allowPaymentFailures()`: Stripe
 charges the card right away, off-session, so a card the billing page already
 authenticated (3-D Secure on its SetupIntent) is not asked again, and the

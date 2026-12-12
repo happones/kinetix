@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tests\Feature;
 
 use Happones\Kinetix\Billing\BillingManager;
+use Happones\Kinetix\Billing\Concerns\HasPlan;
 use Happones\Kinetix\Billing\Exceptions\BillingActionException;
 use Happones\Kinetix\Billing\Plan;
 use Happones\Kinetix\Tests\TestCase;
@@ -66,6 +67,13 @@ class ReconcileSubscription extends Subscription
 
         return $this;
     }
+
+    public function cancel()
+    {
+        static::$calls[] = 'cancel:'.$this->stripe_id;
+
+        return $this;
+    }
 }
 
 class ReconcileSubscriptionBuilder extends SubscriptionBuilder
@@ -112,6 +120,12 @@ class ReconcileTeam extends Model
     {
         return new ReconcileSubscriptionBuilder($this, $type, $prices);
     }
+}
+
+/** A team that reads its plan from its subscriptions. */
+class ReconcilePlanTeam extends ReconcileTeam
+{
+    use HasPlan;
 }
 
 /**
@@ -500,6 +514,51 @@ class BillingStripeReconcileTest extends TestCase
         $this->assertCount(1, ReconcileTeam::$created);
     }
 
+    public function test_canceling_the_newer_duplicate_keeps_the_plan_the_older_one_still_pays(): void
+    {
+        $team = ReconcilePlanTeam::create(['stripe_id' => 'cus_team']);
+        $this->datedRow($team, 'sub_old', 'active', 'price_team_m', now()->subDays(2));
+        $this->datedRow($team, 'sub_new', 'canceled', 'price_pro_m', now()->subDay(), now()->subMinute());
+
+        $other = ReconcilePlanTeam::create(['stripe_id' => 'cus_other']);
+
+        $this->assertSame('team', $team->currentPlan()?->slug);
+        $this->assertSame('free', $other->currentPlan()?->slug);
+
+        $manager = BillingManager::for($team);
+        $data    = $manager->subscriptionData();
+        $this->assertTrue($data['active']);
+        $this->assertSame('active', $data['status']);
+        $this->assertSame('price_team_m', $data['stripePrice']);
+
+        $manager->cancel();
+        $manager->subscribe('pro', 'pm_1');
+
+        $this->assertSame(['cancel:sub_old', 'swap:sub_old:price_pro_m'], ReconcileSubscription::$calls);
+        $this->assertSame([], ReconcileTeam::$client->subscriptions->calls);
+        $this->assertSame([], ReconcileTeam::$created);
+    }
+
+    public function test_with_no_valid_subscription_the_newest_is_shown(): void
+    {
+        $team = ReconcilePlanTeam::create(['stripe_id' => 'cus_team']);
+        $this->datedRow($team, 'sub_old', 'canceled', 'price_team_m', now()->subDays(2), now()->subDay());
+        $this->datedRow($team, 'sub_new', 'incomplete_expired', 'price_pro_m', now()->subDay());
+
+        $this->assertSame('free', $team->currentPlan()?->slug);
+        $this->assertSame('incomplete_expired', BillingManager::for($team)->subscriptionData()['status']);
+    }
+
+    public function test_a_valid_subscription_of_another_type_does_not_count(): void
+    {
+        $team = ReconcilePlanTeam::create(['stripe_id' => 'cus_team']);
+        $this->datedRow($team, 'sub_seats', 'active', 'price_team_m', now()->subDays(2), null, 'seats');
+        $this->datedRow($team, 'sub_new', 'canceled', 'price_pro_m', now()->subDay(), now()->subMinute());
+
+        $this->assertSame('free', $team->currentPlan()?->slug);
+        $this->assertFalse(BillingManager::for($team)->subscriptionData()['active']);
+    }
+
     private function team(?string $stripeId = 'cus_team'): ReconcileTeam
     {
         return ReconcileTeam::create(['stripe_id' => $stripeId]);
@@ -516,6 +575,21 @@ class BillingStripeReconcileTest extends TestCase
             'ends_at'       => $endsAt,
         ]);
 
+        $team->unsetRelation('subscriptions');
+    }
+
+    private function datedRow(ReconcileTeam $team, string $stripeId, string $status, string $price, mixed $createdAt, mixed $endsAt = null, string $type = 'default'): void
+    {
+        $row = $team->subscriptions()->create([
+            'type'          => $type,
+            'stripe_id'     => $stripeId,
+            'stripe_status' => $status,
+            'stripe_price'  => $price,
+            'quantity'      => 1,
+            'ends_at'       => $endsAt,
+        ]);
+
+        $row->forceFill(['created_at' => $createdAt])->save();
         $team->unsetRelation('subscriptions');
     }
 

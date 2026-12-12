@@ -783,19 +783,33 @@ class BillingManager
     // Cashier guards
     // -------------------------------------------------------------------
 
+    /**
+     * The subscription the page shows and cancel, resume and swap act on: the
+     * newest one of the type that is still valid, else the newest.
+     */
     protected function subscription(): mixed
     {
-        if (! method_exists($this->billable, 'subscription')) {
-            return null;
-        }
-
-        return $this->billable->subscription($this->subscriptionType());
+        return CurrentSubscription::of($this->billable, $this->subscriptionType());
     }
 
+    /**
+     * Whether the billable holds a subscription of the type. Cashier's
+     * `subscribed()` reads only the newest row, so an older one still valid
+     * next to a newer one that ended counts too.
+     */
     protected function subscribed(): bool
     {
-        return method_exists($this->billable, 'subscribed')
-            && $this->billable->subscribed($this->subscriptionType());
+        if (! method_exists($this->billable, 'subscribed')) {
+            return false;
+        }
+
+        if ($this->billable->subscribed($this->subscriptionType())) {
+            return true;
+        }
+
+        $subscription = $this->subscription();
+
+        return is_object($subscription) && method_exists($subscription, 'valid') && $subscription->valid();
     }
 
     protected function hasDefaultPaymentMethod(): bool

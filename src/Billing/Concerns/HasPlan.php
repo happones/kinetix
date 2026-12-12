@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Billing\Concerns;
 
+use Happones\Kinetix\Billing\CurrentSubscription;
 use Happones\Kinetix\Billing\Plan;
 use Happones\Kinetix\Billing\PlanCatalog;
 use Happones\Kinetix\Support\Memo;
@@ -71,7 +72,9 @@ trait HasPlan
         }
 
         if (method_exists($this, 'subscription')) {
-            $subscription = $this->subscription($this->planSubscriptionType());
+            // The newest subscription of the type that is still valid: a
+            // newer duplicate that ended does not take the plan away.
+            $subscription = CurrentSubscription::of($this, $this->planSubscriptionType());
 
             // Only a subscription the billable really holds (active, on trial
             // or in its grace period): one whose first payment is still to be
@@ -95,7 +98,7 @@ trait HasPlan
      */
     protected function subscriptionGrantsPlan(object $subscription): bool
     {
-        return ! method_exists($subscription, 'valid') || $subscription->valid();
+        return CurrentSubscription::valid($subscription);
     }
 
     /**

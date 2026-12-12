@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.313.2] - 2026-12-11
+
+### Fixed
+
+- **Billing:** with two subscriptions of the type, where the newer one was canceled and the older one is still active, the billable kept the plan the older one pays for. Before, the plan fell to free, the billing page showed the subscription as canceled, and cancel, resume and plan changes acted on the canceled one. The plan and `BillingManager` now use the newest subscription that is still valid (active, on trial or in its grace period), and the newest of all only when none is. This happens with duplicates from before 0.296.0, ones created in the Stripe dashboard, and rows mirrored back by the Stripe check. Upgrade note: an app that overrode `subscription()` on its billable to get this can remove that override.
+
 ## [0.313.1] - 2026-12-11
 
 ### Fixed
