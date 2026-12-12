@@ -176,6 +176,9 @@ works with zero extra dependencies). Force either with `driver = 'spatie'` /
 `'native'`. **Both drivers normalize to the same `ActivityData` DTO** — the
 `<KinetixActivityLog>` component and the endpoint don't change.
 
+- **Versions 4 and 5** both work. Version 5 (PHP 8.4+) keeps a logged model's
+  diff in its own `attribute_changes` column; Kinetix reads it from there, and
+  from `properties` for version 4 and for the entries Kinetix logs itself.
 - **Team-scoping** with the spatie driver is carried inside `properties.team_id`,
   so **no change to spatie's schema** is required; the native driver uses a
   `team_id` column.

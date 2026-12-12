@@ -45,7 +45,7 @@ standard), falling back to the native `kinetix_activity` table. Both normalize t
 the same `ActivityData` DTO, so the UI is identical. With spatie, team-scoping
 lives in `properties.team_id` (no schema change) and `kinetix:activity:prune`
 delegates to `activitylog:clean`. The `LogsKinetixActivity` trait computes the
-`{old, attributes}` diff itself, so the diff is identical across drivers.
+`{old, attributes}` diff itself, so the diff is identical across drivers. Spatie v4 and v5 both work: v5 (PHP 8.4+) keeps a logged model's diff in `attribute_changes`, which `ActivityData::fromModel()` reads before `properties` (only when the row has the column: strict models throw on a missing attribute).
 
 ---
 

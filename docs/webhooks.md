@@ -256,9 +256,11 @@ before every delivery**. Two driver-specific differences to know:
   which validates the URL again when the job runs and pins the connection to
   the validated address. To customise spatie deliveries, set
   `webhook-server.webhook_job` to a subclass of `KinetixCallWebhookJob` — it is
-  kept; any other job class is replaced by Kinetix's. If you override
-  `getClient()`, call `parent::getClient()` (or keep `allow_redirects => false`
-  and the `CURLOPT_RESOLVE` pin), or the SSRF protection is gone.
+  kept; any other job class is replaced by Kinetix's. Both majors of the
+  package are guarded: v3 builds its client in `getClient()`, v4 sends through
+  Laravel's HTTP client with the options of `requestOptions()`. If you override
+  either, call the parent's (or keep `allow_redirects => false` and the
+  `CURLOPT_RESOLVE` pin), or the SSRF protection is gone.
 
 Kinetix logs spatie's per-attempt outcomes by listening to its
 `WebhookCallSucceeded`/`WebhookCallFailed` events (correlated by a `meta` tag), so

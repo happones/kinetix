@@ -6,10 +6,12 @@ namespace Happones\Kinetix\Tests\Feature;
 
 use Happones\Kinetix\Activity\Concerns\LogsKinetixActivity;
 use Happones\Kinetix\Activity\KinetixActivity;
+use Happones\Kinetix\Data\ActivityData;
 use Happones\Kinetix\Tests\TestCase;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Activitylog\ActivitylogServiceProvider;
 use Spatie\Activitylog\Models\Activity as SpatieActivity;
@@ -71,7 +73,8 @@ class ActivitySpatieDriverTest extends TestCase
             $table->timestamps();
         });
 
-        // spatie/laravel-activitylog's table.
+        // spatie/laravel-activitylog's table, with both majors' columns: v4
+        // writes `batch_uuid`, v5 `attribute_changes`.
         Schema::create('activity_log', function ($table) {
             $table->bigIncrements('id');
             $table->string('log_name')->nullable();
@@ -80,6 +83,7 @@ class ActivitySpatieDriverTest extends TestCase
             $table->string('event')->nullable();
             $table->nullableMorphs('causer', 'causer');
             $table->json('properties')->nullable();
+            $table->json('attribute_changes')->nullable();
             $table->uuid('batch_uuid')->nullable();
             $table->timestamps();
         });
@@ -125,5 +129,53 @@ class ActivitySpatieDriverTest extends TestCase
 
         $this->assertNull(SpatieActivity::first()->properties['team_id'] ?? null);
         $this->assertSame(1, KinetixActivity::for($product)['pagination']['total']);
+    }
+
+    public function test_a_diff_kept_in_attribute_changes_is_shown(): void
+    {
+        // What spatie/laravel-activitylog v5 writes for an app's own
+        // LogsActivity model: the diff in `attribute_changes`, not `properties`.
+        $product = SpatieProduct::withoutEvents(fn () => SpatieProduct::create(['name' => 'B']));
+
+        DB::table('activity_log')->insert([
+            'log_name'          => 'default',
+            'description'       => 'updated',
+            'event'             => 'updated',
+            'subject_type'      => SpatieProduct::class,
+            'subject_id'        => $product->id,
+            'properties'        => json_encode(['source' => 'app']),
+            'attribute_changes' => json_encode(['old' => ['name' => 'A'], 'attributes' => ['name' => 'B']]),
+            'created_at'        => now(),
+            'updated_at'        => now(),
+        ]);
+
+        $entry = KinetixActivity::for($product)['data'][0];
+
+        $this->assertSame(['name' => 'A'], $entry->changes['old']);
+        $this->assertSame(['name' => 'B'], $entry->changes['attributes']);
+    }
+
+    public function test_a_row_without_attribute_changes_reads_under_strict_models(): void
+    {
+        $this->actingAs(SpatieActivityUser::create(['name' => 'Editor']));
+        $product = SpatieProduct::create(['name' => 'A']);
+        $product->update(['name' => 'B']);
+
+        Model::preventAccessingMissingAttributes();
+
+        try {
+            // Selected without the column, as a v4 table or the native store is.
+            $row = SpatieActivity::query()
+                ->select(['id', 'event', 'description', 'causer_id', 'causer_type', 'subject_type', 'subject_id', 'properties', 'created_at'])
+                ->where('event', 'updated')
+                ->firstOrFail();
+
+            $changes = ActivityData::fromModel($row)->changes;
+        } finally {
+            Model::preventAccessingMissingAttributes(false);
+        }
+
+        $this->assertSame(['name' => 'A'], $changes['old']);
+        $this->assertSame(['name' => 'B'], $changes['attributes']);
     }
 }

@@ -27,7 +27,7 @@ php artisan kinetix:routes permissions   # filter
 
 ## Requirements
 
-To use this feature, you must have `spatie/laravel-permission` version 6 or superior installed **and migrated**:
+To use this feature, you must have `spatie/laravel-permission` version 6, 7 or 8 installed **and migrated**:
 
 ```bash
 composer require spatie/laravel-permission

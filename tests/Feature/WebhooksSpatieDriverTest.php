@@ -15,8 +15,11 @@ use Happones\Kinetix\Webhooks\WebhookDispatcher;
 use Happones\Kinetix\Webhooks\WebhookEndpoint;
 use Happones\Kinetix\Webhooks\WebhookLog;
 use Illuminate\Foundation\Application;
+use Illuminate\Http\Client\Response as ClientResponse;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Spatie\WebhookServer\CallWebhookJob;
 use Spatie\WebhookServer\Events\WebhookCallSucceededEvent;
 use Spatie\WebhookServer\WebhookServerServiceProvider;
 
@@ -150,7 +153,7 @@ class WebhooksSpatieDriverTest extends TestCase
             meta: ['kinetix_endpoint_id' => $endpoint->id, 'kinetix_event' => 'order.created'],
             tags: [],
             attempt: 1,
-            response: new Response(200, [], 'ok'),
+            response: $this->deliveryResponse(new Response(200, [], 'ok')),
             errorType: null,
             errorMessage: null,
             uuid: 'test-uuid',
@@ -162,5 +165,76 @@ class WebhooksSpatieDriverTest extends TestCase
         $this->assertSame('order.created', $log->event);
         $this->assertTrue($log->success);
         $this->assertSame(200, $log->status_code);
+    }
+
+    public function test_on_webhook_server_4_the_request_options_pin_the_address_and_never_redirect(): void
+    {
+        $this->skipUnlessWebhookServer4();
+        $this->app->instance(HostResolver::class, new FakeHostResolver(['hooks.example.test' => ['93.184.216.34']]));
+
+        $job = $this->queuedJob('https://hooks.example.test/hook');
+
+        /** @var array<string, mixed> $options */
+        $options = (fn () => $this->requestOptions())->call($job);
+
+        $this->assertFalse($options['allow_redirects']);
+        $this->assertSame(['hooks.example.test:443:93.184.216.34'], $options['curl'][CURLOPT_RESOLVE]);
+        // The package's own transport options stay.
+        $this->assertArrayHasKey('verify', $options);
+    }
+
+    public function test_on_webhook_server_4_a_url_that_now_resolves_privately_is_never_called(): void
+    {
+        $this->skipUnlessWebhookServer4();
+        $this->app->instance(HostResolver::class, new FakeHostResolver(['rebound.example.test' => ['93.184.216.34']]));
+
+        $job = $this->queuedJob('https://rebound.example.test/hook');
+
+        // The name points somewhere private by the time the job runs.
+        $this->app->instance(HostResolver::class, new FakeHostResolver(['rebound.example.test' => ['127.0.0.1']]));
+        Http::fake();
+        $job->tries                   = 1;
+        $job->throwExceptionOnFailure = false;
+
+        $job->handle();
+
+        Http::assertNothingSent();
+    }
+
+    /**
+     * The delivery job Kinetix queues for an endpoint at this URL.
+     */
+    private function queuedJob(string $url): KinetixCallWebhookJob
+    {
+        Bus::fake();
+        $this->endpoint(['url' => $url]);
+
+        KinetixWebhooks::fire('order.created', ['id' => 1]);
+
+        $job = null;
+        Bus::assertDispatched(KinetixCallWebhookJob::class, function (KinetixCallWebhookJob $queued) use (&$job): bool {
+            $job = $queued;
+
+            return true;
+        });
+
+        $this->assertInstanceOf(KinetixCallWebhookJob::class, $job);
+
+        return $job;
+    }
+
+    private function skipUnlessWebhookServer4(): void
+    {
+        if (! method_exists(CallWebhookJob::class, 'requestOptions')) {
+            $this->markTestSkipped('spatie/laravel-webhook-server 3 builds its client in getClient().');
+        }
+    }
+
+    /**
+     * The response a delivery event carries: Guzzle's in v3, Laravel's in v4.
+     */
+    private function deliveryResponse(Response $response): Response|ClientResponse
+    {
+        return method_exists(CallWebhookJob::class, 'requestOptions') ? new ClientResponse($response) : $response;
     }
 }

@@ -79,7 +79,8 @@ if ($order->team_id !== null) {                                  // jobs, consol
   (each hop re-validated). The spatie driver dispatches `KinetixCallWebhookJob`
   (re-validates when it runs, pins, never redirects) — the extension point:
   a host `webhook-server.webhook_job` must EXTEND it (other classes are
-  replaced) and keep `parent::getClient()`. `test` + `redeliver` are
+  replaced) and keep `parent::getClient()` (v3) / `parent::requestOptions()`
+  (v4: it sends through Laravel's HTTP client, never `getClient()`). `test` + `redeliver` are
   throttled (`test_throttle`, `6,1`). Never call `Http::post($customerUrl)`
   directly — use `OutboundHttp::send()`. `allow_private=true` permits local hosts.
 - **Driver** (`WebhookDispatcher::usesWebhookServer()`): `auto` uses

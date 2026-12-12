@@ -13,6 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.313.5] - 2026-12-11
+
+### Security
+
+- **Webhooks:** with `spatie/laravel-webhook-server` 4 installed, deliveries skipped Kinetix's SSRF guard. Version 4 sends through Laravel's HTTP client and never calls `getClient()`, where `KinetixCallWebhookJob` checked the URL again when the job ran, pinned the connection to the checked address and turned redirects off. So a customer's endpoint whose name later resolved to a private address, or that redirected there, was called. The job now applies the same guard to version 4's `requestOptions()`. Version 3 is unchanged. Nothing stopped an app from installing version 4, even though Kinetix listed only `^3.0`.
+
+### Fixed
+
+- **Activity:** with `spatie/laravel-activitylog` 5, the activity log shows the changes of an app's own `LogsActivity` models. Version 5 keeps that diff in its new `attribute_changes` column, and Kinetix read only `properties`, so those entries showed no changes. The column is read only when the row has it, so strict models (`Model::shouldBeStrict()`) don't throw on the native store or a version 4 table.
+
+### Changed
+
+- Kinetix is tested against the new majors of its optional integrations: `spatie/laravel-permission` 6 to 8, `spatie/laravel-activitylog` 4 and 5, `laravel/scout` 10 and 11, `spatie/laravel-webhook-server` 3 and 4, and `spatie/laravel-typescript-transformer` 2 and 3. Composer's `suggest` and the docs list them. activitylog 5 and webhook-server 4 need PHP 8.4, so PHP 8.3 keeps the previous major.
+
+### Upgrade notes
+
+- `KinetixCallWebhookJob` now overrides `requestOptions()` (webhook-server 4). If your `webhook-server.webhook_job` subclass overrides `requestOptions()`, call `parent::requestOptions()`, or the SSRF guard is lost again.
+- activitylog 5 itself needs a migration of your `activity_log` table: see that package's upgrade guide. Kinetix needs no change of its own.
+
 ## [0.313.4] - 2026-12-11
 
 ### Fixed
