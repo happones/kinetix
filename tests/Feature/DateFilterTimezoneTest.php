@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tests\Feature;
 
 use Happones\Kinetix\Support\KinetixTeams;
+use Happones\Kinetix\Support\WallTime;
 use Happones\Kinetix\Tables\Filters\DateFilter;
 use Happones\Kinetix\Tables\Filters\DateRangeFilter;
 use Happones\Kinetix\Tables\Filters\DateTimeFilter;
@@ -186,6 +187,26 @@ class DateFilterTimezoneTest extends TestCase
 
         $this->assertSame(['evening', 'year-end'], $this->names($since, '2026-12-11T19:30'));
         $this->assertSame(['year-end'], $this->names($since, '2026-12-11T19:31'));
+    }
+
+    public function test_a_year_that_cannot_be_stored_once_shifted_is_compared_as_typed(): void
+    {
+        // East of UTC, 0000-01-01 starts on -0001-12-31: no database takes it.
+        foreach ([DateFilter::make('created_at')->timezone('Asia/Tokyo'), DateTimeFilter::make('created_at')->operator('<')->timezone('Asia/Tokyo')] as $filter) {
+            $query = DftRequest::query();
+            $filter->apply($query, $filter instanceof DateTimeFilter ? '0000-01-01T09:00' : '0000-01-01');
+
+            foreach ($query->getBindings() as $binding) {
+                $this->assertStringNotContainsString('-0001', (string) $binding);
+            }
+
+            $this->assertSame([], $query->pluck('name')->all());
+        }
+
+        $this->assertSame('0000-01-01T09:00', WallTime::fromZone('0000-01-01T09:00', 'Asia/Tokyo'));
+        $this->assertSame('9999-12-31 23:00', WallTime::fromZone('9999-12-31 23:00', 'America/Mexico_City'));
+        // The first year that may move: converted (Tokyo kept local mean time then).
+        $this->assertStringStartsWith('1001-01-01 14:41', (string) WallTime::fromZone('1001-01-02 00:00', 'Asia/Tokyo'));
     }
 
     public function test_calendar_dates_are_never_shifted(): void

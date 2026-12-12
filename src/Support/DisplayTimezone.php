@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Support;
 
+use Closure;
 use DateTimeZone;
+use Illuminate\Database\Eloquent\Model;
 use Throwable;
 
 /**
@@ -19,12 +21,13 @@ final class DisplayTimezone
     private const MEMO = 'formats.display-timezone';
 
     /**
-     * Zone names already checked. Derived from the name alone, so it holds
+     * Lower-cased IANA names (aliases included) to their canonical spelling,
+     * built on first use. Derived from PHP's zone database, so it holds
      * across requests.
      *
-     * @var array<string, bool>
+     * @var array<string, string>|null
      */
-    private static array $known = [];
+    private static ?array $identifiers = null;
 
     /**
      * The timezone for the current request, or null to leave dates as they
@@ -46,13 +49,9 @@ final class DisplayTimezone
         }
 
         $team = KinetixTeams::currentTeamOrNull();
-        $key  = md5(serialize($setting)).'|'.($team?->getKey() ?? '');
+        $key  = self::settingKey($setting).'|'.($team?->getKey() ?? '');
 
-        return Memo::remember(self::MEMO, request(), $key, static function () use ($setting, $team): ?string {
-            $callback = ConfigCallback::resolve($setting);
-
-            return $callback === null ? null : self::valid($callback($team));
-        });
+        return Memo::remember(self::MEMO, request(), $key, static fn (): ?string => self::ask($setting, static fn () => $team));
     }
 
     /**
@@ -73,25 +72,21 @@ final class DisplayTimezone
             return $zone;
         }
 
-        $key = md5(serialize($setting)).'|team:'.($teamKey ?? '');
+        $key = self::settingKey($setting).'|team:'.($teamKey ?? '');
 
-        return Memo::remember(self::MEMO, request(), $key, static function () use ($setting, $teamKey): ?string {
-            $callback = ConfigCallback::resolve($setting);
-
-            if ($callback === null) {
-                return null;
-            }
-
+        return Memo::remember(self::MEMO, request(), $key, static fn (): ?string => self::ask($setting, static function () use ($teamKey): ?Model {
             $model = $teamKey !== null ? HostKeys::teamModel() : null;
-            $team  = $model   !== null ? $model::query()->find($teamKey) : null;
 
-            return self::valid($callback($team));
-        });
+            return $model !== null ? $model::query()->find($teamKey) : null;
+        }));
     }
 
     /**
-     * The zone when it is a timezone PHP knows (`America/Mexico_City`,
-     * `UTC`, `+02:00`), else null.
+     * The zone when a browser can show dates in it too: an IANA name
+     * (`America/Mexico_City`, `UTC`, aliases such as `US/Eastern`), given in
+     * its canonical spelling, or a `+02:00` offset. Abbreviations PHP also
+     * takes (`CEST`, `EST`) are null: the browser's `Intl` rejects them, so
+     * the server and the page would show different times.
      */
     public static function valid(mixed $zone): ?string
     {
@@ -99,15 +94,47 @@ final class DisplayTimezone
             return null;
         }
 
-        if (! isset(self::$known[$zone])) {
-            try {
-                new DateTimeZone($zone);
-                self::$known[$zone] = true;
-            } catch (Throwable) {
-                self::$known[$zone] = false;
+        if (preg_match('/^[+-](0\d|1[0-4]):[0-5]\d$/', $zone) === 1) {
+            return $zone;
+        }
+
+        if (self::$identifiers === null) {
+            self::$identifiers = [];
+
+            foreach (DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC) as $name) {
+                self::$identifiers[strtolower($name)] = $name;
             }
         }
 
-        return self::$known[$zone] ? $zone : null;
+        return self::$identifiers[strtolower($zone)] ?? null;
+    }
+
+    /**
+     * A memo key for the setting. A closure (it works, though it breaks
+     * `config:cache`) cannot be serialized: it is keyed by identity.
+     */
+    private static function settingKey(mixed $setting): string
+    {
+        return is_object($setting) ? 'object:'.spl_object_id($setting) : md5(serialize($setting));
+    }
+
+    /**
+     * The callback's zone for the team `$team` resolves. A callback that
+     * fails is reported and counts as no zone: dates are shown as stored
+     * rather than every page with a date failing.
+     *
+     * @param Closure(): ?Model $team
+     */
+    private static function ask(mixed $setting, Closure $team): ?string
+    {
+        try {
+            $callback = ConfigCallback::resolve($setting);
+
+            return $callback === null ? null : self::valid($callback($team()));
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return null;
+        }
     }
 }

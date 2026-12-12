@@ -62,13 +62,14 @@ DateTimePicker::make('starts_at')->userTimezone(fn (?Model $record) => auth()->u
 ```php
 // config/kinetix.php
 'formats' => [
-    'display_timezone' => [App\Support\TeamClock::class, 'zone'],   // IANA name or callable array given ?Model $team
+    'display_timezone' => [App\Support\TeamClock::class, 'zone'],   // IANA name / +HH:MM offset, or callable array given ?Model $team
 ],
 ```
 
 - Applies to `date()`, `dateTime()`, `isoDate()`, `isoDateTime()` columns and entries; `->timezone()` overrides one. Stored values stay in `app.timezone`.
 - Table date filters (Date/DateRange/DateTime/Week/Month/Year) read the picked value in that zone for date-time-cast/timestamp columns (`->timezone(true)` any column, `->timezone(false)` off, a name/closure = that zone; `date` casts never). Exports: `ExportColumn::timezone(string|Closure($record))`, no display zone by itself (queued). Integration log viewer times: reader's zone via `useKinetixLogTime()`.
 - Jobs and schedules (no request): `DisplayTimezone::forTeam($teamKey)`.
+- Abbreviations (`CEST`, `PDT`) are not display zones (the browser's `Intl` rejects them) and count as none. A callback that throws is reported and counts as none, so dates show as stored.
 - Converting on the server instead of the browser: `Carbon::parse($input, $zone)->utc()` after validating the zone with the `timezone` rule. Convert in one place only, never both.
 
 ## Teams

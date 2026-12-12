@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Happones\Kinetix\Support\DescriptorAudience;
 use Happones\Kinetix\Support\DescriptorRejection;
+use Happones\Kinetix\Support\DisplayTimezone;
 use Happones\Kinetix\Support\KinetixTimezone;
 use Happones\Kinetix\Support\SignedDescriptor;
 use Illuminate\Database\Eloquent\Model;
@@ -197,7 +198,7 @@ class CalendarMoveController
             $record,
             $dateColumn,
             is_string($endColumn) ? $endColumn : null,
-            is_string($timezone) && in_array($timezone, timezone_identifiers_list(), true) ? $timezone : KinetixTimezone::default(),
+            DisplayTimezone::valid($timezone) ?? KinetixTimezone::default(),
         ];
     }
 

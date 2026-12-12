@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.313.1] - 2026-12-11
+
+### Fixed
+
+- **Timezones:** a `formats.display_timezone` callback that throws no longer fails every table with a date filter: the exception is reported and dates show as stored. A closure there (which breaks `config:cache`, so use a callable array) no longer fails either.
+- **Timezones:** only zones the browser also understands count as display zones: IANA names, aliases included (`US/Eastern`), and `+HH:MM` offsets. An abbreviation PHP takes but the browser's `Intl` rejects (`CEST`, `PDT`) counts as none. Before, the server showed dates in it while the page fell back to another zone. A name in other casing is given in its canonical spelling. `app.timezone` is not affected. Calendar moves read their sealed zone the same way.
+- **Tables:** a date filter with a year before 1001 or after 9998 (`0000-01-01`) is compared as typed instead of being shifted into a date no database stores (`-0001-12-31`, a 500 on PostgreSQL).
+- **Forms:** a disabled `DateTimePicker->userTimezone()` saves its default unshifted on create, as an enabled one does. It was read as the user's wall time and moved by their offset.
+
 ## [0.313.0] - 2026-12-11
 
 The refactors from the 2026-12-11 design audit: one place for the app's timezone, for date formatting in the browser, for cookies and for the stat card.

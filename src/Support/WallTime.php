@@ -75,6 +75,17 @@ final class WallTime
         return is_string($cast) && preg_match('/^(immutable_)?date(:|$)/', $cast) === 1;
     }
 
+    /**
+     * Whether a typed year can move between zones and still be stored: years
+     * 1001–9998. An offset moves a date by up to a day, and a filter's range
+     * ends a year later, so a year outside that would reach `-0001-12-31`
+     * or `10000-01-01`, which databases reject.
+     */
+    public static function isConvertibleYear(int $year): bool
+    {
+        return $year >= 1001 && $year <= 9998;
+    }
+
     private static function instant(mixed $value, string $naiveZone): ?CarbonImmutable
     {
         if ($value instanceof DateTimeInterface) {
@@ -82,6 +93,10 @@ final class WallTime
         }
 
         if (! is_string($value) || preg_match(self::DATE_TIME, trim($value)) !== 1) {
+            return null;
+        }
+
+        if (! self::isConvertibleYear((int) substr(trim($value), 0, 4))) {
             return null;
         }
 

@@ -337,7 +337,10 @@ hears that team's model.
 
 It applies to every `date()`, `dateTime()`, `isoDate()` and `isoDateTime()`
 column and infolist entry; `->timezone()` overrides it for one of them. The
-callback runs once per request and team. An unknown zone name counts as none.
+callback runs once per request and team. A zone counts only when the browser
+knows it too: an IANA name (`Europe/Madrid`, `UTC`) or an offset (`+02:00`).
+An abbreviation such as `CEST` or an unknown name counts as none, and so does
+a callback that throws: the exception is reported and dates show as stored.
 
 - **A calendar date is never shifted.** A value cast as `date` or
   `immutable_date` (any format), or a `Y-m-d` string, has no time of day, and

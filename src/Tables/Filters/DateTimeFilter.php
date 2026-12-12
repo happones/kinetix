@@ -119,9 +119,11 @@ class DateTimeFilter extends Filter
         $column = $this->attribute ?? $this->name;
         $zone   = $this->conversionTimezone($query, $column);
 
-        // The reader's wall time as the stored one; otherwise normalize the
-        // HTML datetime-local value (Y-m-dTH:i) to a SQL datetime.
-        $value = $zone === null ? str_replace('T', ' ', (string) $value) : WallTime::fromZone((string) $value, $zone);
+        // The reader's wall time as the stored one; otherwise (no zone, or a
+        // value that can't be converted) normalize the HTML datetime-local
+        // value (Y-m-dTH:i) to a SQL datetime.
+        $converted = $zone === null ? null : WallTime::fromZone((string) $value, $zone);
+        $value     = $converted !== null && $converted !== (string) $value ? $converted : str_replace('T', ' ', (string) $value);
 
         $query->where($column, $this->operator, $value);
     }

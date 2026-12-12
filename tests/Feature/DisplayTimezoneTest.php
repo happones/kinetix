@@ -10,6 +10,7 @@ use Happones\Kinetix\Forms\Form;
 use Happones\Kinetix\Infolists\Components\TextEntry;
 use Happones\Kinetix\Support\DisplayTimezone;
 use Happones\Kinetix\Support\KinetixTeams;
+use Happones\Kinetix\Support\KinetixTimezone;
 use Happones\Kinetix\Tables\Columns\TextColumn;
 use Happones\Kinetix\Tests\Concerns\ResolvesTeamRoutes;
 use Happones\Kinetix\Tests\TestCase;
@@ -20,6 +21,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
@@ -291,6 +293,51 @@ class DisplayTimezoneTest extends TestCase
         $this->assertNull($this->sharedDisplayTimezone());
     }
 
+    public function test_a_failing_callback_is_reported_and_dates_show_as_stored(): void
+    {
+        Exceptions::fake();
+        config()->set('kinetix.formats.display_timezone', [TzBrokenClock::class, 'zone']);
+
+        // Read for every date filter and column: it must not throw.
+        $this->assertNull(DisplayTimezone::current());
+        $this->assertNull(DisplayTimezone::forTeam(1));
+
+        Exceptions::assertReported(\RuntimeException::class);
+    }
+
+    public function test_a_closure_in_the_config_still_gives_its_zone(): void
+    {
+        // A closure breaks config:cache, but must not break every page.
+        config()->set('kinetix.formats.display_timezone', static fn (?Model $team): string => 'Asia/Tokyo');
+
+        $this->assertSame('Asia/Tokyo', DisplayTimezone::current());
+        $this->assertSame('Asia/Tokyo', DisplayTimezone::forTeam(null));
+    }
+
+    public function test_only_zones_a_browser_also_knows_are_valid(): void
+    {
+        $this->assertSame('America/Mexico_City', DisplayTimezone::valid('America/Mexico_City'));
+        $this->assertSame('America/Mexico_City', DisplayTimezone::valid('america/mexico_city'));
+        $this->assertSame('UTC', DisplayTimezone::valid('UTC'));
+        $this->assertSame('US/Eastern', DisplayTimezone::valid('US/Eastern'));
+        $this->assertSame('EST', DisplayTimezone::valid('EST')); // an IANA zone, unlike CEST
+        $this->assertSame('+05:30', DisplayTimezone::valid('+05:30'));
+        $this->assertSame('-03:00', DisplayTimezone::valid('-03:00'));
+
+        // PHP takes these; the browser's Intl does not.
+        foreach (['CEST', 'PDT', '+0530', '+15:00', 'Mars/Olympus', '', null, 3] as $zone) {
+            $this->assertNull(DisplayTimezone::valid($zone), var_export($zone, true));
+        }
+    }
+
+    public function test_the_app_zone_is_kept_as_php_runs_it(): void
+    {
+        // Not a display zone: PHP already stores dates in it, so it stays.
+        config()->set('app.timezone', 'CEST');
+
+        $this->assertSame('CEST', KinetixTimezone::default());
+    }
+
     // -- DateTimePicker::userTimezone() --------------------------------------
 
     public function test_a_picker_in_the_users_zone_shows_and_stores_utc(): void
@@ -343,6 +390,21 @@ class DisplayTimezoneTest extends TestCase
             ->fill(['starts_at' => '2026-12-11 08:00:00']);
 
         $this->assertSame('2026-12-10 01:48:00', $form->getState(['starts_at' => null])['starts_at']);
+    }
+
+    public function test_a_disabled_picker_saves_its_default_unshifted(): void
+    {
+        $form = Form::make()
+            ->schema([
+                DateTimePicker::make('starts_at')
+                    ->userTimezone('America/Mexico_City')
+                    ->default('2026-12-10 01:48:00')
+                    ->disabled(),
+            ]);
+
+        // The default is stored-zone, as on an enabled field: never read as
+        // a Mexico City wall time (which would save 07:48).
+        $this->assertSame('2026-12-10 01:48:00', $form->getState(['starts_at' => '2030-01-01T00:00'])['starts_at']);
     }
 
     public function test_true_follows_the_display_zone_of_the_current_team(): void

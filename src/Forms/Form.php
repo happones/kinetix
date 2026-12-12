@@ -578,7 +578,9 @@ class Form implements Arrayable, JsonSerializable
                     continue;
                 }
 
-                $state[$name] = $field->dehydrate($this->data[$name] ?? $field->getDefaultValue($this->record), $this->record);
+                $value = $this->data[$name] ?? null;
+
+                $state[$name] = $field->dehydrate($value ?? $this->defaultAsUserValue($field), $this->record);
 
                 continue;
             }
@@ -587,17 +589,7 @@ class Form implements Arrayable, JsonSerializable
                 continue;
             }
 
-            $value = $data[$name] ?? $field->getDefaultValue($this->record);
-
-            // A default is written like a stored value; what follows reads
-            // the value as the user's.
-            if (($data[$name] ?? null) === null) {
-                $value = match (true) {
-                    $field instanceof DateTimePicker => $field->toUserTimezone($value, $this->record),
-                    $field instanceof Repeater       => $field->rowsToUserTimezone($value, $this->record),
-                    default                          => $value,
-                };
-            }
+            $value = $data[$name] ?? $this->defaultAsUserValue($field);
 
             // A repeater's rows: their disabled sub-fields come from the
             // stored row each row's key names, else their default.
@@ -609,6 +601,26 @@ class Form implements Arrayable, JsonSerializable
         }
 
         return $state;
+    }
+
+    /**
+     * A field's default as the user would have typed it. A default is
+     * written like a stored value (in `app.timezone`), and what reads it
+     * next (`dehydrate()`) takes it as the user's.
+     */
+    private function defaultAsUserValue(Field $field): mixed
+    {
+        $value = $field->getDefaultValue($this->record);
+
+        if ($field instanceof DateTimePicker) {
+            return $field->toUserTimezone($value, $this->record);
+        }
+
+        if ($field instanceof Repeater) {
+            return $field->rowsToUserTimezone($value, $this->record);
+        }
+
+        return $value;
     }
 
     /**

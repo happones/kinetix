@@ -117,6 +117,10 @@ trait InterpretsInTimezone
             return null;
         }
 
+        if (! WallTime::isConvertibleYear((int) substr($day, 0, 4))) {
+            return null;
+        }
+
         try {
             $date = CarbonImmutable::createFromFormat('!Y-m-d', $day, $zone);
         } catch (Throwable) {
