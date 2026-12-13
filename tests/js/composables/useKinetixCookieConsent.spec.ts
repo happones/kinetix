@@ -8,7 +8,10 @@ vi.mock('@inertiajs/vue3', () => ({
     usePage: () => ({ props: state.props }),
 }));
 
-import { useKinetixCookieConsent } from '@/composables/useKinetixCookieConsent';
+import {
+    parseKinetixCookieChoice,
+    useKinetixCookieConsent,
+} from '@/composables/useKinetixCookieConsent';
 
 // An expiry in the past, not `max-age=0`: happy-dom stamps max-age=0 as
 // "expires now" and only drops cookies that expired strictly before now, so a
@@ -183,5 +186,130 @@ describe('useKinetixCookieConsent', () => {
         checkConsent();
 
         expect(visible.value).toBe(false);
+    });
+
+    describe('categories', () => {
+        const categories = [
+            {
+                key: 'necessary',
+                label: 'N',
+                description: null,
+                required: true,
+                services: [],
+                cookies: [],
+            },
+            {
+                key: 'analytics',
+                label: 'A',
+                description: null,
+                required: false,
+                services: [],
+                cookies: [],
+            },
+            {
+                key: 'marketing',
+                label: 'M',
+                description: null,
+                required: false,
+                services: [],
+                cookies: [],
+            },
+        ];
+
+        beforeEach(() => {
+            state.props = {
+                kinetix_cookie_consent: { enabled: true, categories },
+            };
+        });
+
+        it('reads the choices a cookie can hold, and nothing else', () => {
+            expect(parseKinetixCookieChoice('accepted')).toEqual({
+                status: 'accepted',
+                categories: [],
+            });
+            expect(parseKinetixCookieChoice('declined')).toEqual({
+                status: 'declined',
+                categories: [],
+            });
+            expect(
+                parseKinetixCookieChoice('custom:analytics|bad key'),
+            ).toEqual({ status: 'custom', categories: ['analytics'] });
+            expect(parseKinetixCookieChoice('yes')).toBeNull();
+            expect(parseKinetixCookieChoice(null)).toBeNull();
+        });
+
+        it('allows nothing optional before a choice, the required ones always', () => {
+            const consent = useKinetixCookieConsent();
+            consent.checkConsent();
+
+            expect(consent.allows('necessary')).toBe(true);
+            expect(consent.allows('analytics')).toBe(false);
+        });
+
+        it('saves all as accepted, none as declined, some as custom', () => {
+            const consent = useKinetixCookieConsent();
+            consent.checkConsent();
+
+            consent.save(['analytics', 'marketing']);
+            expect(document.cookie).toContain(
+                'kinetix_cookie_consent=accepted',
+            );
+
+            consent.save([]);
+            expect(document.cookie).toContain(
+                'kinetix_cookie_consent=declined',
+            );
+
+            consent.save(['marketing', 'unknown']);
+            expect(document.cookie).toContain(
+                'kinetix_cookie_consent=custom:marketing',
+            );
+            expect(consent.allows('marketing')).toBe(true);
+            expect(consent.allows('unknown')).toBe(false);
+        });
+
+        it('runs a callback once, when its category is allowed', async () => {
+            const consent = useKinetixCookieConsent();
+            consent.checkConsent();
+            const load = vi.fn();
+
+            consent.whenAllowed('analytics', load);
+            consent.save(['marketing']);
+            await Promise.resolve();
+            expect(load).not.toHaveBeenCalled();
+
+            consent.accept();
+            await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+
+            consent.decline();
+            consent.accept();
+            await Promise.resolve();
+            expect(load).toHaveBeenCalledTimes(1);
+
+            // Already allowed: at once.
+            const now = vi.fn();
+            consent.whenAllowed('necessary', now);
+            expect(now).toHaveBeenCalledTimes(1);
+        });
+
+        it('without categories, only Accept allows', () => {
+            state.props = { kinetix_cookie_consent: { enabled: true } };
+            const consent = useKinetixCookieConsent();
+            consent.checkConsent();
+
+            consent.decline();
+            expect(consent.allows('analytics')).toBe(false);
+            consent.accept();
+            expect(consent.allows('analytics')).toBe(true);
+        });
+
+        it('allows nothing while the bar is off', () => {
+            document.cookie = 'kinetix_cookie_consent=accepted;path=/';
+            state.props = { kinetix_cookie_consent: { enabled: false } };
+            const consent = useKinetixCookieConsent();
+            consent.checkConsent();
+
+            expect(consent.allows('analytics')).toBe(false);
+        });
     });
 });

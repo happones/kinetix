@@ -423,6 +423,43 @@ export interface KinetixCookieConsentConfig {
     domain?: string | null;
     position?: 'bottom' | 'top';
     policyUrl?: string | null;
+    /** The bar's text from `cookie_consent.message`, translated; null = Kinetix's. */
+    message?: string | null;
+    /** Optional categories, each with a switch in the Preferences dialog. */
+    categories?: KinetixCookieCategory[];
+}
+
+/** A cookie category (`cookie_consent.categories`), labels translated. */
+export interface KinetixCookieCategory {
+    key: string;
+    label: string;
+    description: string | null;
+    /** Always on: the visitor can't turn it off. */
+    required: boolean;
+    /** Third-party services it covers, as shown. */
+    services: string[];
+    /** Cookie names it sets, as shown. */
+    cookies: string[];
+}
+
+/**
+ * `<KinetixCookieConsent>`'s props: each one overrides the config and the
+ * Kinetix default for this mount (already-translated text).
+ */
+export interface KinetixCookieConsentProps {
+    message?: string;
+    policyUrl?: string | null;
+    policyLabel?: string;
+    acceptLabel?: string;
+    declineLabel?: string;
+    preferencesLabel?: string;
+}
+
+/** The visitor's saved choice. */
+export interface KinetixCookieChoice {
+    status: 'accepted' | 'declined' | 'custom';
+    /** With `custom`: the categories allowed (required ones aside). */
+    categories: string[];
 }
 
 /** A single application-health check result. */

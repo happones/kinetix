@@ -66,6 +66,10 @@ const GUARDS: Array<{ from: string; label: string; forbidden: string }> = [
             'Confidential/ConfidentialUnlockBody.vue',
         ],
         ['KinetixCookieConsent.vue', 'CookieConsent/CookieConsentBody.vue'],
+        [
+            'CookieConsent/CookieConsentBody.vue',
+            'CookieConsent/CookieConsentPreferences.vue',
+        ],
     ].map(([shell, body]) => ({
         from: component(shell),
         label: body,

@@ -882,10 +882,20 @@ return [
     'timezone_region_pacific'     => '太平洋',
 
     // Cookie consent
-    'cookie_consent_message'     => '我们使用 Cookie 来改善您的体验。',
-    'cookie_consent_policy_link' => '了解更多',
-    'cookie_consent_accept'      => '接受',
-    'cookie_consent_decline'     => '拒绝',
+    'cookie_consent_message'                 => '我们使用 Cookie 来改善您的体验。',
+    'cookie_consent_policy_link'             => '了解更多',
+    'cookie_consent_accept'                  => '接受',
+    'cookie_consent_decline'                 => '拒绝',
+    'cookie_consent_label'                   => 'Cookie 同意',
+    'cookie_consent_preferences'             => '偏好设置',
+    'cookie_consent_preferences_title'       => 'Cookie 偏好设置',
+    'cookie_consent_preferences_description' => '选择我们可以使用的 Cookie。您可以随时更改您的选择。',
+    'cookie_consent_always_on'               => '始终启用',
+    'cookie_consent_accept_all'              => '全部接受',
+    'cookie_consent_reject_all'              => '全部拒绝',
+    'cookie_consent_save'                    => '保存选择',
+    'cookie_consent_services'                => '服务',
+    'cookie_consent_cookies'                 => 'Cookie',
 
     // Reports Center
     'report_run_status_pending'       => '等待中',

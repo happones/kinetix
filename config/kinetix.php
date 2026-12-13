@@ -1556,6 +1556,14 @@ return [
         'position' => env('KINETIX_COOKIE_CONSENT_POSITION', 'bottom'),
 
         'policy_url' => env('KINETIX_COOKIE_CONSENT_POLICY_URL'),
+
+        // The bar's text: a translation key or plain text; null = Kinetix's.
+        'message' => null,
+
+        // Optional cookie categories, each with its own switch in a Preferences
+        // dialog: 'analytics' => ['label' => …, 'description' => …,
+        // 'required' => false, 'services' => [...], 'cookies' => [...]].
+        'categories' => [],
     ],
 
     // ── Reports center ────────────────────────────────────── docs: reports-center

@@ -228,6 +228,7 @@ use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Foundation\CachesConfiguration;
 use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Schema\Blueprint;
@@ -997,6 +998,12 @@ class KinetixServiceProvider extends ServiceProvider
 
         // Register the optional Confidential Fields module (encrypted, masked attributes)
         $this->registerConfidential();
+
+        // The consent bar writes its cookie in the browser, unencrypted: the
+        // server reads it as is (CookieConsent::allows()).
+        if (config('kinetix.cookie_consent.enabled', false)) {
+            EncryptCookies::except(CookieConsent::cookieName());
+        }
 
         // Share notifications and active config with Inertia: now, and again
         // on every web request, so a process that flushes Inertia's shared

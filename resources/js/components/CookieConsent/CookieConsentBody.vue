@@ -1,17 +1,74 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixCookieConsent } from '@/composables/useKinetixCookieConsent';
-import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
+import { useKinetixLazyWhenEnabled } from '@/composables/useKinetixLazyHost';
+import type { KinetixCookieConsentProps } from '@/types/kinetix';
+import KinetixButton from '../KinetixButton.vue';
+import { KINETIX_COOKIE_PREFERENCES } from '../kinetixLayoutBodyLoaders';
 
 /**
  * The cookie consent bar itself, loaded by `<KinetixCookieConsent>` only for
  * a visitor who still has to choose. It remembers the choice via a plain
  * browser cookie (no server round-trip) and stays hidden.
+ *
+ * Text: a prop wins, then `cookie_consent.message` / `policy_url`, then the
+ * Kinetix default. The `message` and `actions` slots replace those parts.
  */
+// The bar and its dialog are two roots: attributes go on the bar.
+defineOptions({ inheritAttrs: false });
+
+const props = defineProps<KinetixCookieConsentProps>();
+
+defineSlots<{
+    message?: (scope: {
+        policyUrl: string | null;
+        policyLabel: string;
+    }) => unknown;
+    actions?: (scope: {
+        accept: () => void;
+        decline: () => void;
+        openPreferences: () => void;
+        hasCategories: boolean;
+    }) => unknown;
+}>();
+
 const { t } = useI18n();
-const { config, visible, checked, checkConsent, accept, decline } =
-    useKinetixCookieConsent();
+const {
+    config,
+    categories,
+    visible,
+    checked,
+    preferencesOpen,
+    checkConsent,
+    accept,
+    decline,
+    openPreferences,
+} = useKinetixCookieConsent();
+
+const message = computed(
+    () =>
+        props.message ??
+        config.value.message ??
+        t('kinetix.cookie_consent_message'),
+);
+const policyUrl = computed(
+    () =>
+        (props.policyUrl === undefined
+            ? config.value.policyUrl
+            : props.policyUrl) ?? null,
+);
+const policyLabel = computed(
+    () => props.policyLabel ?? t('kinetix.cookie_consent_policy_link'),
+);
+const hasCategories = computed(() => categories.value.length > 0);
+
+// The dialog's code downloads the first time the visitor opens it.
+const { active: preferencesActive, component: Preferences } =
+    useKinetixLazyWhenEnabled(
+        KINETIX_COOKIE_PREFERENCES,
+        () => preferencesOpen.value,
+    );
 
 // The host shell has normally read the cookie already; reading it again here
 // would undo a host showing the bar again (`visible = true`) after a choice.
@@ -85,45 +142,78 @@ onBeforeUnmount(() => {
              only the card itself takes them. -->
         <div
             v-if="visible"
+            v-bind="$attrs"
             ref="bar"
             class="inset-x-0 p-4 pointer-events-none fixed z-40 flex justify-center"
             :class="config.position === 'top' ? 'top-0' : 'bottom-0'"
             role="region"
-            :aria-label="t('kinetix.cookie_consent_message')"
+            :aria-label="t('kinetix.cookie_consent_label')"
         >
             <div
                 class="gap-4 p-4 rounded-xl shadow-2xl max-w-2xl sm:flex-row sm:items-center pointer-events-auto flex w-full flex-col border border-border bg-popover"
             >
-                <p class="text-sm flex-1 text-popover-foreground">
-                    {{ t('kinetix.cookie_consent_message') }}
-                    <a
-                        v-if="config.policyUrl"
-                        :href="config.policyUrl"
-                        class="ml-1 text-popover-foreground underline underline-offset-2 transition-colors hover:text-primary"
+                <div class="text-sm flex-1 text-popover-foreground">
+                    <slot
+                        name="message"
+                        :policy-url="policyUrl"
+                        :policy-label="policyLabel"
                     >
-                        {{ t('kinetix.cookie_consent_policy_link') }}
-                    </a>
-                </p>
+                        <p>
+                            {{ message }}
+                            <a
+                                v-if="policyUrl"
+                                :href="policyUrl"
+                                class="ml-1 text-popover-foreground underline underline-offset-2 transition-colors hover:text-primary"
+                            >
+                                {{ policyLabel }}
+                            </a>
+                        </p>
+                    </slot>
+                </div>
 
-                <div class="gap-2 flex shrink-0 items-center justify-end">
-                    <button
-                        type="button"
-                        :class="
-                            buttonVariants({ variant: 'outline', size: 'sm' })
-                        "
-                        @click="decline"
+                <div
+                    class="gap-2 flex shrink-0 flex-wrap items-center justify-end"
+                >
+                    <slot
+                        name="actions"
+                        :accept="accept"
+                        :decline="decline"
+                        :open-preferences="openPreferences"
+                        :has-categories="hasCategories"
                     >
-                        {{ t('kinetix.cookie_consent_decline') }}
-                    </button>
-                    <button
-                        type="button"
-                        :class="buttonVariants({ size: 'sm' })"
-                        @click="accept"
-                    >
-                        {{ t('kinetix.cookie_consent_accept') }}
-                    </button>
+                        <KinetixButton
+                            v-if="hasCategories"
+                            variant="ghost"
+                            size="sm"
+                            aria-haspopup="dialog"
+                            @click="openPreferences"
+                        >
+                            {{
+                                preferencesLabel ??
+                                t('kinetix.cookie_consent_preferences')
+                            }}
+                        </KinetixButton>
+                        <KinetixButton
+                            variant="outline"
+                            size="sm"
+                            @click="decline"
+                        >
+                            {{
+                                declineLabel ??
+                                t('kinetix.cookie_consent_decline')
+                            }}
+                        </KinetixButton>
+                        <KinetixButton size="sm" @click="accept">
+                            {{
+                                acceptLabel ??
+                                t('kinetix.cookie_consent_accept')
+                            }}
+                        </KinetixButton>
+                    </slot>
                 </div>
             </div>
         </div>
     </Transition>
+
+    <component :is="Preferences" v-if="hasCategories && preferencesActive" />
 </template>

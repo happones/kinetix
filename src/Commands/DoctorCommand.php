@@ -30,6 +30,7 @@ use Happones\Kinetix\Spotlight\SpotlightRegistry;
 use Happones\Kinetix\Spotlight\SpotlightSource;
 use Happones\Kinetix\Support\Casts\EncryptedWithPlaintextFallback;
 use Happones\Kinetix\Support\ConfigCallback;
+use Happones\Kinetix\Support\CookieConsent;
 use Happones\Kinetix\Support\DialCodes;
 use Happones\Kinetix\Support\DiscoveryManifest;
 use Happones\Kinetix\Support\HostKeyColumns;
@@ -118,6 +119,7 @@ class DoctorCommand extends Command
         $this->checkWebhookSecrets();
         $this->checkChannelPhoneCountries();
         $this->checkMaps();
+        $this->checkCookieConsent();
         $this->checkTokenTeamColumn();
         $this->checkConfidentialEnvelopes();
         $this->checkThrottles();
@@ -1260,6 +1262,24 @@ class DoctorCommand extends Command
         if (is_string($geocoder) && $geocoder !== '' && ! app(KinetixMaps::class)->exists($geocoder)) {
             $this->error_('Maps', "maps.geocoder names [{$geocoder}], which is not in maps.geocoders",
                 'Add it to maps.geocoders, name a Geocoder class, or set maps.geocoder to null to turn the address search off.');
+        }
+    }
+
+    /**
+     * A category key is written into the consent cookie, so one with other
+     * characters is left out of the bar.
+     */
+    protected function checkCookieConsent(): void
+    {
+        if (! config('kinetix.cookie_consent.enabled', false)) {
+            return;
+        }
+
+        $invalid = CookieConsent::invalidCategoryKeys();
+
+        if ($invalid !== []) {
+            $this->warn_('Cookie consent', count($invalid).' cookie_consent.categories key(s) left out of the bar',
+                'Name categories with letters, digits, dashes or underscores (at most 40), e.g. \'analytics\'.', $invalid);
         }
     }
 

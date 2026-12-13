@@ -76,6 +76,12 @@ export const KINETIX_COOKIE_CONSENT_BODY = defineKinetixLazy(
     { loading: false },
 );
 
+/** The cookie Preferences dialog: loaded when the visitor first opens it. */
+export const KINETIX_COOKIE_PREFERENCES = defineKinetixLazy(
+    () => import('./CookieConsent/CookieConsentPreferences.vue'),
+    { loading: false },
+);
+
 /**
  * The language switcher's `select` variant (a form field, with the Select
  * primitive behind it); the header's default dropdown stays static.

@@ -882,10 +882,20 @@ return [
     'timezone_region_pacific'     => 'Тихий океан',
 
     // Cookie consent
-    'cookie_consent_message'     => 'Мы используем файлы cookie, чтобы улучшить ваш опыт.',
-    'cookie_consent_policy_link' => 'Узнать больше',
-    'cookie_consent_accept'      => 'Принять',
-    'cookie_consent_decline'     => 'Отклонить',
+    'cookie_consent_message'                 => 'Мы используем файлы cookie, чтобы улучшить ваш опыт.',
+    'cookie_consent_policy_link'             => 'Узнать больше',
+    'cookie_consent_accept'                  => 'Принять',
+    'cookie_consent_decline'                 => 'Отклонить',
+    'cookie_consent_label'                   => 'Согласие на cookie',
+    'cookie_consent_preferences'             => 'Настройки',
+    'cookie_consent_preferences_title'       => 'Настройки cookie',
+    'cookie_consent_preferences_description' => 'Выберите, какие файлы cookie мы можем использовать. Вы можете изменить выбор в любое время.',
+    'cookie_consent_always_on'               => 'Всегда включены',
+    'cookie_consent_accept_all'              => 'Принять все',
+    'cookie_consent_reject_all'              => 'Отклонить все',
+    'cookie_consent_save'                    => 'Сохранить выбор',
+    'cookie_consent_services'                => 'Сервисы',
+    'cookie_consent_cookies'                 => 'Файлы cookie',
 
     // Reports Center
     'report_run_status_pending'       => 'Ожидание',

@@ -882,10 +882,20 @@ return [
     'timezone_region_pacific'     => '太平洋',
 
     // Cookie consent
-    'cookie_consent_message'     => 'より良い体験のためにクッキーを使用しています。',
-    'cookie_consent_policy_link' => '詳細を見る',
-    'cookie_consent_accept'      => '同意する',
-    'cookie_consent_decline'     => '拒否する',
+    'cookie_consent_message'                 => 'より良い体験のためにクッキーを使用しています。',
+    'cookie_consent_policy_link'             => '詳細を見る',
+    'cookie_consent_accept'                  => '同意する',
+    'cookie_consent_decline'                 => '拒否する',
+    'cookie_consent_label'                   => 'Cookie の同意',
+    'cookie_consent_preferences'             => '設定',
+    'cookie_consent_preferences_title'       => 'Cookie の設定',
+    'cookie_consent_preferences_description' => '使用を許可する Cookie を選択してください。選択はいつでも変更できます。',
+    'cookie_consent_always_on'               => '常に有効',
+    'cookie_consent_accept_all'              => 'すべて許可',
+    'cookie_consent_reject_all'              => 'すべて拒否',
+    'cookie_consent_save'                    => '選択を保存',
+    'cookie_consent_services'                => 'サービス',
+    'cookie_consent_cookies'                 => 'Cookie',
 
     // Reports Center
     'report_run_status_pending'       => '保留中',

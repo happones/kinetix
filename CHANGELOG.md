@@ -13,6 +13,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.316.0] - 2026-12-12
+
+### Added
+
+- **Cookie consent:** set your own text. `cookie_consent.message` takes a translation key of your app (one text per language) or plain text. `<KinetixCookieConsent>` props `message`, `policyUrl` (`null` hides the link), `policyLabel`, `acceptLabel`, `declineLabel` and `preferencesLabel` override it for one mount. The `#message` and `#actions` slots replace those parts of the bar. `KinetixCookieConsent.vue`, `CookieConsent/CookieConsentBody.vue` **(published)**.
+- **Cookie consent:** optional cookie categories. Each entry of `cookie_consent.categories` has a `label`, a `description`, `required`, `services` and `cookies`. The bar then gets a **Preferences** dialog with one switch per category: required ones show as "Always on", nothing is switched on in advance, and it offers Reject all, Save choices and Accept all. The choice is saved as `accepted`, `declined` or `custom:analytics|support`, and the existing values keep their meaning. `CookieConsent/CookieConsentPreferences.vue` **(published)**, a chunk of its own that loads the first time the dialog opens.
+- **Cookie consent:** `useKinetixCookieConsent()` gains `allows(category)`, `whenAllowed(category, callback)`, which runs a third-party script once, as soon as its category is allowed, plus `save(categories)`, `openPreferences()`, `choice` and `categories`. Each saved choice is announced on `window` as `kinetix:cookie-consent` (`detail: { status, allowed }`) for tag managers. On the server, `CookieConsent::allows('analytics')` reads the same choice. `composables/useKinetixCookieConsent.ts` **(published)**.
+- `kinetix:doctor` names category keys the cookie can't carry (anything other than letters, digits, `-` and `_`, up to 40). Those categories are left out of the bar.
+- Every new string ships in the 8 locales **(published)**.
+
+### Fixed
+
+- **Cookie consent:** the server could not read the visitor's choice. The bar writes the cookie unencrypted in the browser, so Laravel's `EncryptCookies` turned it into `null`, and the documented `request()->cookie(...) === 'accepted'` was never true. While the bar is enabled, Kinetix now excludes the consent cookie from encryption.
+
+### Upgrade notes
+
+- Nothing to change: without `message` and `categories`, the bar is the same accept/decline bar, and the choices already saved keep working. The bar's region is now named "Cookie consent" instead of reading out the whole message.
+
 ## [0.315.0] - 2026-12-12
 
 ### Added

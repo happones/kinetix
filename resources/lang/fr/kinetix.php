@@ -947,10 +947,20 @@ return [
     'timezone_region_pacific'     => 'Pacifique',
 
     // Cookie consent
-    'cookie_consent_message'     => 'Nous utilisons des cookies pour améliorer votre expérience.',
-    'cookie_consent_policy_link' => 'En savoir plus',
-    'cookie_consent_accept'      => 'Accepter',
-    'cookie_consent_decline'     => 'Refuser',
+    'cookie_consent_message'                 => 'Nous utilisons des cookies pour améliorer votre expérience.',
+    'cookie_consent_policy_link'             => 'En savoir plus',
+    'cookie_consent_accept'                  => 'Accepter',
+    'cookie_consent_decline'                 => 'Refuser',
+    'cookie_consent_label'                   => 'Consentement aux cookies',
+    'cookie_consent_preferences'             => 'Préférences',
+    'cookie_consent_preferences_title'       => 'Préférences de cookies',
+    'cookie_consent_preferences_description' => 'Choisissez les cookies que nous pouvons utiliser. Vous pouvez modifier votre choix à tout moment.',
+    'cookie_consent_always_on'               => 'Toujours actifs',
+    'cookie_consent_accept_all'              => 'Tout accepter',
+    'cookie_consent_reject_all'              => 'Tout refuser',
+    'cookie_consent_save'                    => 'Enregistrer mes choix',
+    'cookie_consent_services'                => 'Services',
+    'cookie_consent_cookies'                 => 'Cookies',
 
     // Reports Center
     'report_run_status_pending'       => 'En attente',
