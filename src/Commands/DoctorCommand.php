@@ -121,6 +121,7 @@ class DoctorCommand extends Command
         $this->checkMaps();
         $this->checkCookieConsent();
         $this->checkTokenTeamColumn();
+        $this->checkNoTeamRedirect();
         $this->checkConfidentialEnvelopes();
         $this->checkThrottles();
         $this->checkPrivateFiles();
@@ -1154,6 +1155,37 @@ class DoctorCommand extends Command
      * `tokens.team_column` names a column on the Sanctum tokens table: when it
      * is missing, every token create fails and no token is scoped to a team.
      */
+    /**
+     * `no_team.redirect` naming a route: it is built with no parameters (there
+     * is no team to fill one with), so a route that needs one throws on every
+     * request of someone without a team.
+     */
+    protected function checkNoTeamRedirect(): void
+    {
+        $redirect = config('kinetix.no_team.redirect');
+
+        if (! config('kinetix.teams', false) || ! is_string($redirect) || $redirect === '') {
+            return;
+        }
+
+        // Neither a route nor a path: a mistyped route name, used as a path.
+        if (! Route::has($redirect)) {
+            if (! str_starts_with($redirect, '/') && ! str_contains($redirect, '://') && ConfigCallback::resolve($redirect) === null) {
+                $this->warn_('Teams', "no_team.redirect [{$redirect}] is not a route name, a path or a callback",
+                    'Kinetix uses it as a path. Start a path with "/", or name an existing route.');
+            }
+
+            return;
+        }
+
+        $route = Route::getRoutes()->getByName($redirect);
+
+        if ($route !== null && $route->parameterNames() !== []) {
+            $this->warn_('Teams', "no_team.redirect names [{$redirect}], which needs route parameters",
+                'Someone with no team has none to fill them with: use a route without parameters, a path or a callback.');
+        }
+    }
+
     protected function checkTokenTeamColumn(): void
     {
         $this->checkTokenSealCollisions();

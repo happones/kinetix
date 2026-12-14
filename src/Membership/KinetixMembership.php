@@ -25,6 +25,8 @@ class KinetixMembership
      * Revoke a provisioned member: their role in the provision's team goes,
      * the host's `membership.detach_member` callback runs, and the provision
      * is kept, revoked, for the audit trail. Revoking twice changes nothing.
+     * A member whose current team was this one moves to another of their
+     * teams, or to none (`membership.reset_current_team`).
      *
      * All of it is one transaction: a callback that throws leaves the member
      * as they were. {@see MemberRevoked} fires after commit, once, with the
@@ -62,6 +64,12 @@ class KinetixMembership
                     // The callback changed team membership: a team resolved
                     // earlier in this request must be checked again.
                     KinetixTeams::forgetCurrentTeam();
+                }
+
+                // Their current team was this one: move them to another of
+                // theirs (or none), so the app doesn't send them back here.
+                if ($user !== null && $provision->team_id !== null && config('kinetix.membership.reset_current_team', true)) {
+                    KinetixTeams::moveOffTeam($user, $provision->team_id);
                 }
             }
 

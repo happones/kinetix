@@ -656,6 +656,14 @@ return [
     'activation_sign_in'                => 'Entrar para aceitar',
     'activation_accept'                 => 'Aceitar convite',
     'activation_sign_out'               => 'Sair',
+    'no_team_title'                     => 'Você ainda não faz parte de nenhuma equipe',
+    'no_team_intro'                     => ':account não está em nenhuma equipe.',
+    'no_team_ask'                       => 'Peça a um administrador da sua equipe para convidar você.',
+    'no_team_invitations'               => 'Convites pendentes',
+    'no_team_invitation_role'           => 'Como :role',
+    'no_team_open_invitation'           => 'Abrir convite',
+    'no_team_create'                    => 'Criar minha equipe',
+    'no_team_sign_out'                  => 'Sair',
 
     // E-mails de associação
     'member_activation_subject'   => 'Ative sua conta no :app',

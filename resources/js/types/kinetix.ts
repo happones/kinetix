@@ -1389,6 +1389,16 @@ export interface KinetixMemberProvision {
     };
 }
 
+/** A pending invitation listed on the no-team page (NoTeamInvitationData). */
+export interface KinetixNoTeamInvitation {
+    id: number | string;
+    /** The team's name; null when the team can't be read. */
+    team: string | null;
+    role: string;
+    /** Signed link to the invitation page, where the account accepts. */
+    url: string;
+}
+
 /**
  * The form a host's `MemberFields` class describes (membership.fields): the
  * provisioning form on the index, the member's current values when editing.

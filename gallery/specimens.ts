@@ -368,6 +368,7 @@ import { useKinetixToursStore } from '@/stores/kinetixTours';
 import KinetixImpersonationBanner from '@/components/KinetixImpersonationBanner.vue';
 import KinetixActionDropdown from '@/components/KinetixActionDropdown.vue';
 import KinetixMemberActivation from '@/components/KinetixMemberActivation.vue';
+import KinetixNoTeam from '@/components/KinetixNoTeam.vue';
 import KinetixMemberProvisioner from '@/components/KinetixMemberProvisioner.vue';
 import KinetixRoleMatrix from '@/components/KinetixRoleMatrix.vue';
 import KinetixIntegrationLogs from '@/components/KinetixIntegrationLogs.vue';
@@ -4026,6 +4027,30 @@ export const specimens: Specimen[] = [
         frame: 'card',
         width: 520,
         props: { email: 'grace@example.com', action: '#' },
+    },
+    {
+        name: 'no-team',
+        title: 'No team',
+        component: KinetixNoTeam,
+        frame: 'card',
+        width: 520,
+        props: {
+            account: 'grace@example.com',
+            invitations: [
+                { id: 1, team: 'Acme Logistics', role: 'editor', url: '#' },
+                { id: 2, team: 'Northwind Retail', role: 'viewer', url: '#' },
+            ],
+            createUrl: '#',
+            logoutUrl: '#',
+        },
+    },
+    {
+        name: 'no-team-empty',
+        title: 'No team (nothing pending)',
+        component: KinetixNoTeam,
+        frame: 'card',
+        width: 520,
+        props: { account: 'grace@example.com', logoutUrl: '#' },
     },
     {
         name: 'activity-log',

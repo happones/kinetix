@@ -134,3 +134,22 @@ i18n `teams_switch/select/new`.
 - `#trigger="{ current }"` replaces the button (e.g. a sidebar menu button);
   `#create` replaces "New team" (e.g. an item opening your modal);
   `side` / `align` place the menu.
+
+## No team (`kinetix.team-required`)
+
+- Middleware alias `kinetix.team-required`, after `auth`: a signed-in user in no
+  team (teams relation empty, or no `current_team_id` without one) is
+  redirected to `no_team.redirect` (null = Kinetix's page `kinetix.teams.none`,
+  `GET {prefix}/no-team`; or a route name without parameters, a path, or
+  `[Class::class, 'method']` given `$user`). JSON → 409 `{message, url}`. Guests,
+  teams off and the destination itself pass. Teams off: no route.
+- Page `no_team.view` (default `Kinetix/NoTeam`) → `<KinetixNoTeam />` (props
+  from the page: `account`, `invitations: KinetixNoTeamInvitation[]`,
+  `createUrl`, `logoutUrl`; `#actions` slot). Invitations: Membership on,
+  pending, not expired, same normalized email, VERIFIED email only, max 20;
+  `no_team.invitations` false hides them. `createUrl` = `team_switcher.create_route`
+  unless `no_team.create` false.
+- Revoke moves a member off their current team (to their lowest-key team, or
+  null) once `detach_member` removed them; `membership.reset_current_team`
+  false turns it off.
+- i18n `no_team_*`.

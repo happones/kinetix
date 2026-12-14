@@ -13,6 +13,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.319.0] - 2026-12-14
+
+### Added
+
+- **Teams:** the `kinetix.team-required` middleware. A signed-in user who belongs to no team (their access was revoked everywhere, or they never had one) is redirected instead of getting a 403 or 404; a JSON request gets a `409` with `{ message, url }`. Guests, teams off and the destination itself pass. Where they go is `no_team.redirect`: null for Kinetix's page, a route name without parameters, a path, or `[Class::class, 'method']` given the user.
+- **Teams:** Kinetix's no-team page, `GET {prefix}/no-team` (`kinetix.teams.none`, teams on only), rendering `no_team.view` (default `Kinetix/NoTeam`). It lists the person's pending invitations with a link to accept each, offers **Create my team** when `team_switcher.create_route` is set (`no_team.create`), and **Sign out**. Invitations are listed only for a verified email (`no_team.invitations`), so an account that merely typed an address never sees what was sent to that mailbox.
+- `<KinetixNoTeam>`, reading `account`, `invitations`, `createUrl` and `logoutUrl` from the page when the page passes none, with an `actions` slot for your own buttons. `KinetixNoTeam.vue` **(published)**, `KinetixNoTeamInvitation` in `types/kinetix.ts` **(published)**, `NoTeamInvitationData`.
+- `KinetixTeams::userHasAnyTeam()` and `KinetixTeams::moveOffTeam()`.
+- `kinetix:doctor` warns when `no_team.redirect` names a route that needs parameters.
+- Every new string ships in the 8 locales **(published)**.
+
+### Changed
+
+- **Membership:** revoking a member whose current team was the revoked one now moves them to another of their teams (the lowest key), or to none, once your `detach_member` has removed them from it. Before, `current_team_id` kept pointing at the team they had left, so an app that redirects to the current team sent them to a 403 or 404. Set `membership.reset_current_team` to false to keep handling it in `detach_member`.
+
+### Upgrade notes
+
+- To use the page, create `resources/js/pages/Kinetix/NoTeam.vue` mounting `<KinetixNoTeam />` and add `kinetix.team-required` after `auth` on the routes a signed-in user reaches first. See [Someone with no team](docs/team-switcher.md#no-team).
+- If your `detach_member` already moves the current team, nothing breaks: Kinetix only moves it when it still points at the revoked team. To keep yours alone in charge, set `membership.reset_current_team` to false.
+
 ## [0.318.0] - 2026-12-14
 
 ### Added

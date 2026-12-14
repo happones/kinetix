@@ -208,6 +208,110 @@ Each team in `kinetix_teams` carries its `key` (its route key, as it appears in
 URLs), and `useKinetixTeams().switchTeam(team, { keepPage: true })` does the
 same from your own component.
 
+## Someone with no team {#no-team}
+
+A signed-in user can belong to no team at all: their access was revoked
+everywhere, or they signed up and never created or joined one. Instead of a 403
+or a 404, send them to a page that says so and offers what they can do.
+
+Add the `kinetix.team-required` middleware to the routes a signed-in user
+reaches first, after `auth`: your dashboard redirect, your `{current_team}`
+group.
+
+```php
+Route::prefix('{current_team}')
+    ->middleware(['auth', 'verified', 'kinetix.team-required', EnsureTeamMembership::class])
+    ->group(function () {
+        // ...
+    });
+```
+
+It costs one `exists` query per request. Someone in at least one team
+passes. Someone in none is redirected; a JSON
+request gets a `409` with `{ message, url }`. Guests pass (leave them to
+`auth`), and with `kinetix.teams` off the middleware does nothing and the page
+isn't registered: without teams nobody is "in no team".
+
+"In a team" means a row in the `team_switcher.teams_relation` relation or,
+without that relation, a `current_team_id`.
+
+### The page
+
+By default they land on Kinetix's page, `GET {prefix}/no-team` (route
+`kinetix.teams.none`), which renders the Inertia page named by
+`no_team.view`. Create that page file at
+**`resources/js/pages/Kinetix/NoTeam.vue`**. The component reads its props
+from the page, so it can be this short:
+
+```vue
+<script setup lang="ts">
+import KinetixNoTeam from "@/components/kinetix/KinetixNoTeam.vue";
+</script>
+
+<template>
+  <div class="min-h-svh flex items-center justify-center p-6">
+    <KinetixNoTeam>
+      <template #actions>
+        <a href="mailto:support@example.com">Contact support</a>
+      </template>
+    </KinetixNoTeam>
+  </div>
+</template>
+```
+
+It shows, from the props the controller passes:
+
+| Prop          | What it is                                                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `account`     | The signed-in account (email, else username, phone or name), so the page says which account has no team                                       |
+| `invitations` | Their pending invitations (`KinetixNoTeamInvitation`: `id`, `team`, `role`, `url`), each with a link to its invitation page, where they accept |
+| `createUrl`   | **Create my team**: your `team_switcher.create_route`. `null` (no button) without one, or with `no_team.create` false                       |
+| `logoutUrl`   | **Sign out**, posting to your `logout` route when it exists                                                                                  |
+
+The `actions` slot adds your own buttons below Kinetix's. Someone who does have
+a team and opens the page is sent to `/`.
+
+Invitations are listed only when the Membership module is on, and only for a
+**verified** email: a `MustVerifyEmail` user with `hasVerifiedEmail()`, or
+otherwise a filled `email_verified_at`. An account that merely typed an address
+never sees what was sent to that mailbox. They match the account's email
+exactly (normalized), skip expired and revoked ones, and are capped at 20.
+Opening one leads to the invitation page, which still checks that the
+signed-in account is the invited one before accepting. Set
+`no_team.invitations` to false to hide them.
+
+### Your own destination
+
+```php
+// config/kinetix.php
+'no_team' => [
+    // null = Kinetix's page; or a route name, a path, or [Class::class, 'method'] given ($user).
+    'redirect'    => env('KINETIX_NO_TEAM_REDIRECT'),
+    'view'        => env('KINETIX_NO_TEAM_VIEW', 'Kinetix/NoTeam'),
+    'invitations' => true,
+    'create'      => true,
+],
+```
+
+A route name is built without parameters: there is no team to fill one with.
+`kinetix:doctor` warns when the route needs some, and when the value is
+neither a route name nor a path (a path starts with `/`). A callback receives the user
+and returns a URL, for example to send a new sign-up to your onboarding wizard
+and a revoked member to a "contact your administrator" page. The destination
+itself is never redirected, so it can sit behind the middleware too.
+
+### When access is revoked
+
+Revoking a member with Kinetix's Membership module (the members screen or
+`KinetixMembership::revoke()`) removes their role and runs your
+`detach_member` callback. If the team they lose was their current team, Kinetix
+then moves them to another of their teams (the lowest key), or to none, so
+your dashboard redirect doesn't send them back to a team they've left. With no
+team left, `kinetix.team-required` sends them to this page. See
+[Revoking from code](./membership.md#revoking-from-code).
+
+---
+
 ## Building team-aware links
 
 The same composable is how you link between **your own** pages in a multitenant

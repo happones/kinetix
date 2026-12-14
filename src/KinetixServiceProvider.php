@@ -207,6 +207,9 @@ use Happones\Kinetix\Tables\TableWriteController;
 use Happones\Kinetix\Tags\TagController;
 use Happones\Kinetix\Tags\TagManager;
 use Happones\Kinetix\Tags\TagRegistry;
+use Happones\Kinetix\Teams\Middleware\EnsureUserHasTeam;
+use Happones\Kinetix\Teams\NoTeamController;
+use Happones\Kinetix\Teams\NoTeamDestination;
 use Happones\Kinetix\Teams\TeamSwitcherController;
 use Happones\Kinetix\Teams\TeamSwitcherManager;
 use Happones\Kinetix\Tokens\EnsureTokenTeam;
@@ -876,6 +879,10 @@ class KinetixServiceProvider extends ServiceProvider
 
         // The team switcher's search, for users in more teams than it lists
         $this->routes($this->registerTeamSwitcherRoutes(...));
+
+        // Someone signed in who belongs to no team: the middleware and its page
+        $this->app['router']->aliasMiddleware('kinetix.team-required', EnsureUserHasTeam::class);
+        $this->routes($this->registerNoTeamRoutes(...));
 
         // Register the file-upload endpoints used by the FileUpload field
         $this->routes($this->registerUploadRoutes(...));
@@ -3860,6 +3867,23 @@ class KinetixServiceProvider extends ServiceProvider
         Route::middleware([...$this->moduleMiddleware('team_switcher', teamRouted: false), KinetixThrottle::middleware('kinetix-team-search')])
             ->get("{$prefix}/team-switcher/teams", [TeamSwitcherController::class, 'search'])
             ->name('kinetix.team-switcher.search');
+    }
+
+    /**
+     * The no-team page `kinetix.team-required` sends to by default. Only with
+     * teams on: without teams nobody can be in "no team".
+     */
+    protected function registerNoTeamRoutes(): void
+    {
+        if (! config('kinetix.teams', false)) {
+            return;
+        }
+
+        $prefix = config('kinetix.route_prefix', '_kinetix');
+
+        Route::middleware($this->moduleMiddleware('no_team', teamRouted: false))
+            ->get("{$prefix}/no-team", [NoTeamController::class, 'show'])
+            ->name(NoTeamDestination::ROUTE);
     }
 
     /**

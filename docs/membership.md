@@ -914,6 +914,14 @@ the member's role in the provision's team goes, your `detach_member` callback
 runs, and the provision is kept as `revoked` for the audit trail. It checks no
 ability, so gate it yourself. Revoking a revoked member changes nothing.
 
+If the revoked team was the member's current team, they move to another of
+their teams (the lowest key), or to none. Only once your `detach_member` has
+removed them from it: while your pivot still has them in that team, nothing
+changes. The column is the foreign key of `team_switcher.current_relation`
+(`currentTeam` → `current_team_id`). Set `membership.reset_current_team` to
+false to handle it in `detach_member` yourself. Someone left with no team at
+all lands on the [no-team page](./team-switcher.md#no-team).
+
 A pending row has no user yet, so revoking it only marks it revoked; it never
 looks a user up by email. Re-provisioning an active member before 0.275 reset
 their row to pending and dropped its user, so revoking such a row leaves their

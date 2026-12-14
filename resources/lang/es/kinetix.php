@@ -656,6 +656,14 @@ return [
     'activation_sign_in'                => 'Inicia sesión para aceptar',
     'activation_accept'                 => 'Aceptar invitación',
     'activation_sign_out'               => 'Cerrar sesión',
+    'no_team_title'                     => 'Aún no perteneces a ningún equipo',
+    'no_team_intro'                     => ':account no está en ningún equipo.',
+    'no_team_ask'                       => 'Pide a un administrador de tu equipo que te invite.',
+    'no_team_invitations'               => 'Invitaciones pendientes',
+    'no_team_invitation_role'           => 'Como :role',
+    'no_team_open_invitation'           => 'Ver invitación',
+    'no_team_create'                    => 'Crear mi equipo',
+    'no_team_sign_out'                  => 'Cerrar sesión',
 
     // Correos de membresía
     'member_activation_subject'   => 'Activa tu cuenta de :app',

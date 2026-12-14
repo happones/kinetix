@@ -656,6 +656,14 @@ return [
     'activation_sign_in'                => 'Se connecter pour accepter',
     'activation_accept'                 => 'Accepter l’invitation',
     'activation_sign_out'               => 'Se déconnecter',
+    'no_team_title'                     => 'Vous ne faites encore partie d\'aucune équipe',
+    'no_team_intro'                     => ':account ne fait partie d\'aucune équipe.',
+    'no_team_ask'                       => 'Demandez à un administrateur de votre équipe de vous inviter.',
+    'no_team_invitations'               => 'Invitations en attente',
+    'no_team_invitation_role'           => 'En tant que :role',
+    'no_team_open_invitation'           => 'Ouvrir l\'invitation',
+    'no_team_create'                    => 'Créer mon équipe',
+    'no_team_sign_out'                  => 'Se déconnecter',
 
     // E-mails d’adhésion
     'member_activation_subject'   => 'Activez votre compte :app',

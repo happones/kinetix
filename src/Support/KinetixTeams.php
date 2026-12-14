@@ -8,6 +8,7 @@ use Happones\Kinetix\Permissions\PermissionTeam;
 use Happones\Kinetix\Teams\TeamSwitcherManager;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -216,6 +217,77 @@ class KinetixTeams
         }
 
         return $team === '' ? null : $team;
+    }
+
+    /**
+     * Whether the user belongs to any team at all: a row in the configured
+     * teams relation or, without one, a current team. What
+     * `kinetix.team-required` checks before sending someone to the no-team page.
+     */
+    public static function userHasAnyTeam(Model $user): bool
+    {
+        $relationName = (string) config('kinetix.team_switcher.teams_relation', 'teams');
+
+        if (method_exists($user, $relationName)) {
+            $relation = $user->{$relationName}();
+
+            if ($relation instanceof Relation) {
+                return $relation->getQuery()->exists();
+            }
+        }
+
+        return filled($user->getAttribute('current_team_id'));
+    }
+
+    /**
+     * Move a user whose current team is `$teamKey` to another of their teams
+     * (the lowest key), or to none, once they no longer belong to it. Nothing
+     * changes while they are still a member, or when the current-team
+     * relation isn't a belongs-to the user's row holds.
+     */
+    public static function moveOffTeam(Model $user, int|string $teamKey): void
+    {
+        $current = (string) config('kinetix.team_switcher.current_relation', 'currentTeam');
+
+        if (! method_exists($user, $current) || self::userBelongsTo($user, $teamKey)) {
+            return;
+        }
+
+        $relation = $user->{$current}();
+
+        if (! $relation instanceof BelongsTo) {
+            return;
+        }
+
+        $column = $relation->getForeignKeyName();
+
+        if ((string) $user->getAttribute($column) !== (string) $teamKey) {
+            return;
+        }
+
+        $user->forceFill([$column => self::anotherTeamKey($user)])->save();
+        $user->unsetRelation($current);
+    }
+
+    /** The lowest key among the user's teams, or null when they have none. */
+    private static function anotherTeamKey(Model $user): int|string|null
+    {
+        $relationName = (string) config('kinetix.team_switcher.teams_relation', 'teams');
+
+        if (! method_exists($user, $relationName)) {
+            return null;
+        }
+
+        $relation = $user->{$relationName}();
+
+        if (! $relation instanceof Relation) {
+            return null;
+        }
+
+        $key = $relation->getRelated()->getQualifiedKeyName();
+        $id  = $relation->getQuery()->orderBy($key)->value($key);
+
+        return is_int($id) || is_string($id) ? $id : null;
     }
 
     /**

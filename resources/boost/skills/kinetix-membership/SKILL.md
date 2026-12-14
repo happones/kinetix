@@ -445,3 +445,8 @@ recipe: the `kinetix-boost` skill, section "UUID / ULID Host Models".
 it: `429` `{message, code: "throttled", retry_after}` + `Retry-After`.
 
 Activation passwords follow `Password::defaults()`.
+
+- Revoke + `membership.reset_current_team` (default true): a member whose current
+  team was the revoked one moves to another of theirs, or to none, after
+  `detach_member` removed them. No team left → `kinetix.team-required` sends them
+  to the no-team page (see kinetix-team-switcher).

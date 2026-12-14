@@ -656,6 +656,14 @@ return [
     'activation_sign_in'                => 'Sign in to accept',
     'activation_accept'                 => 'Accept invitation',
     'activation_sign_out'               => 'Sign out',
+    'no_team_title'                     => 'You\'re not part of any team yet',
+    'no_team_intro'                     => ':account isn\'t in any team.',
+    'no_team_ask'                       => 'Ask an administrator of your team to invite you.',
+    'no_team_invitations'               => 'Invitations waiting for you',
+    'no_team_invitation_role'           => 'As :role',
+    'no_team_open_invitation'           => 'Open invitation',
+    'no_team_create'                    => 'Create my team',
+    'no_team_sign_out'                  => 'Sign out',
 
     // Membership emails
     'member_activation_subject'   => 'Activate your :app account',

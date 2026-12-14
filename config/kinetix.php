@@ -281,6 +281,17 @@ return [
         'search_throttle' => '60,1',
     ],
 
+    // Someone signed in who belongs to no team: where `kinetix.team-required`
+    // sends them, and what Kinetix's page offers. Docs: team-switcher.md#no-team.
+    'no_team' => [
+        // null = Kinetix's page; or a route name, a path, or [Class::class, 'method'] given ($user).
+        'redirect' => env('KINETIX_NO_TEAM_REDIRECT'),
+        'view'     => env('KINETIX_NO_TEAM_VIEW', 'Kinetix/NoTeam'),
+        // Their pending invitations (verified email only) and "Create my team" (team_switcher.create_route).
+        'invitations' => true,
+        'create'      => true,
+    ],
+
     // ── Routes ─────────────────────────────────────────── docs: installation
     // Prefix of every Kinetix endpoint; the published components call these
     // URLs themselves. `php artisan kinetix:routes` lists them.
@@ -471,6 +482,10 @@ return [
         // e.g. [\App\Kinetix\SyncProvisionedMember::class, 'attach']
         'attach_member' => null,
         'detach_member' => null,
+
+        // On revoke, a member whose current team was this one moves to another
+        // of their teams, or to none. false = your detach_member handles it.
+        'reset_current_team' => true,
 
         // Roles from your own logic: a callback given ($user, ?string $to,
         // ?string $from, MemberProvision). null = a Roles-screen role.
