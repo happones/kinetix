@@ -947,6 +947,13 @@ class DoctorCommand extends Command
             $this->ok('Membership', 'enabled (no team scoping)');
         }
 
+        $existingUsers = config('kinetix.membership.existing_users', 'invite');
+
+        if (! in_array($existingUsers, ['invite', 'attach', 'reject'], true)) {
+            $this->warn_('Membership', 'membership.existing_users is not invite, attach or reject',
+                'Kinetix treats it as invite: someone who already has an account signs in to accept.');
+        }
+
         $this->checkAssignableRoles(config('kinetix.membership.assignable_roles'));
         $this->checkMemberFields();
         $this->checkPendingProvisionsOfMembers();
@@ -993,7 +1000,7 @@ class DoctorCommand extends Command
 
     /**
      * Pending provisions whose identifier belongs to someone who is already a
-     * member of that team (any existing user, without teams). Before 0.275,
+     * member of that team (without teams, a user who already holds the role). Before 0.275,
      * provisioning an active member reset their row to pending and dropped
      * its user, so revoking it later left their role in place. Kinetix never
      * guesses who such a row meant: the operator reviews them.
@@ -1037,6 +1044,13 @@ class DoctorCommand extends Command
                     }
 
                     if ($provision->team_id !== null && ! KinetixTeams::userBelongsTo($user, $provision->team_id)) {
+                        return;
+                    }
+
+                    // Without teams every account is in, so only one that
+                    // already holds the role was re-provisioned: anyone else
+                    // is an invitation waiting to be accepted.
+                    if ($provision->team_id === null && (! method_exists($user, 'hasRole') || ! $user->hasRole($provision->role))) {
                         return;
                     }
 

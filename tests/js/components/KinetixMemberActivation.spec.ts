@@ -1,13 +1,29 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { reactive } from 'vue';
 import KinetixMemberActivation from '@/components/KinetixMemberActivation.vue';
 import { i18n } from './i18n';
 
-vi.mock('@inertiajs/vue3', () => ({
-    useForm: (data: Record<string, unknown>) =>
-        reactive({ ...data, errors: {}, processing: false, post: vi.fn() }),
+const { page, posted, router } = vi.hoisted(() => ({
+    page: { props: {} as Record<string, unknown> },
+    posted: [] as string[],
+    router: { post: vi.fn(), visit: vi.fn() },
 }));
+
+vi.mock('@inertiajs/vue3', async () => {
+    const { reactive } = await import('vue');
+
+    return {
+        useForm: (data: Record<string, unknown>) =>
+            reactive({
+                ...data,
+                errors: {},
+                processing: false,
+                post: (url: string) => posted.push(url),
+            }),
+        usePage: () => page,
+        router,
+    };
+});
 
 const mountWith = (props: Record<string, unknown>) =>
     mount(KinetixMemberActivation, {
@@ -53,5 +69,70 @@ describe('KinetixMemberActivation', () => {
             .element as HTMLInputElement;
 
         expect(input.value).toBe('');
+    });
+
+    describe('someone who already has an account', () => {
+        it('asks them to sign in instead of setting a password', () => {
+            const wrapper = mountWith({
+                identifier: 'jane@example.com',
+                existingAccount: true,
+                loginUrl: '/login',
+            });
+
+            expect(wrapper.find('#activation-password').exists()).toBe(false);
+            expect(
+                wrapper
+                    .get('[data-test="activation-sign-in"]')
+                    .attributes('href'),
+            ).toBe('/login');
+        });
+
+        it('accepts with one click once signed in as that account', async () => {
+            posted.length = 0;
+            const wrapper = mountWith({
+                identifier: 'jane@example.com',
+                existingAccount: true,
+                signedIn: true,
+            });
+
+            await wrapper
+                .get('[data-test="activation-accept"]')
+                .trigger('click');
+
+            expect(posted).toEqual(['/members/activate/1']);
+        });
+
+        it('says who is signed in instead and offers to sign out', async () => {
+            const wrapper = mountWith({
+                identifier: 'jane@example.com',
+                existingAccount: true,
+                signedInAs: 'other@example.com',
+                logoutUrl: '/logout',
+            });
+
+            expect(wrapper.text()).toContain('other@example.com');
+
+            await wrapper
+                .get('[data-test="activation-sign-out"]')
+                .trigger('click');
+
+            expect(router.post).toHaveBeenCalledWith(
+                '/logout',
+                {},
+                expect.objectContaining({ onSuccess: expect.any(Function) }),
+            );
+        });
+
+        it('reads the state from the page when the page does not pass it', () => {
+            page.props = { existingAccount: true, loginUrl: '/login' };
+
+            const wrapper = mountWith({ identifier: 'jane@example.com' });
+
+            expect(
+                wrapper.find('[data-test="activation-sign-in"]').exists(),
+            ).toBe(true);
+
+            page.props = {};
+        });
     });
 });

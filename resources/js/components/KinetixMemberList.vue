@@ -302,8 +302,10 @@ async function onProvision(
             fields
                 ? provision(identifier, role, name ?? null, fields)
                 : provision(identifier, role, name ?? null),
+        // An existing account added at once comes back active, with no
+        // credential to show.
         (created) =>
-            created?.credential
+            created?.credential || created?.status === 'active'
                 ? t('kinetix.member_added')
                 : t('kinetix.member_provisioned'),
         t('kinetix.member_provision_failed'),

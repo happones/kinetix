@@ -18,9 +18,12 @@ use Happones\Kinetix\Permissions\TakeoverGuard;
 use Happones\Kinetix\Support\ConfigCallback;
 use Happones\Kinetix\Support\HostKeys;
 use Happones\Kinetix\Support\KinetixTeams;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -164,9 +167,31 @@ class MembershipController
             __('kinetix.members_already_member'),
         );
 
+        // Someone who already has an account on the platform (another team's
+        // owner, a consultant) is never given a second one, nor a password:
+        // `membership.existing_users` says whether they accept by signing in,
+        // are added at once, or are refused.
+        $account = $this->existingAccount($field, $identifier);
+
+        abort_if(
+            $account !== null && $teamId !== null && KinetixTeams::userBelongsTo($account, $teamId),
+            422,
+            __('kinetix.members_already_member'),
+        );
+
+        abort_if(
+            $account !== null && $this->existingUsersPolicy() === 'reject',
+            422,
+            __('kinetix.members_existing_account'),
+        );
+
+        $policy    = $account === null ? null : $this->existingUsersPolicy();
+        $attaching = $policy  === 'attach';
+        $direct    = $policy  === null && $this->isDirect();
+
         // One transaction: a host callback that throws while the account is
         // being created leaves no User and no provision behind.
-        [$provision, $credential] = DB::transaction(function () use ($request, $validated, $field, $identifier, $teamId, $custom, $state): array {
+        [$provision, $credential] = DB::transaction(function () use ($request, $validated, $field, $identifier, $teamId, $custom, $state, $account, $attaching, $direct): array {
             // `updateOrCreate` on purpose: a repeat invitation (pending or
             // revoked) on a known identifier refreshes it instead of adding a
             // second row. The `fields` column is only written when custom
@@ -185,21 +210,35 @@ class MembershipController
                 ],
             );
 
+            if ($attaching) {
+                $this->joinTeam($account, $provision, $custom !== null ? $state : null, MemberFieldsOperation::Provision, $request->user(), [
+                    'expires_at' => null,
+                ]);
+
+                return [$provision, null];
+            }
+
             return [
                 $provision,
-                $this->isDirect() ? $this->provisionDirectly($provision, $request, $custom !== null ? $state : null) : null,
+                $direct ? $this->provisionDirectly($provision, $request, $custom !== null ? $state : null) : null,
             ];
         });
 
         // The notification is sent outside the transaction: a rollback can
         // no longer leave a link out in the world.
-        if (! $this->isDirect()) {
+        if ($attaching) {
+            $this->notifyAdded($provision, $account);
+        } elseif (! $direct) {
             $credential = $this->issueActivation($provision);
         }
 
         MemberProvisioned::dispatch($provision, $request->user(), $state);
 
-        $user = $this->isDirect() ? $this->resolveUser($provision->user_id) : null;
+        $user = match (true) {
+            $attaching => $account,
+            $direct    => $this->resolveUser($provision->user_id),
+            default    => null,
+        };
 
         if ($user !== null) {
             MemberActivated::dispatch($provision, $user, $state, true);
@@ -432,6 +471,14 @@ class MembershipController
     public function showActivation(Request $request): InertiaResponse
     {
         $provision = $this->pendingProvisionOrFail($request);
+        $account   = $this->existingAccountFor($provision);
+        $viewer    = $request->user();
+        $signedIn  = $account !== null && $viewer instanceof Model && $this->accountMatches($viewer, $provision);
+
+        // Signing in brings them back here to accept.
+        if ($account !== null && ! $signedIn && $request->hasSession()) {
+            $request->session()->put('url.intended', $request->fullUrl());
+        }
 
         return Inertia::render(
             (string) config('kinetix.membership.activation_view', 'Kinetix/MemberActivation'),
@@ -446,6 +493,16 @@ class MembershipController
                 'team' => $this->teamName($provision),
                 // The name typed at invitation, as the field's starting value.
                 'name' => $provision->name,
+                // An account already uses this identifier: the page asks them
+                // to sign in to accept instead of setting a password.
+                'existingAccount' => $account !== null,
+                'signedIn'        => $signedIn,
+                // Who is signed in instead, so the page can say so.
+                'signedInAs' => $account !== null && ! $signedIn && $viewer instanceof Model
+                    ? $this->shownIdentifier($viewer, $provision)
+                    : null,
+                'loginUrl'  => $account !== null && Route::has('login') ? route('login') : null,
+                'logoutUrl' => $account !== null && Route::has('logout') ? route('logout') : null,
             ],
         );
     }
@@ -545,6 +602,13 @@ class MembershipController
     {
         $provision = $this->pendingProvisionOrFail($request);
 
+        // An account with this identifier exists (it may have been created
+        // after the invitation): it accepts by signing in, never by getting a
+        // second account.
+        if ($this->existingAccountFor($provision) !== null) {
+            return $this->acceptWithAccount($request, $provision);
+        }
+
         $validated = $request->validate([
             'name'     => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
@@ -562,7 +626,41 @@ class MembershipController
         // One transaction: when the host's callback or `apply()` throws, no
         // User is left behind and the invitation stays pending, so the person
         // can try again.
-        [$user, $stored] = DB::transaction(function () use ($provision, $validated, $userModel, $custom): array {
+        try {
+            [$user, $stored] = $this->activateNewAccount($provision, $validated, $userModel, $custom, $this->openedFromMailbox($request));
+        } catch (UniqueConstraintViolationException $e) {
+            // The account was created while this form was open: back to the
+            // page, which now asks them to sign in.
+            if ($this->existingAccountFor($provision) === null) {
+                throw $e;
+            }
+
+            return redirect()->to($request->fullUrl());
+        }
+
+        if ($user instanceof Authenticatable) {
+            Auth::login($user);
+        }
+
+        $this->announceVerified($user);
+
+        MemberActivated::dispatch($provision, $user, $stored, false);
+
+        return redirect()->intended($this->redirectAfterActivation($user, $provision));
+    }
+
+    /**
+     * Create the member's account and join them to the team, in one
+     * transaction.
+     *
+     * @param  array<string, mixed>                     $validated
+     * @param  class-string<Model>                      $userModel
+     * @param  bool                                     $verifiesEmail the link was opened from the member's mailbox
+     * @return array{0: Model, 1: array<string, mixed>}
+     */
+    protected function activateNewAccount(MemberProvision $provision, array $validated, string $userModel, ?MemberFields $custom, bool $verifiesEmail = false): array
+    {
+        return DB::transaction(function () use ($provision, $validated, $userModel, $custom, $verifiesEmail): array {
             // Re-read under a row lock: of two concurrent activations of the
             // same link only the first finds it pending.
             $locked = MemberProvision::query()->whereKey($provision->getKey())->lockForUpdate()->first();
@@ -573,49 +671,127 @@ class MembershipController
 
             $stored = $custom !== null ? ($provision->fields ?? []) : [];
 
+            /** @var Model $user */
             $user = $userModel::create([
                 ...$this->identifierAttributes($provision),
                 'name'     => $validated['name'],
                 'password' => Hash::make($validated['password']),
             ]);
 
-            // Kinetix never touches the host's team pivot; the host attaches the
-            // user to its team here if it tracks team membership itself.
-            $attach = ConfigCallback::resolve(config('kinetix.membership.attach_member'));
-
-            if ($attach !== null) {
-                $attach($user, $provision);
-                KinetixTeams::forgetCurrentTeam();
-            }
-
-            KinetixMembership::syncRole($user, $provision, from: null, to: $provision->role);
-
-            if ($custom !== null) {
-                $context = $this->fieldsContext(MemberFieldsOperation::Activation, $provision->team_id, null, $provision, $user);
-
-                $this->withTeam($provision->team_id, static function () use ($custom, $user, $provision, $stored, $context): void {
-                    $custom->apply($user, $provision, $stored, $context);
-                });
-            }
-
-            $provision->update([
-                'status'       => MemberProvisionStatus::Active,
-                'activated_at' => now(),
-                'user_id'      => $user->getKey(),
-                'name'         => $validated['name'],
-                ...($custom !== null ? ['fields' => null] : []),
+            $this->joinTeam($user, $provision, $custom !== null ? $stored : null, MemberFieldsOperation::Activation, null, [
+                'name' => $validated['name'],
             ]);
+
+            if ($verifiesEmail) {
+                $this->markEmailVerified($user, $provision);
+            }
 
             return [$user, $stored];
         });
+    }
 
-        if ($user instanceof Authenticatable) {
-            Auth::login($user);
+    /**
+     * An existing account accepts its invitation: signed in as the account
+     * that owns the invited identifier (and only that one), it joins the team
+     * with the invited role. No account is created and no password changes.
+     */
+    protected function acceptWithAccount(Request $request, MemberProvision $provision): RedirectResponse
+    {
+        $user = $request->user();
+
+        // Not signed in, or signed in as someone else: the page explains.
+        if (! $user instanceof Model || ! $this->accountMatches($user, $provision)) {
+            return redirect()->to($request->fullUrl());
         }
+
+        $this->assertAssignable($provision->role, $provision->team_id, forActor: false);
+
+        $custom = KinetixMembership::fields();
+
+        $verifiesEmail = $this->openedFromMailbox($request);
+
+        $stored = DB::transaction(function () use ($provision, $user, $custom, $verifiesEmail): array {
+            $locked = MemberProvision::query()->whereKey($provision->getKey())->lockForUpdate()->first();
+
+            abort_unless($locked !== null && $locked->isPending(), 410, 'This activation link is no longer valid.');
+
+            $provision->setRawAttributes($locked->getAttributes(), true);
+
+            $stored = $custom !== null ? ($provision->fields ?? []) : [];
+            $name   = $user->getAttribute('name');
+
+            $this->joinTeam($user, $provision, $custom !== null ? $stored : null, MemberFieldsOperation::Activation, null, [
+                'name' => is_string($name) && $name !== '' ? $name : $provision->name,
+            ]);
+
+            if ($verifiesEmail) {
+                $this->markEmailVerified($user, $provision);
+            }
+
+            return $stored;
+        });
+
+        $this->announceVerified($user);
 
         MemberActivated::dispatch($provision, $user, $stored, false);
 
-        return redirect()->intended($this->redirectAfterActivation($user, $provision));
+        // Signing in to get here sent them back to this page; don't land on
+        // it again now that the invitation is used.
+        $intended = $request->hasSession() ? $request->session()->pull('url.intended') : null;
+
+        if (is_string($intended) && Str::before($intended, '?') !== $request->url()) {
+            return redirect()->to($intended);
+        }
+
+        return redirect()->to($this->redirectAfterActivation($user, $provision));
+    }
+
+    /**
+     * Join a user to the provision's team: the host's `attach_member`
+     * callback, the role, the custom fields' `apply()`, and the provision
+     * marked active. Shared by every way in (activation, direct provisioning,
+     * an existing account accepting or being added). Callers run it inside a
+     * transaction.
+     *
+     * @param array<string, mixed>|null $fields     the custom member fields; null when none are configured
+     * @param array<string, mixed>      $attributes more provision columns to write
+     */
+    protected function joinTeam(
+        Model $user,
+        MemberProvision $provision,
+        ?array $fields,
+        MemberFieldsOperation $operation,
+        ?Authenticatable $actor,
+        array $attributes = [],
+    ): void {
+        // Kinetix never touches the host's team pivot; the host attaches the
+        // user to its team here if it tracks team membership itself.
+        $attach = ConfigCallback::resolve(config('kinetix.membership.attach_member'));
+
+        if ($attach !== null) {
+            $attach($user, $provision);
+            KinetixTeams::forgetCurrentTeam();
+        }
+
+        KinetixMembership::syncRole($user, $provision, from: null, to: $provision->role);
+
+        $custom = $fields !== null ? KinetixMembership::fields() : null;
+
+        if ($custom !== null) {
+            $context = $this->fieldsContext($operation, $provision->team_id, $actor, $provision, $user);
+
+            $this->withTeam($provision->team_id, static function () use ($custom, $user, $provision, $fields, $context): void {
+                $custom->apply($user, $provision, $fields, $context);
+            });
+        }
+
+        $provision->update([
+            'status'       => MemberProvisionStatus::Active,
+            'activated_at' => now(),
+            'user_id'      => $user->getKey(),
+            ...$attributes,
+            ...($custom !== null ? ['fields' => null] : []),
+        ]);
     }
 
     /**
@@ -982,31 +1158,8 @@ class MembershipController
 
         $credential = $this->issueTemporaryPassword($provision, $request, $user);
 
-        $attach = ConfigCallback::resolve(config('kinetix.membership.attach_member'));
-
-        if ($attach !== null) {
-            $attach($user, $provision);
-            KinetixTeams::forgetCurrentTeam();
-        }
-
-        KinetixMembership::syncRole($user, $provision, from: null, to: $provision->role);
-
-        $custom = $fields !== null ? KinetixMembership::fields() : null;
-
-        if ($custom !== null) {
-            $context = $this->fieldsContext(MemberFieldsOperation::Provision, $provision->team_id, $request->user(), $provision, $user);
-
-            $this->withTeam($provision->team_id, static function () use ($custom, $user, $provision, $fields, $context): void {
-                $custom->apply($user, $provision, $fields, $context);
-            });
-        }
-
-        $provision->update([
-            'status'       => MemberProvisionStatus::Active,
-            'activated_at' => now(),
-            'user_id'      => $user->getKey(),
-            'expires_at'   => null,
-            ...($custom !== null ? ['fields' => null] : []),
+        $this->joinTeam($user, $provision, $fields, MemberFieldsOperation::Provision, $request->user(), [
+            'expires_at' => null,
         ]);
 
         return $credential;
@@ -1091,10 +1244,66 @@ class MembershipController
             return MemberCredential::link($url, $expiresAt);
         }
 
+        $kind = $this->existingAccountFor($provision) !== null
+            ? MemberNotificationKind::Invitation
+            : MemberNotificationKind::Activation;
+
+        // A link that went to the member's mailbox, and only that one, says
+        // so in its signed query: opening it proves they own the address.
+        // The copy handed to an admin carries no such mark.
+        if ($channel === 'mail') {
+            $url = URL::temporarySignedRoute(
+                'kinetix.membership.activate.show',
+                $expiresAt,
+                ['provision' => $provision->getKey(), 'via' => 'mail'],
+            );
+        }
+
         Notification::route($channel, $route)
-            ->notify($this->activationNotification($url, $provision, $channel));
+            ->notify($this->notificationOf($kind, $url, $provision, $channel));
 
         return null;
+    }
+
+    /**
+     * Tell an existing account it was added to the team, with a link to the
+     * app. Nothing to hand back when it can't be sent: they sign in as usual.
+     */
+    protected function notifyAdded(MemberProvision $provision, Model $user): void
+    {
+        $channel = $this->deliveryChannel();
+        $route   = $this->notificationRoute($provision, $channel);
+
+        if ($channel === 'manual' || $route === null) {
+            return;
+        }
+
+        $url = url($this->redirectAfterActivation($user, $provision));
+
+        if (! $this->canSendOn($channel, $url, $provision)) {
+            return;
+        }
+
+        Notification::route($channel, $route)
+            ->notify($this->notificationOf(MemberNotificationKind::Added, $url, $provision, $channel));
+    }
+
+    /**
+     * The app's notification ({@see activationNotification()}), told what to
+     * say and which team it is about.
+     */
+    protected function notificationOf(
+        MemberNotificationKind $kind,
+        string $url,
+        MemberProvision $provision,
+        string $channel,
+    ): MemberActivationNotification {
+        $notification = $this->activationNotification($url, $provision, $channel);
+
+        $notification->kind     = $kind;
+        $notification->teamName = $this->teamName($provision);
+
+        return $notification;
     }
 
     /**
@@ -1183,6 +1392,148 @@ class MembershipController
         }
 
         KinetixActivity::log($event, $provision, $properties, $request->user());
+    }
+
+    /**
+     * Whether this activation link was the one sent to the member's mailbox
+     * (`via=mail`, covered by the signature the route checks).
+     */
+    protected function openedFromMailbox(Request $request): bool
+    {
+        return $request->query('via') === 'mail' && $request->hasValidSignature();
+    }
+
+    /**
+     * Users whose email this request verified, for the `Verified` event once
+     * the transaction has committed.
+     *
+     * @var array<int, Model>
+     */
+    protected array $verifiedUsers = [];
+
+    /**
+     * Mark the member's email verified: they opened a link that only reached
+     * that mailbox. Only for an app that verifies emails (`MustVerifyEmail`),
+     * only for the address the invitation was sent to, and only once.
+     */
+    protected function markEmailVerified(Model $user, MemberProvision $provision): void
+    {
+        if (! $user instanceof MustVerifyEmail || $user->hasVerifiedEmail() || blank($provision->email)) {
+            return;
+        }
+
+        if (KinetixIdentity::normalize('email', (string) $user->getEmailForVerification()) !== KinetixIdentity::normalize('email', (string) $provision->email)) {
+            return;
+        }
+
+        $user->markEmailAsVerified();
+
+        $this->verifiedUsers[] = $user;
+    }
+
+    protected function announceVerified(Model $user): void
+    {
+        foreach ($this->verifiedUsers as $verified) {
+            if ($verified === $user && $user instanceof MustVerifyEmail) {
+                event(new Verified($user));
+            }
+        }
+
+        $this->verifiedUsers = [];
+    }
+
+    /**
+     * `membership.existing_users`: `invite` (default), `attach` or `reject`.
+     */
+    protected function existingUsersPolicy(): string
+    {
+        $policy = config('kinetix.membership.existing_users', 'invite');
+
+        return in_array($policy, ['invite', 'attach', 'reject'], true) ? $policy : 'invite';
+    }
+
+    /**
+     * The account that already uses this identifier, if any, matched the way
+     * sign-in matches it (normalized; a phone in any of its written forms).
+     */
+    protected function existingAccount(string $field, ?string $value): ?Model
+    {
+        $model = $this->userModel();
+
+        if (blank($value) || ! class_exists($model)) {
+            return null;
+        }
+
+        $query = $model::query();
+
+        if ($field === 'phone') {
+            $candidates = KinetixIdentity::resolver()->phoneLookupCandidates($value);
+
+            if ($candidates === []) {
+                return null;
+            }
+
+            $query->whereIn($field, $candidates);
+        } else {
+            $query->where($field, KinetixIdentity::normalize($field, $value));
+        }
+
+        $user = $query->first();
+
+        return $user instanceof Model ? $user : null;
+    }
+
+    /**
+     * The account that already uses any identifier the provision carries.
+     */
+    protected function existingAccountFor(MemberProvision $provision): ?Model
+    {
+        foreach ($this->identifierAttributes($provision) as $field => $value) {
+            $account = $this->existingAccount($field, $value);
+
+            if ($account !== null) {
+                return $account;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether this user owns an identifier the provision was made for.
+     */
+    protected function accountMatches(Model $user, MemberProvision $provision): bool
+    {
+        foreach ($this->identifierAttributes($provision) as $field => $value) {
+            $own = $user->getAttribute($field);
+
+            if (! is_string($own) || $own === '') {
+                continue;
+            }
+
+            if (KinetixIdentity::normalize($field, $own) === KinetixIdentity::normalize($field, $value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * How a signed-in user is shown on the activation page: by the field the
+     * provision uses, so the person sees which account they are in.
+     */
+    protected function shownIdentifier(Model $user, MemberProvision $provision): ?string
+    {
+        foreach (array_keys($this->identifierAttributes($provision)) as $field) {
+            $own = $user->getAttribute($field);
+
+            if (is_string($own) && $own !== '') {
+                return $own;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -62,6 +62,23 @@ class ConfidentialCipherTest extends TestCase
         $this->assertSame('123-45-6789', $this->cipher()->decrypt($envelope));
     }
 
+    public function test_a_ciphertext_that_reads_as_zero_still_decrypts(): void
+    {
+        // One-byte values encrypt to one byte; 1 in 256 of them is "0",
+        // which PHP treats as false.
+        for ($attempt = 0; $attempt < 10000; $attempt++) {
+            $envelope = $this->cipher()->encrypt('x');
+
+            if (base64_decode((string) json_decode($envelope, true)['c'], true) === '0') {
+                $this->assertSame('x', $this->cipher()->decrypt($envelope));
+
+                return;
+            }
+        }
+
+        $this->fail('No ciphertext of "0" came up in 10000 attempts.');
+    }
+
     public function test_tampered_ciphertext_fails_to_decrypt(): void
     {
         $envelope      = json_decode($this->cipher()->encrypt('super-secret'), true);

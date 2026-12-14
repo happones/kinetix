@@ -13,6 +13,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.318.0] - 2026-12-14
+
+### Added
+
+- **Membership:** `membership.existing_users` (`invite` by default, `attach` or `reject`) for someone who already has an account. With `invite`, they get a message saying they were invited to the team, and the activation page asks them to sign in and accept; only the account that owns the invited email, username or phone can accept. `attach` adds them at once and tells them. `reject` answers 422 with `kinetix.members_existing_account`. It applies to `direct` provisioning too, which gives an existing account a link, never a temporary password.
+- **Membership:** the activation link sent to the member's mailbox now proves they own it. Activating or accepting through it marks the email verified on a `MustVerifyEmail` user (`markEmailAsVerified()` and Laravel's `Verified` event). Links handed to an admin or sent by SMS don't.
+- `MemberActivationNotification` gains `$kind` (`MemberNotificationKind::Activation`, `Invitation` or `Added`) and `$teamName`, with mail and SMS texts for each.
+- `<KinetixMemberActivation>` shows **Sign in to accept**, **Accept invitation**, or who is signed in instead, from the new `existingAccount`, `signedIn`, `signedInAs`, `loginUrl` and `logoutUrl` props. It reads them from the page when the page doesn't pass them. `KinetixMemberActivation.vue` **(published)**.
+- `kinetix:doctor` warns when `membership.existing_users` isn't one of the three values.
+- Every new string ships in the 8 locales **(published)**.
+
+### Fixed
+
+- **Membership:** inviting someone who already had an account (another team's owner, a consultant) failed when they accepted. Activation always created a user, so it hit the unique email (a 500) and the invitation stayed pending for good. Where the email isn't unique, a second account was created. `direct` provisioning failed the same way as soon as the admin invited them. An account created after the invitation was sent hit the same error.
+- **Confidential:** 1 in 256 one-character values could not be decrypted. Their ciphertext is one byte, and when that byte was `"0"`, `decrypt()` read it as a failed decode and threw "decryption failed". Nothing was lost: the stored value is intact and decrypts after this fix. Found through an intermittent test failure.
+- **Members list:** a member added at once (an existing account with `attach`) says "Member added." instead of "Invitation sent." `KinetixMemberList.vue` **(published)**.
+
+### Changed
+
+- `kinetix:doctor`, without teams, flags a pending provision only when the person it names already holds that role. Before, any existing account was flagged, and an invitation to an existing account is now normal.
+
+### Upgrade notes
+
+- Nothing to change for the default behaviour. Your `attach_member` callback now also runs for accounts that already existed: check `$user->wasRecentlyCreated` if it does something only a new account should get, such as switching the current team.
+- If you subclass `MemberActivationNotification` and override `toMail()` or `smsContent()`, read `$kind` there too: an existing account should be asked to sign in, not to set a password. If your subclass already declares properties named `$kind` or `$teamName`, rename them.
+- `MembershipController` gains protected methods `joinTeam()`, `acceptWithAccount()`, `activateNewAccount()`, `existingAccount()`, `existingAccountFor()`, `accountMatches()`, `shownIdentifier()`, `notifyAdded()`, `notificationOf()`, `existingUsersPolicy()`, `openedFromMailbox()`, `markEmailVerified()` and `announceVerified()`. A subclass with a method of the same name needs to rename it.
+
 ## [0.317.0] - 2026-12-13
 
 ### Added

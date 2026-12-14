@@ -89,11 +89,18 @@ class ConfidentialCipher
             return $stored;
         }
 
-        $iv  = base64_decode($envelope['iv'], true);
-        $tag = base64_decode($envelope['tag'], true);
+        $iv         = base64_decode($envelope['iv'], true);
+        $tag        = base64_decode($envelope['tag'], true);
+        $ciphertext = base64_decode($envelope['c'], true);
 
         if ($iv === false || strlen($iv) !== self::IV_LENGTH || $tag === false || strlen($tag) !== self::TAG_LENGTH) {
             throw new RuntimeException('Kinetix Confidential: malformed envelope (IV or tag length).');
+        }
+
+        // Compared strictly: a one-byte ciphertext can be "0", which `?:`
+        // took for a failure, so 1 in 256 one-character values never decrypted.
+        if ($ciphertext === false) {
+            throw new RuntimeException('Kinetix Confidential: malformed envelope (ciphertext).');
         }
 
         if ($envelope['v'] === 1) {
@@ -107,7 +114,7 @@ class ConfidentialCipher
         $rawKey = $this->manager->dataKeyFor($envelope['k']);
 
         $plaintext = openssl_decrypt(
-            base64_decode($envelope['c'], true) ?: '',
+            $ciphertext,
             self::CIPHER,
             $rawKey,
             OPENSSL_RAW_DATA,

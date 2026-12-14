@@ -36,6 +36,12 @@ use Illuminate\Notifications\Notification;
  *
  * A channel whose `to…()` method is missing is caught before anything is sent —
  * the link is handed back to the admin instead, never silently dropped.
+ *
+ * ## Someone who already has an account
+ *
+ * The same notification tells an existing account it was invited (sign in to
+ * accept) or added to a team: `$kind` says which, and `$teamName` names the
+ * team. An override of `toMail()` or `smsContent()` should read `$kind` too.
  */
 class MemberActivationNotification extends Notification implements ShouldQueue
 {
@@ -49,6 +55,17 @@ class MemberActivationNotification extends Notification implements ShouldQueue
     ) {}
 
     /**
+     * What this message says: set a password, sign in to accept, or "you were
+     * added". Set by Kinetix after building the notification.
+     */
+    public MemberNotificationKind $kind = MemberNotificationKind::Activation;
+
+    /**
+     * The team the person joins; null without teams (the app's name is used).
+     */
+    public ?string $teamName = null;
+
+    /**
      * @return array<int, string>
      */
     public function via(object $notifiable): array
@@ -58,13 +75,25 @@ class MemberActivationNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $app = (string) config('app.name', 'Kinetix');
+        $app  = (string) config('app.name', 'Kinetix');
+        $team = $this->teamName ?? $app;
 
-        return (new MailMessage)
-            ->subject(__('kinetix.member_activation_subject', ['app' => $app]))
-            ->line(__('kinetix.member_activation_intro', ['app' => $app]))
-            ->action(__('kinetix.member_activation_button'), $this->activationUrl)
-            ->line(__('kinetix.member_activation_expiry'));
+        return match ($this->kind) {
+            MemberNotificationKind::Invitation => (new MailMessage)
+                ->subject(__('kinetix.member_invitation_subject', ['team' => $team]))
+                ->line(__('kinetix.member_invitation_intro', ['team' => $team, 'app' => $app]))
+                ->action(__('kinetix.member_invitation_button'), $this->activationUrl)
+                ->line(__('kinetix.member_activation_expiry')),
+            MemberNotificationKind::Added => (new MailMessage)
+                ->subject(__('kinetix.member_added_subject', ['team' => $team]))
+                ->line(__('kinetix.member_added_intro', ['team' => $team, 'app' => $app]))
+                ->action(__('kinetix.member_added_button', ['team' => $team]), $this->activationUrl),
+            default => (new MailMessage)
+                ->subject(__('kinetix.member_activation_subject', ['app' => $app]))
+                ->line(__('kinetix.member_activation_intro', ['app' => $app]))
+                ->action(__('kinetix.member_activation_button'), $this->activationUrl)
+                ->line(__('kinetix.member_activation_expiry')),
+        };
     }
 
     /**
@@ -77,9 +106,18 @@ class MemberActivationNotification extends Notification implements ShouldQueue
      */
     public function smsContent(): string
     {
-        return __('kinetix.member_activation_sms', [
-            'app' => (string) config('app.name', 'Kinetix'),
-            'url' => $this->activationUrl,
+        $app = (string) config('app.name', 'Kinetix');
+
+        $key = match ($this->kind) {
+            MemberNotificationKind::Invitation => 'kinetix.member_invitation_sms',
+            MemberNotificationKind::Added      => 'kinetix.member_added_sms',
+            default                            => 'kinetix.member_activation_sms',
+        };
+
+        return __($key, [
+            'app'  => $app,
+            'team' => $this->teamName ?? $app,
+            'url'  => $this->activationUrl,
         ]);
     }
 }

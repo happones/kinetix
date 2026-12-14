@@ -177,6 +177,16 @@ export const i18n = createI18n({
                     'Cancel the invitation for {email}? Their link stops working.',
                 member_invite_cancelled: 'Invitation cancelled.',
                 activation_team: 'You were invited to join {team}.',
+                activation_existing_title: 'Accept your invitation',
+                activation_existing_sign_in:
+                    'You already have an account with {identifier}. Sign in to accept.',
+                activation_existing_accept:
+                    'Accept the invitation with your account {identifier}.',
+                activation_existing_wrong_account:
+                    "You're signed in as {account}. Sign out, then sign in as {identifier} to accept.",
+                activation_sign_in: 'Sign in to accept',
+                activation_accept: 'Accept invitation',
+                activation_sign_out: 'Sign out',
                 no_members: 'No members yet.',
                 show_more: 'Show more',
                 // relation managers (attach/detach)

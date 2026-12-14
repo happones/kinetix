@@ -449,6 +449,10 @@ return [
         // 'mail' | 'sms' | 'manual' (the link is shown to the admin once).
         'delivery' => env('KINETIX_MEMBERSHIP_DELIVERY', 'mail'),
 
+        // Someone who already has an account: 'invite' (signs in to accept),
+        // 'attach' (added at once, told so) or 'reject' (422).
+        'existing_users' => env('KINETIX_MEMBERSHIP_EXISTING_USERS', 'invite'),
+
         // The notification channel you registered for SMS (Vonage, Twilio…).
         'sms_channel' => env('KINETIX_MEMBERSHIP_SMS_CHANNEL', 'vonage'),
 

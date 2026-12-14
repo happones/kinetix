@@ -375,7 +375,11 @@ class MembershipTest extends TestCase
 
     public function test_the_doctor_flags_pending_provisions_of_existing_members(): void
     {
-        MemberUser::create(['name' => 'Member', 'email' => 'member@example.com']);
+        // Without teams, a member re-provisioned before 0.275 still holds the
+        // role; an account that doesn't is an invitation waiting to be accepted.
+        MemberUser::create(['name' => 'Member', 'email' => 'member@example.com'])->assignRole('editor');
+        MemberUser::create(['name' => 'Invited', 'email' => 'invited@example.com']);
+        MemberProvision::create(['email' => 'invited@example.com', 'role' => 'editor', 'status' => MemberProvisionStatus::Pending]);
 
         $stale = MemberProvision::create(['email' => 'member@example.com', 'role' => 'editor', 'status' => MemberProvisionStatus::Pending]);
         MemberProvision::create(['email' => 'new@example.com', 'role' => 'editor', 'status' => MemberProvisionStatus::Pending]);

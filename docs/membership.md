@@ -777,6 +777,74 @@ stateDiagram-v2
     end note
 ```
 
+### Someone who already has an account {#existing-accounts}
+
+One person can work with several teams (a consultant, an accountant, an owner
+with two businesses). When the email, username or phone you invite already
+belongs to an account, Kinetix never creates a second one and never sets its
+password. `membership.existing_users` decides what happens:
+
+```php
+'membership' => [
+    // 'invite' (default): they sign in to accept.
+    // 'attach': added to the team at once, and told so.
+    // 'reject': a 422 ("This person already has an account and can't be invited here.").
+    'existing_users' => env('KINETIX_MEMBERSHIP_EXISTING_USERS', 'invite'),
+],
+```
+
+- **`invite`.** The provision stays pending with no user. The message they
+  get says they were invited to the team and asks them to sign in (not to set
+  a password). The activation page shows **Sign in to accept**. After signing
+  in they come back to it, and **Accept invitation** runs the same steps as
+  an activation: your `attach_member` callback, the role, the member fields'
+  `apply()`, the provision marked active, `MemberActivated`. Only the account
+  that owns the invited identifier can accept. Signed in as anyone else, the
+  page says so and offers to sign out.
+- **`attach`.** The account joins the team right away (`attach_member`,
+  role, fields). The response comes back `active`, with no credential.
+  `MemberActivated` is dispatched with `direct: true`, and they are told
+  they now have access, with a link to the app.
+- **`reject`.** A 422 with `kinetix.members_existing_account`. Nothing is stored.
+
+The account is looked up the way sign-in finds it: the identifier is
+normalized, and a phone matches in any of the forms it can be written in. It
+is looked up again when the link is opened, so an account created after the
+invitation was sent (they signed up in the meantime) also signs in to accept.
+The set-password form never creates a duplicate.
+
+`provisioning: direct` follows the same setting. With `invite`, an existing
+account gets the invitation link (sent, or handed to the admin with manual
+delivery). It never gets a temporary password: setting the password of an
+account you don't own would be a takeover.
+
+Someone who is already a member of this team is refused as before (422,
+"already a member"). With teams on, an account from another team is invited
+into this team only. Your `attach_member` callback runs for existing accounts
+too. `$user->wasRecentlyCreated` tells a new account from an existing one, for
+example to avoid switching an existing account's current team.
+
+::: warning What the response reveals
+With `invite`, inviting an existing account answers exactly like inviting a
+new address (`201`, pending), so the members screen doesn't tell a team
+whether someone has an account elsewhere. The activation page does (it asks
+to sign in), to whoever opens the link, which is the admin with manual
+delivery. `attach` (the row comes back active) and `reject` (the 422) reveal
+it on the members screen. Choose them knowing that.
+:::
+
+### The email is verified on activation
+
+The link sent to the member's mailbox carries a signed `via=mail` mark.
+Opening it proves they own that address. When your User model implements
+`MustVerifyEmail`, activating or accepting through that link marks the email
+verified (`markEmailAsVerified()`, plus Laravel's `Verified` event), so new
+members aren't asked to verify an address they just used. A link handed to an
+admin (manual delivery, **Issue credential**) or sent by SMS carries no mark,
+and the mark can't be added by hand: the signature covers it. An address
+that's already verified is left as it is, and so is an account whose email
+isn't the one invited.
+
 ---
 
 ## 4. Data model
@@ -1037,6 +1105,14 @@ defineProps<{
 The page says who is inviting them ("You were invited to join Acme Coffee") —
 a set-password form that names no business reads like any phishing page.
 
+For [someone who already has an account](#existing-accounts) the controller
+also passes `existingAccount`, `signedIn`, `signedInAs`, `loginUrl` and
+`logoutUrl` (the `login`/`logout` routes, when your app has them). The
+component reads them from the page when your page file doesn't forward them,
+so an existing page keeps working. Forward them too if you build your own
+screen. Opening the page while signed out stores it as the intended URL, so
+signing in comes back to it.
+
 <Screenshot name="member-activation" alt="Member activation — set password" />
 
 Email is fixed (it came from the provision). The name field starts with the
@@ -1149,6 +1225,10 @@ admin, never a stray personal team.
   resends (422; re-provision deliberately instead), and resend on an active
   member is a 422 too (an activation link for an existing user would try to
   create a duplicate).
+- **Existing accounts are never taken over** — no second account, no password
+  set or changed. Accepting requires being signed in as the account that owns
+  the invited identifier, and a pending invitation carries no user, so no
+  credential can be issued for it. See [Someone who already has an account](#existing-accounts).
 - **The allow-list is enforced twice** — at provision time and again at
   activation, so a later config change can't be exploited by an old link.
 - **Platform roles are super-admin only** — a role carrying a platform-level
