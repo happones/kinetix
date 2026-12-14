@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Loader2, X } from '@lucide/vue';
+import { Check, Loader2, Sparkles, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
@@ -39,6 +39,18 @@ const props = withDefaults(
          * plan said "Upgrade", a downgrade included.
          */
         currentPrice?: number | null;
+        /**
+         * Whether the billable may still start the plan's no-card trial (the
+         * billing page's `trialAvailable`). A plan with trial days then reads
+         * "Start a N-day free trial": choosing it starts the trial, it charges
+         * nothing.
+         */
+        trialAvailable?: boolean;
+        /**
+         * The plan suggested for this billable: it says "Recommended for you"
+         * in place of the featured badge.
+         */
+        recommended?: boolean;
     }>(),
     {
         isActive: false,
@@ -51,6 +63,8 @@ const props = withDefaults(
         showTrial: true,
         featureLabels: () => ({}),
         currentPrice: null,
+        trialAvailable: false,
+        recommended: false,
     },
 );
 
@@ -111,11 +125,23 @@ const formattedPrice = computed(() => {
     }).format(value);
 });
 
-const ctaLabel = computed(() =>
-    (props.plan.monthlyPrice ?? 0) > (props.currentPrice ?? 0)
-        ? t('kinetix.billing_upgrade')
-        : t('kinetix.billing_switch_plan'),
+/** Choosing this plan starts its no-card trial instead of a payment. */
+const startsTrial = computed(
+    () =>
+        props.trialAvailable &&
+        !props.plan.isFree &&
+        (props.plan.trialDays ?? 0) > 0,
 );
+
+const ctaLabel = computed(() => {
+    if (startsTrial.value) {
+        return t('kinetix.billing_start_trial', { days: props.plan.trialDays });
+    }
+
+    return (props.plan.monthlyPrice ?? 0) > (props.currentPrice ?? 0)
+        ? t('kinetix.billing_upgrade')
+        : t('kinetix.billing_switch_plan');
+});
 
 /**
  * Moving to a free plan cancels the paid subscription at once, so it asks
@@ -149,6 +175,9 @@ function confirmFree(): void {
                 isSelected && !isActive
                     ? 'border-primary ring-2 ring-primary/40'
                     : '',
+                recommended && !isActive && !isSelected
+                    ? 'border-primary/60'
+                    : '',
             )
         "
     >
@@ -160,6 +189,14 @@ function confirmFree(): void {
                     class="px-2 py-0.5 font-medium inline-flex w-fit items-center rounded-full border border-transparent bg-primary text-[10px] text-primary-foreground uppercase"
                 >
                     {{ t('kinetix.billing_current_plan') }}
+                </span>
+                <span
+                    v-else-if="recommended"
+                    class="gap-1 px-2 py-0.5 font-medium inline-flex w-fit shrink-0 items-center rounded-full border border-primary/30 bg-primary/10 text-[10px] text-primary uppercase"
+                    data-test="plan-recommended"
+                >
+                    <Sparkles class="h-3 w-3" aria-hidden="true" />
+                    {{ t('kinetix.billing_recommended') }}
                 </span>
                 <span
                     v-else-if="plan.isFeatured"

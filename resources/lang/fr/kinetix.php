@@ -248,6 +248,8 @@ return [
     'billing_action_failed'                   => 'Un problème est survenu avec la facturation. Réessayez ou contactez le support.',
     'billing_manage_forbidden'                => 'Vous ne pouvez pas modifier la facturation de cette équipe.',
     'billing_featured'                        => 'Populaire',
+    'billing_recommended'                     => 'Recommandé pour vous',
+    'billing_start_trial'                     => 'Essayer gratuitement :days jours',
     'billing_status_active'                   => 'Actif',
     'billing_status_trialing'                 => 'Essai',
     'billing_status_past_due'                 => 'En retard',

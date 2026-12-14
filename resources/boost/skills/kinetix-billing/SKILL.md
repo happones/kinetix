@@ -190,6 +190,8 @@ php artisan kinetix:make-billing --seeder
 - `cancel()` only cancels the Stripe subscription. A no-card (generic) trial keeps running, and `KinetixSubscriptionStatus` shows no Cancel/Resume without a Stripe `status`. Never clear `trial_ends_at` to "cancel": `trial_taken_at` stays, so the trial can't be reopened.
 - `billing.lock_plans_during_trial` (env `KINETIX_BILLING_LOCK_PLANS_DURING_TRIAL`, default false): while a generic trial runs, `subscribe()` throws `BillingActionException::plansLockedDuringTrial()` for any plan except the trial's own `trial_plan`. The page gets `plansLocked`.
 - `<KinetixPricingTable :can-subscribe="bool | (plan) => bool" :disabled-reason="string|null">`: the buttons are disabled (with `aria-describedby` pointing at the reason) and the reason shows above the plans.
+- `<KinetixPricingTable :trial-available="trialAvailable">` (the page prop; the scaffold passes it): plans with `trial_days` read "Start a N-day free trial" (`kinetix.billing_start_trial`) instead of "Upgrade" while the no-card trial can be started. Default `false`.
+- `<KinetixPricingTable :recommended-slug="slug|null">`: that card says "Recommended for you" (`kinetix.billing_recommended`) instead of the featured badge; "Current plan" still wins. The app decides the recommendation; `selectedSlug` only draws the ring.
 
 ## One subscription per billable
 

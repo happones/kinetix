@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.317.0] - 2026-12-13
+
+### Added
+
+- **Billing:** `<KinetixPricingTable :trial-available>` and `<KinetixPlanCard :trial-available>`. While the no-card trial can still be started (the billing page's `trialAvailable`), a plan with trial days reads **Start a 14-day free trial** instead of **Upgrade**, because choosing it starts the trial and charges nothing. The `kinetix:make-billing` page passes it. `KinetixPricingTable.vue`, `KinetixPlanCard.vue` **(published)**.
+- **Billing:** `<KinetixPricingTable :recommended-slug>` and `<KinetixPlanCard :recommended>`. The plan your app suggests to this billable says **Recommended for you** in place of the featured badge, with a primary border. **Current plan** still wins.
+- `kinetix.billing_start_trial` and `kinetix.billing_recommended` in the 8 locales **(published)**.
+
+### Upgrade notes
+
+- Nothing changes until you pass the new props. A billing page generated before this release passes no `trial-available`: add `:trial-available="trialAvailable"` to its `<KinetixPricingTable>` (the prop is already on the page).
+
 ## [0.316.0] - 2026-12-12
 
 ### Added

@@ -18,6 +18,8 @@ const i18n = createI18n({
                 billing_switch_plan: 'Switch plan',
                 billing_per_month: '/ month',
                 billing_current_plan: 'Current plan',
+                billing_recommended: 'Recommended for you',
+                billing_start_trial: 'Start a {days}-day free trial',
             },
         },
     },
@@ -63,6 +65,48 @@ describe('KinetixPlanCard', () => {
             'Switch plan',
         );
         expect(card({ currentPrice: 0 }).find('button').text()).toBe('Upgrade');
+    });
+
+    it('offers the trial when choosing the plan starts it', async () => {
+        const trial = plan({ trialDays: 15 });
+        const w = card({ plan: trial, trialAvailable: true });
+
+        expect(w.find('button').text()).toBe('Start a 15-day free trial');
+
+        await w.find('button').trigger('click');
+        expect(w.emitted('subscribe')?.[0]).toEqual([trial]);
+    });
+
+    it('keeps upgrade when the trial is used up or the plan has none', () => {
+        expect(
+            card({ plan: plan({ trialDays: 15 }) })
+                .find('button')
+                .text(),
+        ).toBe('Upgrade');
+        expect(
+            card({ plan: plan({ trialDays: 0 }), trialAvailable: true })
+                .find('button')
+                .text(),
+        ).toBe('Upgrade');
+    });
+
+    it('says recommended in place of the featured badge', () => {
+        const w = card({
+            plan: plan({ isFeatured: true }),
+            recommended: true,
+        });
+
+        expect(w.get('[data-test="plan-recommended"]').text()).toBe(
+            'Recommended for you',
+        );
+        expect(w.text()).not.toContain('Popular');
+    });
+
+    it('shows the current plan over the recommendation', () => {
+        const w = card({ recommended: true, isActive: true });
+
+        expect(w.find('[data-test="plan-recommended"]').exists()).toBe(false);
+        expect(w.text()).toContain('Current plan');
     });
 
     it('asks before moving to a free plan', async () => {

@@ -134,6 +134,31 @@ describe('KinetixPricingTable', () => {
         expect(wrapper.emitted('update:cycle')?.[0]).toEqual(['yearly']);
     });
 
+    it('passes the recommendation and the trial to the cards', () => {
+        const wrapper = mount(KinetixPricingTable, {
+            props: {
+                plans: [freePlan, proPlan],
+                recommendedSlug: 'pro',
+                trialAvailable: true,
+            },
+        });
+        const [free, pro] = wrapper.findAllComponents(KinetixPlanCard);
+
+        expect(free.props('recommended')).toBe(false);
+        expect(pro.props('recommended')).toBe(true);
+        expect(pro.props('trialAvailable')).toBe(true);
+
+        const none = mount(KinetixPricingTable, {
+            props: { plans: [proPlan] },
+        });
+        expect(none.findComponent(KinetixPlanCard).props('recommended')).toBe(
+            false,
+        );
+        expect(
+            none.findComponent(KinetixPlanCard).props('trialAvailable'),
+        ).toBe(false);
+    });
+
     it('forwards subscribe events from a card', () => {
         const wrapper = mount(KinetixPricingTable, {
             props: { plans: [proPlan] },

@@ -248,6 +248,8 @@ return [
     'billing_action_failed'                   => 'Something went wrong with billing. Please try again or contact support.',
     'billing_manage_forbidden'                => 'You can\'t change this team\'s billing.',
     'billing_featured'                        => 'Popular',
+    'billing_recommended'                     => 'Recommended for you',
+    'billing_start_trial'                     => 'Start a :days-day free trial',
     'billing_status_active'                   => 'Active',
     'billing_status_trialing'                 => 'Trial',
     'billing_status_past_due'                 => 'Past due',

@@ -244,6 +244,8 @@ return [
     'billing_action_failed'                   => 'При оплате что-то пошло не так. Попробуйте ещё раз или обратитесь в поддержку.',
     'billing_manage_forbidden'                => 'Вы не можете изменить оплату этой команды.',
     'billing_featured'                        => 'Популярный',
+    'billing_recommended'                     => 'Рекомендуем вам',
+    'billing_start_trial'                     => 'Попробовать бесплатно: :days дн.',
     'billing_status_active'                   => 'Активна',
     'billing_status_trialing'                 => 'Пробный период',
     'billing_status_past_due'                 => 'Просрочена',

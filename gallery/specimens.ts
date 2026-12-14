@@ -2946,6 +2946,19 @@ export const specimens: Specimen[] = [
         },
     },
     {
+        name: 'pricing-table-trial',
+        title: 'Pricing table — recommended plan, no-card trial',
+        component: KinetixPricingTable,
+        width: 880,
+        props: {
+            plans: plans.map((plan) => ({ ...plan, trialDays: 15 })),
+            recommendedSlug: 'business',
+            trialAvailable: true,
+            cycle: 'monthly',
+            currencySymbol: '$',
+        },
+    },
+    {
         name: 'stats-widget',
         title: 'Stats overview widget',
         component: KinetixStatsOverviewWidget,

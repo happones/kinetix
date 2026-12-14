@@ -26,6 +26,13 @@ const props = withDefaults(
         canSubscribe?: boolean | ((plan: KinetixPlanData) => boolean);
         /** Why plans can't be chosen now, shown above them. */
         disabledReason?: string | null;
+        /** The plan suggested for this billable ("Recommended for you"). */
+        recommendedSlug?: string | null;
+        /**
+         * Whether the no-card trial can still be started (the billing page's
+         * `trialAvailable`): plans with trial days then offer the trial.
+         */
+        trialAvailable?: boolean;
     }>(),
     {
         plans: () => [],
@@ -39,6 +46,8 @@ const props = withDefaults(
         featureLabels: () => ({}),
         canSubscribe: true,
         disabledReason: null,
+        recommendedSlug: null,
+        trialAvailable: false,
     },
 );
 
@@ -133,6 +142,10 @@ const columns = computed(() => {
                 :is-active="plan.slug === currentPlanSlug"
                 :current-price="currentPrice"
                 :is-selected="plan.slug === selectedSlug"
+                :recommended="
+                    recommendedSlug !== null && plan.slug === recommendedSlug
+                "
+                :trial-available="trialAvailable"
                 :loading="loading"
                 :can-subscribe="!loading && allowed(plan)"
                 :disabled-reason-id="

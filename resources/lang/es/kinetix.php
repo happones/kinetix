@@ -248,6 +248,8 @@ return [
     'billing_action_failed'                   => 'Algo salió mal con la facturación. Inténtalo de nuevo o contacta a soporte.',
     'billing_manage_forbidden'                => 'No puedes cambiar la facturación de este equipo.',
     'billing_featured'                        => 'Popular',
+    'billing_recommended'                     => 'Recomendado para ti',
+    'billing_start_trial'                     => 'Probar :days días gratis',
     'billing_status_active'                   => 'Activa',
     'billing_status_trialing'                 => 'Prueba',
     'billing_status_past_due'                 => 'Pago vencido',

@@ -244,6 +244,8 @@ return [
     'billing_action_failed'                   => '账单处理出现问题。请重试或联系支持团队。',
     'billing_manage_forbidden'                => '你无法更改此团队的账单。',
     'billing_featured'                        => '热门',
+    'billing_recommended'                     => '为你推荐',
+    'billing_start_trial'                     => '免费试用 :days 天',
     'billing_status_active'                   => '有效',
     'billing_status_trialing'                 => '试用',
     'billing_status_past_due'                 => '逾期',

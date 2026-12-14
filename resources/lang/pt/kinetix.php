@@ -248,6 +248,8 @@ return [
     'billing_action_failed'                   => 'Algo deu errado com a cobrança. Tente novamente ou fale com o suporte.',
     'billing_manage_forbidden'                => 'Você não pode alterar a cobrança desta equipe.',
     'billing_featured'                        => 'Popular',
+    'billing_recommended'                     => 'Recomendado para você',
+    'billing_start_trial'                     => 'Experimentar grátis por :days dias',
     'billing_status_active'                   => 'Ativa',
     'billing_status_trialing'                 => 'Teste',
     'billing_status_past_due'                 => 'Pagamento atrasado',

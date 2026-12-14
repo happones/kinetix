@@ -244,6 +244,8 @@ return [
     'billing_action_failed'                          => 'Bei der Abrechnung ist etwas schiefgelaufen. Bitte versuchen Sie es erneut oder wenden Sie sich an den Support.',
     'billing_manage_forbidden'                       => 'Sie können die Abrechnung dieses Teams nicht ändern.',
     'billing_featured'                               => 'Beliebt',
+    'billing_recommended'                            => 'Für Sie empfohlen',
+    'billing_start_trial'                            => ':days Tage kostenlos testen',
     'billing_status_active'                          => 'Aktiv',
     'billing_status_trialing'                        => 'Testphase',
     'billing_status_past_due'                        => 'Überfällig',

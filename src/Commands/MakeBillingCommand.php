@@ -149,6 +149,7 @@ const subscribe = (plan: KinetixPlanData) => {
       :currency-symbol="currencySymbol"
       :feature-labels="featureLabels"
       :loading="billing.processing.value"
+      :trial-available="trialAvailable"
       :can-subscribe="!plansLocked && can.manage"
       :disabled-reason="!can.manage
         ? t('kinetix.billing_manage_forbidden')

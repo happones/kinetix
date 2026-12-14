@@ -209,6 +209,7 @@ Users get trial access immediately upon registration without providing their pay
     * Plans without `trial_days` create normal Stripe subscriptions as usual (payment method required).
     * **One trial per user**: Once `trial_taken_at` is set, the user cannot start another generic trial. Any subsequent subscription attempt will require a payment method and go directly to a paid subscription.
     * **Cancelling doesn't end it**: a generic trial has no Stripe subscription, so `cancel()` leaves it running and the status card offers no **Cancel** (ending it would close the trial for good, with no period paid).
+    * **The button says so**: the billing page gets `trialAvailable` (generic trials on, no subscription, no trial taken yet, and at least one plan with `trial_days`). Pass it to `<KinetixPricingTable :trial-available="trialAvailable">`, as the scaffolded page does, and each plan with `trial_days` reads **Start a 14-day free trial** instead of **Upgrade**.
 7. **Lock plans during the trial (optional)**: set `KINETIX_BILLING_LOCK_PLANS_DURING_TRIAL=true` to keep the team on its trial until it ends.
     * `subscribe()` refuses any plan with a `BillingActionException` the page shows as a message, so it holds on the server too, not only on screen.
     * The billing page gets `plansLocked: true`. The scaffolded page passes it to `<KinetixPricingTable :can-subscribe="!plansLocked" :disabled-reason="…">`, which disables the buttons and says why.
@@ -1038,8 +1039,8 @@ All components are token-only (shadcn semantic tokens) and take labels via props
 
 | Component | Purpose |
 |---|---|
-| `KinetixPricingTable` | Responsive grid of plan cards + optional monthly/yearly toggle. `canSubscribe` (a boolean, or a function of the plan) disables the buttons; `disabledReason` says why, above the plans |
-| `KinetixPlanCard` | Single plan: price, highlighted features, capability rows via `featureLabels` |
+| `KinetixPricingTable` | Responsive grid of plan cards + optional monthly/yearly toggle. `canSubscribe` (a boolean, or a function of the plan) disables the buttons; `disabledReason` says why, above the plans. `selectedSlug` rings a plan, `recommendedSlug` marks one **Recommended for you**, `trialAvailable` offers the no-card trial |
+| `KinetixPlanCard` | Single plan: price, highlighted features, capability rows via `featureLabels`. `recommended` and `trialAvailable` as above |
 | `KinetixPaymentMethods` | Saved cards + add-card via Stripe Elements. `canManage` (default `true`): when `false`, add/remove are hidden and `kinetix.billing_manage_forbidden` is shown as a note |
 | `KinetixSubscriptionStatus` | Status badge + cancel/resume (only for a Stripe subscription; a no-card trial has none). `canManage` (default `true`): when `false`, cancel/resume are hidden |
 | `KinetixInvoicesTable` | Invoice list with per-row download |
@@ -1048,6 +1049,23 @@ All components are token-only (shadcn semantic tokens) and take labels via props
 | `KinetixUpgradeModal` | The upsell dialog the locks open (also usable standalone) |
 
 <Screenshot name="pricing-table" alt="Pricing table — plan cards" />
+
+### Recommend a plan and offer the trial
+
+```vue
+<KinetixPricingTable
+    :plans="plans"
+    :selected-slug="preselectedPlanSlug"
+    :recommended-slug="recommendedPlan?.slug ?? null"
+    :trial-available="trialAvailable"
+    @subscribe="subscribe"
+/>
+```
+
+- **`recommendedSlug`** (default `null`): the plan you suggest to this billable, from whatever your app knows (its size, its modules). That card says **Recommended for you** in place of **Popular** (`is_featured`), and gets a primary border. The current plan's **Current plan** badge always wins. Kinetix only shows the mark: it doesn't decide the recommendation, and choosing another plan works as usual.
+- **`trialAvailable`** (default `false`): pass the billing page's `trialAvailable`. While it is `true`, a plan with `trial_days` (and not free) reads **Start a N-day free trial** (`kinetix.billing_start_trial`), since choosing it starts the no-card trial and charges nothing. Without it, or once the trial is taken, the buttons read **Upgrade** or **Switch plan** as before.
+- `selectedSlug` (the `?plan=` the page was opened with) still only draws the ring; use both when the recommended plan arrives preselected.
+- Both are presentation: `subscribe()` decides on the server whether a trial starts. Neither is scoped beyond the billable the page is for (the team, with team billing), and both work the same with teams off.
 
 <Screenshot name="subscription-status" alt="Subscription status" />
 

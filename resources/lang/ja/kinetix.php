@@ -244,6 +244,8 @@ return [
     'billing_action_failed'                   => '請求処理で問題が発生しました。もう一度お試しいただくか、サポートにお問い合わせください。',
     'billing_manage_forbidden'                => 'このチームの請求は変更できません。',
     'billing_featured'                        => '人気',
+    'billing_recommended'                     => 'あなたへのおすすめ',
+    'billing_start_trial'                     => ':days 日間無料で試す',
     'billing_status_active'                   => '有効',
     'billing_status_trialing'                 => 'トライアル',
     'billing_status_past_due'                 => '支払い期限切れ',
