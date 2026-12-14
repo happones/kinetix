@@ -64,9 +64,11 @@ Two axes, BOTH defaulting to today's behavior:
 - **Existing accounts (`membership.existing_users`, default `invite`).** An identifier that already has an account (looked up like sign-in) never gets a second account or a password. `invite`: the provision stays pending with no user, the notification's `$kind` is `MemberNotificationKind::Invitation`, and the activation page asks them to sign in, then accept (only the account owning the identifier can). `attach`: joined at once (`MemberActivated` with `direct: true`, an `Added` notice). `reject`: 422 `kinetix.members_existing_account`. Applies to `direct` provisioning too (a link, never a temporary password). Already in this team → 422 already member. Checked again at acceptance, so an account created after the invite never duplicates. `attach_member` runs for existing accounts too (`$user->wasRecentlyCreated` tells them apart).
 - **Email verified on activation:** the link that went to the mailbox carries a signed `via=mail`. Activating or accepting through it calls `markEmailAsVerified()` (and fires `Verified`) on a `MustVerifyEmail` user whose email is the invited one. Handed or SMS links don't.
 - **`store()` stays `updateOrCreate`** for pending/revoked rows. An existing
-  Active row (or one with a `user_id`) is a 422 `members_already_member` —
-  never reset an active member to pending (it drops `user_id` and breaks
-  revoke).
+  Active row is a 422 `members_already_member` — never reset an active member
+  to pending (it drops `user_id` and breaks revoke). A Revoked row keeps its
+  old `user_id` but is not a member: re-inviting resets it to pending and the
+  account goes through `existing_users` (still in the team → 422 already
+  member).
 - **Use `identifier` for display**, not `email` — it is whichever field carries
   it. `email`/`username`/`phone` travel alongside.
 

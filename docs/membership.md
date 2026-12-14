@@ -819,7 +819,9 @@ delivery). It never gets a temporary password: setting the password of an
 account you don't own would be a takeover.
 
 Someone who is already a member of this team is refused as before (422,
-"already a member"). With teams on, an account from another team is invited
+"already a member"). Someone who was removed is not a member any more: they can
+be invited again, and their account follows `existing_users` like any other
+(with `reject`, they are refused too). With teams on, an account from another team is invited
 into this team only. Your `attach_member` callback runs for existing accounts
 too. `$user->wasRecentlyCreated` tells a new account from an existing one, for
 example to avoid switching an existing account's current team.
@@ -1023,8 +1025,8 @@ lists members with:
   a link (`direct` provisioning, `manual` delivery, a new credential), a dialog
   shows it ready to copy, with its expiry — it is never readable again.
 
-Revoked rows show the role as read-only history — re-provision to bring someone
-back (the server rejects role changes and resends on revoked provisions with a
+Revoked rows show the role as read-only history — invite them again to bring
+them back (the server rejects role changes and resends on revoked provisions with a
 422). Rows lay out by the card's width (a container query), so the directory
 reads in a narrow column too.
 
@@ -1217,8 +1219,9 @@ admin, never a stray personal team.
 - **Signed, expiring, single-use** activation links (Laravel signed URLs); never
   a plain incrementing id — validity is the signature plus the `pending` status.
 - **Re-provisioning** — a repeat on a pending or revoked invitation refreshes
-  it (`updateOrCreate`). Someone who is already an active member of the team
-  is refused with 422 ("This person is already a member of this team."):
+  it (`updateOrCreate`), so a removed member can be invited again; their
+  account follows `existing_users`. Someone who is already an active member of
+  the team, or whose account is still in it, is refused with 422 ("This person is already a member of this team."):
   change their role, issue a credential or remove them from their row instead.
   Re-provisioning used to reset the row to pending and drop its user, so a
   later revoke left their role in place.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tests\Feature;
 
 use Happones\Kinetix\Membership\MemberProvision;
+use Happones\Kinetix\Membership\MemberProvisionStatus;
 use Happones\Kinetix\Permissions\KinetixPermissions;
 use Happones\Kinetix\Tests\Concerns\CreatesMembershipTables;
 use Happones\Kinetix\Tests\TestCase;
@@ -25,6 +26,11 @@ class ExistingAccountTeamAttach
     public static function attach(MemberTeamUser $user, MemberProvision $provision): void
     {
         $user->teams()->syncWithoutDetaching([$provision->team_id]);
+    }
+
+    public static function detach(?MemberTeamUser $user, MemberProvision $provision): void
+    {
+        $user?->teams()->detach($provision->team_id);
     }
 }
 
@@ -92,7 +98,7 @@ class MembershipExistingAccountsTeamsTest extends TestCase
     private function managerOf(MemberTeam $team): MemberTeamUser
     {
         $user = MemberTeamUser::create(['name' => 'Manager', 'email' => "manager{$team->id}@example.com"]);
-        $user->givePermissionTo(['members.provision', 'members.viewAny']);
+        $user->givePermissionTo(['members.provision', 'members.viewAny', 'members.revoke']);
         $user->teams()->attach($team->id);
 
         return $user;
@@ -136,5 +142,132 @@ class MembershipExistingAccountsTeamsTest extends TestCase
             ->assertJsonPath('message', __('kinetix.members_already_member'));
 
         $this->assertSame(0, MemberProvision::query()->count());
+    }
+
+    /**
+     * Someone who joined, was removed and is invited again: the revoked row
+     * still holds their user, which must not read as "already a member".
+     *
+     * @return array{0: MemberTeam, 1: MemberTeamUser, 2: MemberTeamUser, 3: MemberProvision}
+     */
+    private function removedMember(): array
+    {
+        Notification::fake();
+        config()->set('kinetix.membership.detach_member', [ExistingAccountTeamAttach::class, 'detach']);
+
+        $acme    = MemberTeam::create(['name' => 'Acme']);
+        $manager = $this->managerOf($acme);
+
+        $member = MemberTeamUser::create(['name' => 'Former', 'email' => 'former@example.com']);
+        $member->teams()->attach($acme->id);
+        $member->assignRole('editor');
+
+        $provision = MemberProvision::create([
+            'team_id'      => $acme->id,
+            'email'        => 'former@example.com',
+            'role'         => 'editor',
+            'status'       => MemberProvisionStatus::Active,
+            'user_id'      => $member->id,
+            'activated_at' => now(),
+        ]);
+
+        $this->actingAs($manager)
+            ->deleteJson("/{$acme->id}/_kinetix/members/{$provision->id}")
+            ->assertOk();
+
+        $this->assertSame(MemberProvisionStatus::Revoked, $provision->fresh()->status);
+        $this->assertSame($member->id, $provision->fresh()->user_id);
+        $this->assertSame([], $member->fresh()->teams()->pluck('member_teams.id')->all());
+
+        return [$acme, $manager, $member, $provision];
+    }
+
+    public function test_a_removed_member_can_be_invited_again_and_accepts_by_signing_in(): void
+    {
+        [$acme, $manager, $member, $provision] = $this->removedMember();
+
+        $this->actingAs($manager)
+            ->postJson("/{$acme->id}/_kinetix/members", ['email' => 'former@example.com', 'role' => 'viewer'])
+            ->assertCreated()
+            ->assertJsonPath('status', 'pending');
+
+        $this->assertSame(1, MemberProvision::query()->count(), 'the revoked row is reused, not duplicated');
+        $this->assertSame(MemberProvisionStatus::Pending, $provision->fresh()->status);
+        $this->assertNull($provision->fresh()->user_id, 'a pending invitation holds no user');
+
+        $this->actingAs($member)
+            ->post(URL::temporarySignedRoute('kinetix.membership.activate.show', now()->addDay(), ['provision' => $provision->id]))
+            ->assertRedirect();
+
+        $this->assertSame([$acme->id], $member->fresh()->teams()->pluck('member_teams.id')->all());
+        $this->assertTrue($member->fresh()->hasRole('viewer'));
+        $this->assertSame(MemberProvisionStatus::Active, $provision->fresh()->status);
+        $this->assertSame($member->id, $provision->fresh()->user_id);
+        $this->assertSame(1, MemberTeamUser::query()->where('email', 'former@example.com')->count());
+    }
+
+    public function test_a_removed_member_is_added_back_at_once_under_attach(): void
+    {
+        [$acme, $manager, $member, $provision] = $this->removedMember();
+        config()->set('kinetix.membership.existing_users', 'attach');
+
+        $this->actingAs($manager)
+            ->postJson("/{$acme->id}/_kinetix/members", ['email' => 'former@example.com', 'role' => 'editor'])
+            ->assertCreated()
+            ->assertJsonPath('status', 'active');
+
+        $this->assertSame([$acme->id], $member->fresh()->teams()->pluck('member_teams.id')->all());
+        $this->assertTrue($member->fresh()->hasRole('editor'));
+        $this->assertSame($member->id, $provision->fresh()->user_id);
+    }
+
+    public function test_a_removed_member_is_refused_under_reject_like_any_existing_account(): void
+    {
+        [$acme, $manager, , $provision] = $this->removedMember();
+        config()->set('kinetix.membership.existing_users', 'reject');
+
+        $this->actingAs($manager)
+            ->postJson("/{$acme->id}/_kinetix/members", ['email' => 'former@example.com', 'role' => 'editor'])
+            ->assertStatus(422)
+            ->assertJsonPath('message', __('kinetix.members_existing_account'));
+
+        $this->assertSame(MemberProvisionStatus::Revoked, $provision->fresh()->status);
+    }
+
+    public function test_a_revoked_row_whose_person_is_still_in_the_team_is_refused(): void
+    {
+        $acme = MemberTeam::create(['name' => 'Acme']);
+
+        // No detach_member: the host kept them in the team.
+        $member = MemberTeamUser::create(['name' => 'Kept', 'email' => 'kept@example.com']);
+        $member->teams()->attach($acme->id);
+
+        MemberProvision::create([
+            'team_id' => $acme->id,
+            'email'   => 'kept@example.com',
+            'role'    => 'editor',
+            'status'  => MemberProvisionStatus::Revoked,
+            'user_id' => $member->id,
+        ]);
+
+        $this->actingAs($this->managerOf($acme))
+            ->postJson("/{$acme->id}/_kinetix/members", ['email' => 'kept@example.com', 'role' => 'editor'])
+            ->assertStatus(422)
+            ->assertJsonPath('message', __('kinetix.members_already_member'));
+    }
+
+    public function test_a_member_removed_from_another_team_does_not_block_this_one(): void
+    {
+        [, , $member] = $this->removedMember();
+
+        $globex = MemberTeam::create(['name' => 'Globex']);
+
+        $this->actingAs($this->managerOf($globex))
+            ->postJson("/{$globex->id}/_kinetix/members", ['email' => 'former@example.com', 'role' => 'editor'])
+            ->assertCreated()
+            ->assertJsonPath('status', 'pending');
+
+        $this->assertSame(2, MemberProvision::query()->where('email', 'former@example.com')->count());
+        $this->assertSame([], $member->fresh()->teams()->pluck('member_teams.id')->all());
     }
 }

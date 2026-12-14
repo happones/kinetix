@@ -335,6 +335,46 @@ class MembershipExistingAccountsTest extends TestCase
             ->assertOk()
             ->json('props');
     }
+
+    public function test_a_removed_member_can_be_invited_again_without_teams(): void
+    {
+        Notification::fake();
+
+        $person = MemberUser::create(['name' => 'Persona', 'email' => 'persona@example.com']);
+        $person->assignRole('editor');
+
+        $provision = MemberProvision::create([
+            'email'        => 'persona@example.com',
+            'role'         => 'editor',
+            'status'       => MemberProvisionStatus::Active,
+            'user_id'      => $person->id,
+            'activated_at' => now(),
+        ]);
+
+        $manager = $this->manager();
+
+        $this->actingAs($manager)
+            ->deleteJson("/_kinetix/members/{$provision->id}")
+            ->assertOk();
+
+        $this->assertFalse($person->fresh()->hasRole('editor'));
+
+        $this->actingAs($manager)
+            ->postJson('/_kinetix/members', ['email' => 'persona@example.com', 'role' => 'viewer'])
+            ->assertCreated()
+            ->assertJsonPath('status', 'pending');
+
+        $this->assertSame(1, MemberProvision::query()->count());
+        $this->assertNull($provision->fresh()->user_id);
+
+        $this->actingAs($person)
+            ->post($this->link($provision))
+            ->assertRedirect('/');
+
+        $this->assertTrue($person->fresh()->hasRole('viewer'));
+        $this->assertSame(MemberProvisionStatus::Active, $provision->fresh()->status);
+        $this->assertSame(1, MemberUser::query()->where('email', 'persona@example.com')->count());
+    }
 }
 
 class VerifyingMemberUser extends MemberUser implements MustVerifyEmail {}

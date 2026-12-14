@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.319.1] - 2026-12-14
+
+### Fixed
+
+- **Membership:** someone who was removed from a team can be invited again. The revoked invitation still held their user, and inviting the same email answered 422 "This person is already a member of this team." although they no longer were. The invitation is now reset to pending and their account follows `membership.existing_users` like any other existing account: with `invite` they sign in to accept, with `attach` they are added back at once, with `reject` they are refused. Someone whose account is still in the team (the app kept them there) is still refused as already a member. Teams off works the same way.
+
 ## [0.319.0] - 2026-12-14
 
 ### Added

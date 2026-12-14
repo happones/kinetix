@@ -155,6 +155,11 @@ class MembershipController
         // credential, remove), never re-provisioned: resetting the row to
         // pending would drop its user, and with it the revoke that removes
         // their role. The provisioner sees the team's members anyway.
+        //
+        // A REVOKED row still holds the user it once had, but that person is
+        // no longer a member: inviting them again is allowed, and their
+        // account goes through `membership.existing_users` below like any
+        // other existing account.
         $existing = MemberProvision::query()
             ->when($teamId !== null, fn ($query) => $query->where('team_id', $teamId))
             ->when($teamId === null, fn ($query) => $query->whereNull('team_id'))
@@ -162,7 +167,7 @@ class MembershipController
             ->first();
 
         abort_if(
-            $existing !== null && ($existing->status === MemberProvisionStatus::Active || $existing->user_id !== null),
+            $existing?->status === MemberProvisionStatus::Active,
             422,
             __('kinetix.members_already_member'),
         );
