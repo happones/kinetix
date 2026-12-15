@@ -7,6 +7,7 @@ namespace Happones\Kinetix\Tests\Unit;
 use Happones\Kinetix\Forms\Components\DatePicker;
 use Happones\Kinetix\Forms\Components\DateRangePicker;
 use Happones\Kinetix\Forms\Components\DateTimePicker;
+use Happones\Kinetix\Forms\Components\Field;
 use Happones\Kinetix\Forms\Components\MonthPicker;
 use Happones\Kinetix\Forms\Components\TimePicker;
 use Happones\Kinetix\Forms\Components\WeekPicker;
@@ -163,5 +164,35 @@ class PickerConfigTest extends TestCase
         $this->expectExceptionMessage($missing);
 
         $build();
+    }
+
+    /**
+     * @return array<string, array{\Closure(): Field}>
+     */
+    public static function pickers(): array
+    {
+        return [
+            'date'       => [fn () => DatePicker::make('day')],
+            'date range' => [fn () => DateRangePicker::make('range')],
+            'datetime'   => [fn () => DateTimePicker::make('at')],
+            'time'       => [fn () => TimePicker::make('at')],
+            'month'      => [fn () => MonthPicker::make('month')],
+            'week'       => [fn () => WeekPicker::make('week')],
+            'year'       => [fn () => YearPicker::make('year')],
+        ];
+    }
+
+    #[DataProvider('pickers')]
+    public function test_pickers_mark_the_current_date_unless_told_not_to(\Closure $build): void
+    {
+        $this->assertTrue($build()->toData('create')?->highlightCurrent);
+        $this->assertFalse($build()->highlightCurrent(false)->toData('create')?->highlightCurrent);
+    }
+
+    public function test_the_date_time_picker_follows_the_locale_clock_unless_told(): void
+    {
+        $this->assertNull(DateTimePicker::make('at')->toData('create')?->hour12);
+        $this->assertTrue(DateTimePicker::make('at')->twelveHour()->toData('create')?->hour12);
+        $this->assertFalse(DateTimePicker::make('at')->twentyFourHour()->toData('create')?->hour12);
     }
 }

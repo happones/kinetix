@@ -13,6 +13,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.320.0] - 2026-12-14
+
+### Added
+
+- **Forms:** every picker marks where "now" is (**published**): today's day in the calendars (`DatePicker`, `DateRangePicker`, `WeekPicker`, `DateTimePicker`, date filters), this month in `MonthPicker`, this year in `YearPicker`, and the current hour, minute step and AM/PM in `TimePicker`. `DateTimePicker` marks the current time while today (or no day yet) is the chosen day. Read in the picker's timezone, never the browser's, so around midnight it marks the app's day. The mark is a bold label with an inset ring (`pickerCurrentClass`), apart from the selection and from hover, and screen readers get it through `aria-current`. On by default; `->highlightCurrent(false)` on a field, or `:highlight-current="false"` on the Vue components, turns it off.
+- **Forms:** `DateTimePicker::twentyFourHour()` and `DateTimeFilter::twentyFourHour()`, to fix a 24-hour clock whatever the locale. `TimePicker` takes `->locale()`.
+- **Frontend:** `KinetixTimeColumns` (**published**), the hour / minute / AM-PM columns `KinetixTimePicker` and `KinetixDateTimePicker` now share; `localeUsesTwelveHourClock()` in `kinetixZonedTime.ts` and `useKinetixToday()` in `useKinetixTimezone.ts`.
+
+### Changed
+
+- **Forms:** `TimePicker`, `DateTimePicker` and `DateTimeFilter` follow the locale's clock when no clock is set: 12-hour with AM/PM in `en` and `es-MX`, 24-hour in `es`, `en-GB`, `de`, `fr`, `pt`, `ru`, `ja` and `zh` (as the browser's `Intl` writes them). Before, `TimePicker` was always 12-hour and `DateTimePicker` always 24-hour. The standalone `KinetixTimePicker` (was 12-hour) and `KinetixDateTimePicker` (was 24-hour) do the same with their `locale` prop, or the browser's locale without one. The stored value is still the 24-hour `H:i` / `Y-m-dTH:i`. `FormFieldData::$hour12` and `FilterData::$hour12` are now `?bool` (null = the locale's).
+
+### Upgrade notes
+
+- To keep a clock as it was, set it: `TimePicker::make(...)->twelveHour()` (the old default), `DateTimePicker::make(...)->twentyFourHour()` / `DateTimeFilter::make(...)->twentyFourHour()` (the old default), or `:hour12="true|false"` on the Vue components.
+- `CanHighlightCurrent` adds `highlightCurrent()` to the picker fields. A subclass of one of them with its own `highlightCurrent()` method must rename it.
+- Re-publish the components (`php artisan vendor:publish --tag=kinetix-components --force`) if you customized a picker: `KinetixTimePicker` and `KinetixDateTimePicker` now render their columns through `KinetixTimeColumns`.
+
 ## [0.319.1] - 2026-12-14
 
 ### Fixed

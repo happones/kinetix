@@ -71,3 +71,29 @@ export function useKinetixTimezone(
         () => explicit?.() ?? page?.props?.kinetix_config?.timezone ?? null,
     );
 }
+
+/** A calendar day as the pickers' calendars hand it over (a reka DateValue). */
+interface KinetixCalendarDay {
+    month: number;
+    toString(): string;
+}
+
+/**
+ * Whether a calendar cell is today, read in the picker's timezone, never the
+ * browser's (reka's own `data-today` reads the browser zone, which around
+ * midnight is another day). A day shown outside its month (the grey days
+ * around it) is not marked, so two months side by side mark it once.
+ */
+export function useKinetixToday(
+    timezone: ComputedRef<string | null>,
+    enabled: () => boolean = () => true,
+): (day: KinetixCalendarDay, month: KinetixCalendarDay) => boolean {
+    const today = computed(() =>
+        enabled() ? zonedTodayIso(timezone.value) : null,
+    );
+
+    return (day, month) =>
+        today.value !== null &&
+        day.month === month.month &&
+        day.toString() === today.value;
+}

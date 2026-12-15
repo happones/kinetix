@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Forms\Components;
 
+use Happones\Kinetix\Forms\Components\Concerns\CanHighlightCurrent;
 use Happones\Kinetix\Forms\Components\Concerns\HasDateLocale;
 use Happones\Kinetix\Forms\Components\Concerns\HasPickerTimezone;
 use Happones\Kinetix\Support\KinetixLocale;
@@ -16,7 +17,7 @@ use Happones\Kinetix\Support\KinetixTimezone;
  */
 class DateRangePicker extends Field
 {
-    use HasDateLocale, HasPickerTimezone;
+    use CanHighlightCurrent, HasDateLocale, HasPickerTimezone;
 
     protected bool $useCalendar = true;
 
@@ -103,7 +104,7 @@ class DateRangePicker extends Field
     }
 
     /**
-     * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: bool, confirm: bool, showToday: bool, closeOnSelect: bool, timezone: string}
+     * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: bool, confirm: bool, showToday: bool, closeOnSelect: bool, timezone: string, highlightCurrent: bool}
      */
     protected function dateConfig(): array
     {
@@ -116,6 +117,7 @@ class DateRangePicker extends Field
             'showToday'     => $this->showToday,
             'closeOnSelect' => $this->closeOnSelect,
             'timezone'      => $this->pickerTimezone ?? KinetixTimezone::default(),
+            ...$this->highlightConfig(),
         ];
     }
 

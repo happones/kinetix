@@ -15,9 +15,17 @@ class TimePickerTest extends TestCase
 
         $this->assertSame('time-picker', $data->type);
         $this->assertTrue($data->useCalendar);
-        // Defaults to a 12-hour clock with AM/PM.
-        $this->assertTrue($data->hour12);
+        // No clock chosen: the picker follows the locale's.
+        $this->assertNull($data->hour12);
         $this->assertSame(5, $data->minuteStep);
+    }
+
+    public function test_it_sends_the_locale_its_clock_follows(): void
+    {
+        app()->setLocale('es');
+
+        $this->assertSame('es', TimePicker::make('opens_at')->toData('create', null)->dateLocale);
+        $this->assertSame('en-US', TimePicker::make('opens_at')->locale('en-US')->toData('create', null)->dateLocale);
     }
 
     public function test_twenty_four_hour_opts_out_of_am_pm(): void

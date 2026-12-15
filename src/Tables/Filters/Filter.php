@@ -109,7 +109,7 @@ class Filter
             minValue: $extra['minValue']                 ?? null,
             maxValue: $extra['maxValue']                 ?? null,
             minuteStep: $extra['minuteStep']             ?? 5,
-            hour12: $extra['hour12']                     ?? false,
+            hour12: $extra['hour12']                     ?? (array_key_exists('hour12', $extra) ? null : false),
             weekStartsOn: $extra['weekStartsOn']         ?? null,
             isSearchable: $extra['isSearchable']         ?? false,
             searchToken: $extra['searchToken']           ?? null,

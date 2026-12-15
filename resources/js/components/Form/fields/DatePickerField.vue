@@ -22,6 +22,7 @@ const emit = defineEmits<{ (e: 'update', value: any): void }>();
         :show-today="comp.showToday"
         :close-on-select="comp.closeOnSelect ?? true"
         :timezone="comp.timezone"
+        :highlight-current="comp.highlightCurrent ?? true"
         :typed="comp.typed"
         :input-format="comp.inputFormat"
         :min-value="comp.minValue"

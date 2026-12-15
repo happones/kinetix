@@ -656,6 +656,7 @@ abstract class Field extends Component
             hour12: $this->dateConfig()['hour12'],
             confirm: (bool) ($this->dateConfig()['confirm'] ?? false),
             showToday: (bool) ($this->dateConfig()['showToday'] ?? false),
+            highlightCurrent: (bool) ($this->dateConfig()['highlightCurrent'] ?? true),
             closeOnSelect: (bool) ($this->dateConfig()['closeOnSelect'] ?? true),
             timezone: $this->dateConfig()['timezone'] ?? null,
             typed: (bool) ($this->dateConfig()['typed'] ?? false),
@@ -689,7 +690,7 @@ abstract class Field extends Component
      * Date/DateTime picker configuration. Overridden by DatePicker/DateTimePicker/
      * TimePicker, which add the optional behavior keys.
      *
-     * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: bool, confirm?: bool, showToday?: bool, closeOnSelect?: bool, timezone?: string, typed?: bool, inputFormat?: ?string}
+     * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: ?bool, confirm?: bool, showToday?: bool, closeOnSelect?: bool, timezone?: string, typed?: bool, inputFormat?: ?string, highlightCurrent?: bool}
      */
     protected function dateConfig(): array
     {

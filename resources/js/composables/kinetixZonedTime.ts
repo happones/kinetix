@@ -274,3 +274,33 @@ export function formatWallTime(
 
     return `${date}${options.separator ?? 'T'}${time}${options.seconds ? `:${pad(parts.second)}` : ''}`;
 }
+
+const twelveHourLocales = new Map<string, boolean>();
+
+/**
+ * Whether a locale writes the time on a 12-hour clock with AM/PM (`en-US`)
+ * rather than a 24-hour one (`es`, `de`). No locale = the browser's.
+ */
+export function localeUsesTwelveHourClock(locale?: string | null): boolean {
+    const key = locale ?? '';
+    let twelve = twelveHourLocales.get(key);
+
+    if (twelve === undefined) {
+        try {
+            twelve =
+                new Intl.DateTimeFormat(locale || undefined, {
+                    hour: 'numeric',
+                }).resolvedOptions().hour12 === true;
+        } catch {
+            // An unknown locale tag: the runtime's own clock.
+            twelve =
+                new Intl.DateTimeFormat(undefined, {
+                    hour: 'numeric',
+                }).resolvedOptions().hour12 === true;
+        }
+
+        twelveHourLocales.set(key, twelve);
+    }
+
+    return twelve;
+}

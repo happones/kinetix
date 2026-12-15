@@ -17,9 +17,13 @@ import {
     RangeCalendarRoot,
 } from 'reka-ui';
 import { computed } from 'vue';
-import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
+import {
+    buttonVariants,
+    pickerCurrentClass,
+} from '@/composables/useKinetixShadcnVariants';
 import {
     useKinetixTimezone,
+    useKinetixToday,
     zonedTodayIso,
 } from '@/composables/useKinetixTimezone';
 
@@ -38,6 +42,8 @@ const props = withDefaults(
          * (`config('app.timezone')`), then the browser clock.
          */
         timezone?: string | null;
+        /** Mark today (in `timezone`) with a ring and `aria-current="date"`. */
+        highlightCurrent?: boolean;
     }>(),
     {
         value: null,
@@ -48,6 +54,7 @@ const props = withDefaults(
         minValue: null,
         maxValue: null,
         timezone: null,
+        highlightCurrent: true,
     },
 );
 
@@ -94,6 +101,10 @@ const initialPlaceholder = computed<DateValue | undefined>(
     () =>
         toDateValue(props.value?.from ?? undefined) ??
         toDateValue(zonedTodayIso(effectiveTimezone.value)),
+);
+const isToday = useKinetixToday(
+    effectiveTimezone,
+    () => props.highlightCurrent,
 );
 </script>
 
@@ -162,6 +173,15 @@ const initialPlaceholder = computed<DateValue | undefined>(
                             <RangeCalendarCellTrigger
                                 :day="weekDate"
                                 :month="month.value"
+                                :aria-current="
+                                    isToday(weekDate, month.value)
+                                        ? 'date'
+                                        : undefined
+                                "
+                                :class="
+                                    isToday(weekDate, month.value) &&
+                                    pickerCurrentClass
+                                "
                                 class="h-8 w-8 text-sm flex items-center justify-center rounded-md text-foreground hover:bg-accent data-[disabled]:opacity-40 data-[highlighted]:bg-accent data-[outside-view]:text-muted-foreground/50 data-[selected]:bg-primary data-[selected]:text-primary-foreground"
                             />
                         </RangeCalendarCell>

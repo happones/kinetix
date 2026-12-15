@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n';
 import {
     buttonVariants,
     inputClass,
+    pickerCurrentClass,
 } from '@/composables/useKinetixShadcnVariants';
 import { useKinetixTimezone, zonedNow } from '@/composables/useKinetixTimezone';
 import KinetixButton from './KinetixButton.vue';
@@ -44,6 +45,8 @@ const props = withDefaults(
         closeOnSelect?: boolean;
         /** Show a "This month" shortcut in a popover footer. */
         showToday?: boolean;
+        /** Mark this month in the picker (read in `timezone`). */
+        highlightCurrent?: boolean;
         /** Commit only on Apply; outside-click/Escape discards the draft. */
         confirm?: boolean;
         /**
@@ -65,6 +68,7 @@ const props = withDefaults(
         maxValue: null,
         closeOnSelect: true,
         showToday: false,
+        highlightCurrent: true,
         confirm: false,
         timezone: null,
     },
@@ -107,14 +111,24 @@ watch(
         }
     },
 );
+// The current month, read when the popover opens; null when not marked.
+const current = ref<{ year: number; month: number } | null>(null);
+
 watch(open, (isOpen) => {
     if (isOpen) {
         draft.value = props.value;
-        viewYear.value =
-            Number(props.value?.slice(0, 4)) ||
-            zonedNow(effectiveTimezone.value).year;
+        const now = zonedNow(effectiveTimezone.value);
+        current.value = props.highlightCurrent
+            ? { year: now.year, month: now.month }
+            : null;
+        viewYear.value = Number(props.value?.slice(0, 4)) || now.year;
     }
 });
+
+const isCurrent = (m: number) =>
+    current.value !== null &&
+    current.value.year === viewYear.value &&
+    current.value.month === m;
 
 const monthLabels = computed(() =>
     Array.from({ length: 12 }, (_, i) =>
@@ -284,6 +298,7 @@ const apply = () => {
                         :key="i"
                         type="button"
                         :disabled="isDisabled(i + 1)"
+                        :aria-current="isCurrent(i + 1) ? 'date' : undefined"
                         :class="
                             cn(
                                 buttonVariants({
@@ -295,6 +310,7 @@ const apply = () => {
                                     size: 'sm',
                                 }),
                                 'disabled:opacity-40',
+                                isCurrent(i + 1) && pickerCurrentClass,
                             )
                         "
                         @click="select(i + 1)"

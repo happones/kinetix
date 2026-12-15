@@ -200,6 +200,15 @@ export const tabsTriggerClass =
 export const popoverAnimationClass =
     'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2';
 
+/**
+ * Where "now" is in a picker: today's day, this month or year, the current
+ * hour and minute. Bold with an inset ring, so it reads apart from hover and
+ * range shading (accent) and from the selection (primary fill), and is not
+ * conveyed by colour alone.
+ */
+export const pickerCurrentClass =
+    'font-semibold ring-1 ring-inset ring-primary/50';
+
 /** v4 popover panel (calendar/pickers/filters hosts add their own padding). */
 export const popoverContentClass = `bg-popover text-popover-foreground ${popoverAnimationClass} z-[var(--kinetix-z-popover,120)] rounded-md border shadow-md outline-none`;
 

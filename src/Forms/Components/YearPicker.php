@@ -9,12 +9,13 @@ namespace Happones\Kinetix\Forms\Components;
  * "2026"), or a native <input type="number"> via native(). Bounds via
  * minValue()/maxValue() ('Y').
  */
+use Happones\Kinetix\Forms\Components\Concerns\CanHighlightCurrent;
 use Happones\Kinetix\Forms\Components\Concerns\HasPickerTimezone;
 use Happones\Kinetix\Support\KinetixTimezone;
 
 class YearPicker extends Field
 {
-    use HasPickerTimezone;
+    use CanHighlightCurrent, HasPickerTimezone;
 
     protected bool $useCalendar = true;
 
@@ -71,7 +72,7 @@ class YearPicker extends Field
     }
 
     /**
-     * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: bool, confirm: bool, showToday: bool, closeOnSelect: bool, timezone: string}
+     * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: bool, confirm: bool, showToday: bool, closeOnSelect: bool, timezone: string, highlightCurrent: bool}
      */
     protected function dateConfig(): array
     {
@@ -84,6 +85,7 @@ class YearPicker extends Field
             'showToday'     => $this->showToday,
             'closeOnSelect' => $this->closeOnSelect,
             'timezone'      => $this->pickerTimezone ?? KinetixTimezone::default(),
+            ...$this->highlightConfig(),
         ];
     }
 }

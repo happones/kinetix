@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Forms\Components;
 
 use Happones\Kinetix\Forms\Components\Concerns\CanBeTyped;
+use Happones\Kinetix\Forms\Components\Concerns\CanHighlightCurrent;
 use Happones\Kinetix\Forms\Components\Concerns\HasDateLocale;
 use Happones\Kinetix\Forms\Components\Concerns\HasPickerTimezone;
 use Happones\Kinetix\Support\KinetixLocale;
@@ -12,7 +13,7 @@ use Happones\Kinetix\Support\KinetixTimezone;
 
 class DatePicker extends Field
 {
-    use CanBeTyped, HasDateLocale, HasPickerTimezone;
+    use CanBeTyped, CanHighlightCurrent, HasDateLocale, HasPickerTimezone;
 
     protected bool $useCalendar = true;
 
@@ -75,7 +76,7 @@ class DatePicker extends Field
     }
 
     /**
-     * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: bool, confirm: bool, showToday: bool, closeOnSelect: bool, typed: bool, inputFormat: ?string}
+     * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: bool, confirm: bool, showToday: bool, closeOnSelect: bool, typed: bool, inputFormat: ?string, highlightCurrent: bool}
      */
     protected function dateConfig(): array
     {
@@ -88,6 +89,7 @@ class DatePicker extends Field
             'showToday'     => $this->showToday,
             'closeOnSelect' => $this->closeOnSelect,
             'timezone'      => $this->pickerTimezone ?? KinetixTimezone::default(),
+            ...$this->highlightConfig(),
             ...$this->typedConfig(),
         ];
     }

@@ -8,21 +8,24 @@ import {
 } from 'reka-ui';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { localeUsesTwelveHourClock } from '@/composables/kinetixZonedTime';
 import {
     buttonVariants,
     inputClass,
 } from '@/composables/useKinetixShadcnVariants';
 import { useKinetixTimezone, zonedNow } from '@/composables/useKinetixTimezone';
 import KinetixButton from './KinetixButton.vue';
+import KinetixTimeColumns from './KinetixTimeColumns.vue';
 import KinetixTypedPickerTrigger from './KinetixTypedPickerTrigger.vue';
 import { cn } from './primitives/cn';
-import ScrollArea from './primitives/ScrollArea.vue';
 
 /**
  * Time-only picker. Renders an input-style trigger that opens a popover with
  * scrollable hour/minute (+ AM/PM) columns, or a native <input type="time">
- * when `native`. Value is a 24-hour 'H:i' string (e.g. "14:30"). Defaults to a
- * 12-hour clock with AM/PM — pass `:hour12="false"` for 24-hour.
+ * when `native`. Value is a 24-hour 'H:i' string (e.g. "14:30"). The clock
+ * follows `locale` (12-hour with AM/PM in `en-US`, 24-hour in `es`) unless
+ * `hour12` says which. The current hour and minute are marked
+ * (`highlightCurrent`), read in `timezone`.
  *
  * A footer offers **Now** (current time, rounded to `minuteStep`) and **Done**
  * (explicit way to dismiss — a multi-part picker should never rely on
@@ -48,7 +51,12 @@ const props = withDefaults(
         typed?: boolean;
         /** The typed mask's format (`HH:mm`, `hh:mm a`); null = the clock's. */
         inputFormat?: string | null;
-        hour12?: boolean;
+        /** 12-hour clock with AM/PM; null = the locale's clock. */
+        hour12?: boolean | null;
+        /** BCP-47 locale whose clock is used when `hour12` is null. */
+        locale?: string | null;
+        /** Mark the current hour and minute in the columns. */
+        highlightCurrent?: boolean;
         disabled?: boolean;
         placeholder?: string | null;
         minuteStep?: number;
@@ -66,7 +74,9 @@ const props = withDefaults(
         native: false,
         typed: false,
         inputFormat: null,
-        hour12: true,
+        hour12: null,
+        locale: null,
+        highlightCurrent: true,
         disabled: false,
         placeholder: null,
         minuteStep: 5,
@@ -101,19 +111,8 @@ const seedFromValue = () => {
     touched.value = hasValue.value;
 };
 
-const isPm = computed(() => selHour.value >= 12);
-const displayHour = computed(() => selHour.value % 12 || 12);
-
-const hours = computed(() =>
-    props.hour12
-        ? Array.from({ length: 12 }, (_, i) => i + 1)
-        : Array.from({ length: 24 }, (_, i) => i),
-);
-const minutes = computed(() =>
-    Array.from(
-        { length: Math.ceil(60 / props.minuteStep) },
-        (_, i) => i * props.minuteStep,
-    ),
+const clock12 = computed(
+    () => props.hour12 ?? localeUsesTwelveHourClock(props.locale),
 );
 
 const accessibleName = computed(() =>
@@ -130,7 +129,7 @@ const formatted = computed(() => {
     const h = Number(props.value?.slice(0, 2) ?? '0') || 0;
     const m = Number(props.value?.slice(3, 5) ?? '0') || 0;
 
-    return props.hour12
+    return clock12.value
         ? `${pad(h % 12 || 12)}:${pad(m)} ${h >= 12 ? 'PM' : 'AM'}`
         : `${pad(h)}:${pad(m)}`;
 });
@@ -146,21 +145,6 @@ const select = (h: number, m: number) => {
     if (!props.confirm) {
         commit();
     }
-};
-
-const setHour24 = (h: number) => select(h, selMinute.value);
-const setHour12 = (h: number) =>
-    select(isPm.value ? (h % 12) + 12 : h % 12, selMinute.value);
-const setMinute = (m: number) => select(selHour.value, m);
-const setMeridiem = (meridiem: 'AM' | 'PM') => {
-    const h = selHour.value;
-    const next =
-        meridiem === 'PM' && h < 12
-            ? h + 12
-            : meridiem === 'AM' && h >= 12
-              ? h - 12
-              : h;
-    select(next, selMinute.value);
 };
 
 /**
@@ -180,13 +164,15 @@ const nowParts = (): { h: number; m: number } => {
     return { h, m };
 };
 
+const columns = ref<InstanceType<typeof KinetixTimeColumns> | null>(null);
+// Where the clock is, read when the popover opens (not live: the columns
+// don't move under the reader's pointer).
+const now = ref<{ hour: number; minute: number } | null>(null);
+
 const setNow = () => {
     const { h, m } = nowParts();
     select(h, m);
-    nextTick(() => {
-        centerInScrollParent(hourEl.value);
-        centerInScrollParent(minuteEl.value);
-    });
+    nextTick(() => columns.value?.reveal());
 };
 
 /** Done in live mode just dismisses; Apply in confirm mode is THE commit. */
@@ -198,64 +184,19 @@ const done = () => {
     open.value = false;
 };
 
-// Mobile-first hit areas: ~40px tall touch rows (44px incl. gap), compact
-// 32px squares from `sm:` up. `sm:w-full` stretches a button to fill a wide
-// column, but `sm:min-w-8` floors its width at 32px so a narrow column can't
-// shrink it below WCAG 2.5.8's 24px target. touch-manipulation kills the
-// 300ms tap delay.
-const timeBtn = (active: boolean) =>
-    cn(
-        buttonVariants({
-            variant: active ? 'default' : 'ghost',
-            size: 'icon-sm',
-        }),
-        'h-10 w-12 sm:h-8 sm:w-full sm:min-w-8 shrink-0 touch-manipulation',
-    );
-
-// Reveal the selected hour/minute when the popover opens.
-const hourEl = ref<HTMLElement | null>(null);
-const minuteEl = ref<HTMLElement | null>(null);
-const hourRef = (el: unknown, h: number) => {
-    if ((props.hour12 ? displayHour.value === h : selHour.value === h) && el) {
-        hourEl.value = el as HTMLElement;
-    }
-};
-const minuteRef = (el: unknown, m: number) => {
-    if (selMinute.value === m && el) {
-        minuteEl.value = el as HTMLElement;
-    }
-};
-const centerInScrollParent = (el: HTMLElement | null) => {
-    if (!el) {
-        return;
-    }
-
-    let parent = el.parentElement;
-
-    while (parent && parent.scrollHeight <= parent.clientHeight) {
-        parent = parent.parentElement;
-    }
-
-    if (!parent) {
-        return;
-    }
-
-    const elRect = el.getBoundingClientRect();
-    const pRect = parent.getBoundingClientRect();
-    parent.scrollTop +=
-        elRect.top - pRect.top - pRect.height / 2 + elRect.height / 2;
-};
 watch(open, (isOpen) => {
     if (isOpen) {
         // (Re)seed the draft from the committed value — an abandoned confirm
         // draft must not leak into the next opening.
         seedFromValue();
 
+        const clock = zonedNow(effectiveTimezone.value);
+        now.value = props.highlightCurrent
+            ? { hour: clock.hour, minute: clock.minute }
+            : null;
+
         if (hasValue.value) {
-            nextTick(() => {
-                centerInScrollParent(hourEl.value);
-                centerInScrollParent(minuteEl.value);
-            });
+            nextTick(() => columns.value?.reveal());
         }
     }
 });
@@ -288,7 +229,8 @@ watch(open, (isOpen) => {
             :aria-label="ariaLabel ?? undefined"
             :value="value"
             :format="inputFormat"
-            :hour12="hour12"
+            :locale="locale"
+            :hour12="clock12"
             :disabled="disabled"
             :icon="Clock"
             :button-label="t('kinetix.pick_time')"
@@ -321,83 +263,17 @@ watch(open, (isOpen) => {
                 :side-offset="4"
                 class="p-0 shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-[var(--kinetix-z-popover,120)] w-auto origin-(--reka-popover-content-transform-origin) rounded-md border border-border bg-popover outline-none"
             >
-                <div class="flex h-[220px] divide-x divide-border">
-                    <!-- Hours -->
-                    <ScrollArea
-                        class="h-full"
-                        type="always"
-                        :aria-label="t('kinetix.picker_hours')"
-                    >
-                        <div class="gap-1 p-2 flex flex-col">
-                            <button
-                                v-for="h in hours"
-                                :key="`h-${h}`"
-                                :ref="(el) => hourRef(el, h)"
-                                type="button"
-                                :aria-pressed="
-                                    touched &&
-                                    (hour12 ? displayHour === h : selHour === h)
-                                "
-                                :class="
-                                    timeBtn(
-                                        touched &&
-                                            (hour12
-                                                ? displayHour === h
-                                                : selHour === h),
-                                    )
-                                "
-                                @click="hour12 ? setHour12(h) : setHour24(h)"
-                            >
-                                {{ pad(h) }}
-                            </button>
-                        </div>
-                    </ScrollArea>
-                    <!-- Minutes -->
-                    <ScrollArea
-                        class="h-full"
-                        type="always"
-                        :aria-label="t('kinetix.picker_minutes')"
-                    >
-                        <div class="gap-1 p-2 flex flex-col">
-                            <button
-                                v-for="m in minutes"
-                                :key="`m-${m}`"
-                                :ref="(el) => minuteRef(el, m)"
-                                type="button"
-                                :aria-pressed="touched && selMinute === m"
-                                :class="timeBtn(touched && selMinute === m)"
-                                @click="setMinute(m)"
-                            >
-                                {{ pad(m) }}
-                            </button>
-                        </div>
-                    </ScrollArea>
-                    <!-- AM/PM (12h only) -->
-                    <ScrollArea v-if="hour12" class="h-full">
-                        <div class="gap-1 p-2 flex flex-col">
-                            <button
-                                v-for="meridiem in ['AM', 'PM']"
-                                :key="meridiem"
-                                type="button"
-                                :aria-pressed="
-                                    touched &&
-                                    ((meridiem === 'AM' && !isPm) ||
-                                        (meridiem === 'PM' && isPm))
-                                "
-                                :class="
-                                    timeBtn(
-                                        touched &&
-                                            ((meridiem === 'AM' && !isPm) ||
-                                                (meridiem === 'PM' && isPm)),
-                                    )
-                                "
-                                @click="setMeridiem(meridiem as 'AM' | 'PM')"
-                            >
-                                {{ meridiem }}
-                            </button>
-                        </div>
-                    </ScrollArea>
-                </div>
+                <KinetixTimeColumns
+                    ref="columns"
+                    class="h-[220px]"
+                    :hour="selHour"
+                    :minute="selMinute"
+                    :hour12="clock12"
+                    :minute-step="minuteStep"
+                    :active="touched"
+                    :now="now"
+                    @select="select"
+                />
 
                 <!-- Footer: Now preset + explicit dismiss/commit -->
                 <div

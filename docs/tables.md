@@ -620,7 +620,7 @@ DateFilter::make('published_at')->native();        // native date input
 ```
 
 ### 8. `DateTimeFilter`
-A single date + time. Defaults to "on or after" (`>=`); configurable via `operator()`. Renders `KinetixDateTimePicker` (calendar + scrollable hour/minute columns) by default; `->native()` for a native `datetime-local`. `->minuteStep()` sets the minute granularity and `->twelveHour()` adds an AM/PM column.
+A single date + time. Defaults to "on or after" (`>=`); configurable via `operator()`. Renders `KinetixDateTimePicker` (calendar + scrollable hour/minute columns) by default; `->native()` for a native `datetime-local`. `->minuteStep()` sets the minute granularity. The clock follows the filter's locale (12-hour in `en-US`, 24-hour in `es`); `->twelveHour()` or `->twentyFourHour()` fixes it.
 
 ```php
 use Happones\Kinetix\Tables\Filters\DateTimeFilter;

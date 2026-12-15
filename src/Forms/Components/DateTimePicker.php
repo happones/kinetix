@@ -7,6 +7,7 @@ namespace Happones\Kinetix\Forms\Components;
 use Closure;
 use Happones\Kinetix\Data\FormFieldData;
 use Happones\Kinetix\Forms\Components\Concerns\CanBeTyped;
+use Happones\Kinetix\Forms\Components\Concerns\CanHighlightCurrent;
 use Happones\Kinetix\Forms\Components\Concerns\HasDateLocale;
 use Happones\Kinetix\Forms\Components\Concerns\HasPickerTimezone;
 use Happones\Kinetix\Support\DisplayTimezone;
@@ -17,13 +18,14 @@ use Illuminate\Database\Eloquent\Model;
 
 class DateTimePicker extends Field
 {
-    use CanBeTyped, HasDateLocale, HasPickerTimezone;
+    use CanBeTyped, CanHighlightCurrent, HasDateLocale, HasPickerTimezone;
 
     protected bool $useCalendar = true;
 
     protected int $minuteStep = 5;
 
-    protected bool $hour12 = false;
+    // Null: the locale's clock (12h with AM/PM in `en`, 24h in `es`).
+    protected ?bool $hour12 = null;
 
     protected function getType(): string
     {
@@ -116,11 +118,21 @@ class DateTimePicker extends Field
     }
 
     /**
-     * Use a 12-hour clock with an AM/PM column instead of 24-hour.
+     * Use a 12-hour clock with an AM/PM column, whatever the locale.
      */
     public function twelveHour(bool $condition = true): static
     {
         $this->hour12 = $condition;
+
+        return $this;
+    }
+
+    /**
+     * Use a 24-hour clock (no AM/PM column), whatever the locale.
+     */
+    public function twentyFourHour(bool $condition = true): static
+    {
+        $this->hour12 = ! $condition;
 
         return $this;
     }
@@ -162,7 +174,7 @@ class DateTimePicker extends Field
     }
 
     /**
-     * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: bool, confirm: bool, timezone: string, typed: bool, inputFormat: ?string}
+     * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: ?bool, confirm: bool, timezone: string, typed: bool, inputFormat: ?string, highlightCurrent: bool}
      */
     protected function dateConfig(): array
     {
@@ -173,6 +185,7 @@ class DateTimePicker extends Field
             'hour12'      => $this->hour12,
             'confirm'     => $this->confirm,
             'timezone'    => $this->pickerTimezone ?? KinetixTimezone::default(),
+            ...$this->highlightConfig(),
             ...$this->typedConfig(),
         ];
     }

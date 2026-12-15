@@ -54,6 +54,8 @@ const props = withDefaults(
         closeOnSelect?: boolean;
         /** Show a "Today" shortcut in a popover footer. */
         showToday?: boolean;
+        /** Mark today in the picker (read in `timezone`). */
+        highlightCurrent?: boolean;
         /** Commit only on Apply; outside-click/Escape discards the draft. */
         confirm?: boolean;
         /**
@@ -78,6 +80,7 @@ const props = withDefaults(
         maxValue: null,
         closeOnSelect: true,
         showToday: false,
+        highlightCurrent: true,
         confirm: false,
         timezone: null,
     },
@@ -219,6 +222,7 @@ const apply = () => {
                 <KinetixCalendar
                     :value="calendarValue"
                     :timezone="timezone"
+                    :highlight-current="highlightCurrent"
                     :locale="locale"
                     :weekday-format="weekdayFormat"
                     :number-of-months="numberOfMonths"

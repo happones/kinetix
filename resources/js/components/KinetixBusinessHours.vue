@@ -171,6 +171,7 @@ const applyToAll = (day: string): void => {
                             <KinetixTimePicker
                                 :value="range.start"
                                 :hour12="hour12"
+                                :highlight-current="false"
                                 :minute-step="minuteStep"
                                 :disabled="disabled"
                                 :aria-label="
@@ -197,6 +198,7 @@ const applyToAll = (day: string): void => {
                             <KinetixTimePicker
                                 :value="range.end"
                                 :hour12="hour12"
+                                :highlight-current="false"
                                 :minute-step="minuteStep"
                                 :disabled="disabled"
                                 :aria-label="

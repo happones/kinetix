@@ -23,7 +23,8 @@ class DateTimeFilter extends Filter
 
     protected int $minuteStep = 5;
 
-    protected bool $hour12 = false;
+    // Null: the locale's clock.
+    protected ?bool $hour12 = null;
 
     protected function getType(): string
     {
@@ -81,11 +82,21 @@ class DateTimeFilter extends Filter
     }
 
     /**
-     * Use a 12-hour clock with an AM/PM column instead of 24-hour.
+     * Use a 12-hour clock with an AM/PM column, whatever the locale.
      */
     public function twelveHour(bool $condition = true): static
     {
         $this->hour12 = $condition;
+
+        return $this;
+    }
+
+    /**
+     * Use a 24-hour clock (no AM/PM column), whatever the locale.
+     */
+    public function twentyFourHour(bool $condition = true): static
+    {
+        $this->hour12 = ! $condition;
 
         return $this;
     }

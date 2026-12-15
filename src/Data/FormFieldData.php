@@ -89,11 +89,14 @@ class FormFieldData extends Data
         public bool $useCalendar = false,
         public ?string $dateLocale = null,
         public int $minuteStep = 5,
-        public bool $hour12 = false,
+        /** Null: the picker follows the locale's clock (TimePicker, DateTimePicker). */
+        public ?bool $hour12 = false,
         /** Date/time pickers: commit only via the Apply button (draft until then). */
         public bool $confirm = false,
         /** DatePicker: show a Today shortcut in the popover footer. */
         public bool $showToday = false,
+        /** Date/time pickers: mark today, this month/year or the current time. */
+        public bool $highlightCurrent = true,
         /** DatePicker: whether picking a date closes the popover. */
         public bool $closeOnSelect = true,
         /** Date/time pickers: IANA timezone the Today/Now presets read the clock in. */

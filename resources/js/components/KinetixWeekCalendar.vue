@@ -17,9 +17,13 @@ import {
     CalendarRoot,
 } from 'reka-ui';
 import { computed } from 'vue';
-import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
+import {
+    buttonVariants,
+    pickerCurrentClass,
+} from '@/composables/useKinetixShadcnVariants';
 import {
     useKinetixTimezone,
+    useKinetixToday,
     zonedTodayIso,
 } from '@/composables/useKinetixTimezone';
 import { cn } from './primitives/cn';
@@ -42,6 +46,8 @@ const props = withDefaults(
          * (`config('app.timezone')`), then the browser clock.
          */
         timezone?: string | null;
+        /** Mark today (in `timezone`) with a ring and `aria-current="date"`. */
+        highlightCurrent?: boolean;
     }>(),
     {
         value: null,
@@ -49,6 +55,7 @@ const props = withDefaults(
         locale: null,
         numberOfMonths: 1,
         timezone: null,
+        highlightCurrent: true,
     },
 );
 
@@ -115,6 +122,10 @@ const inWeek = (date: DateValue): boolean => {
 
     return s >= week.value.start && s <= week.value.end;
 };
+const isToday = useKinetixToday(
+    effectiveTimezone,
+    () => props.highlightCurrent,
+);
 </script>
 
 <template>
@@ -179,11 +190,18 @@ const inWeek = (date: DateValue): boolean => {
                             <CalendarCellTrigger
                                 :day="weekDate"
                                 :month="month.value"
+                                :aria-current="
+                                    isToday(weekDate, month.value)
+                                        ? 'date'
+                                        : undefined
+                                "
                                 :class="
                                     cn(
                                         'h-8 w-8 text-sm flex items-center justify-center rounded-md text-foreground hover:bg-accent data-[disabled]:opacity-40 data-[outside-view]:text-muted-foreground/50',
                                         inWeek(weekDate) &&
                                             'bg-primary text-primary-foreground hover:bg-primary',
+                                        isToday(weekDate, month.value) &&
+                                            pickerCurrentClass,
                                     )
                                 "
                             />

@@ -9,6 +9,8 @@
  * literal separator.
  */
 
+import { localeUsesTwelveHourClock } from './kinetixZonedTime';
+
 export type KinetixDateKind = 'date' | 'datetime' | 'time' | 'month';
 
 export type KinetixMaskSegment =
@@ -61,11 +63,7 @@ export function defaultDateFormat(
     >;
     const date = order.map((type) => token[type]).join(separator);
     // The field's own clock wins; the locale's is the fallback.
-    const twelve =
-        hour12 ??
-        new Intl.DateTimeFormat(locale ?? undefined, {
-            hour: 'numeric',
-        }).resolvedOptions().hour12 === true;
+    const twelve = hour12 ?? localeUsesTwelveHourClock(locale);
     const time = twelve ? 'hh:mm a' : 'HH:mm';
 
     if (kind === 'time') {

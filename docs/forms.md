@@ -967,7 +967,7 @@ DatePicker::make('published_at')->native();              // native input
 DateTimePicker::make('scheduled_at')
     ->label('Schedule Release')
     ->minuteStep(15)     // 15-minute increments
-    ->twelveHour()       // 12h clock with an AM/PM column
+    ->twelveHour()       // 12h clock with an AM/PM column, whatever the locale
     ->confirm();         // commit only via the Apply button (draft until then)
 ```
 
@@ -976,11 +976,34 @@ DateTimePicker::make('scheduled_at')
 | `->native()` | both | Render the native input instead of the shadcn calendar |
 | `->locale(string)` | both | BCP-47 calendar locale (`'es'`, `'fr'`, `'en-US'`) — **defaults to the application locale** (`app()->getLocale()`, `es_MX` → `es-MX`); also the default for `MonthPicker`/`WeekPicker`/`DateRangePicker` calendars and `NumberField` number formatting |
 | `->minuteStep(int)` | DateTimePicker | Minute granularity for the time column (default 5) |
-| `->twelveHour()` | DateTimePicker | 12-hour clock with an AM/PM column |
+| `->twelveHour()` / `->twentyFourHour()` | DateTimePicker | 12-hour clock with an AM/PM column, or 24-hour, whatever the locale. Neither = the locale's clock (`en-US` 12-hour, `es` 24-hour) |
+| `->highlightCurrent(bool)` | both | Mark today in the calendar (and, in DateTimePicker, the current hour and minute while today is the chosen day); on by default, `false` turns it off — see [Today and now](#today-and-now-are-marked) |
 | `->confirm()` | both | Explicit-commit variant: clicks build a **draft** inside the popover, the footer button becomes **Apply** (the only thing that emits), and dismissing any other way (outside click / Escape) discards the draft |
 | `->todayButton()` | DatePicker | Show a **Today** shortcut in a popover footer |
 | `->closeOnSelect(bool)` | DatePicker | Whether picking a date closes the popover (default `true` — the shadcn behavior); pass `false` to keep it open |
 | `->typed()` / `->typed(string $format)` | both (+ TimePicker, MonthPicker) | Type the value on the keyboard over a mask, the picker on a button to the right — see [Typed input](#typed-input-keyboard-entry-over-a-mask) |
+
+#### Today and now are marked
+
+Every picker shows where "now" is, read in the picker's timezone (below), so
+the reader sees today's date even with another date selected:
+
+| Picker | Marked |
+|---|---|
+| `DatePicker`, `DateRangePicker`, `WeekPicker`, date filters | Today's day in the calendar |
+| `MonthPicker` | This month, in the year it belongs to |
+| `YearPicker` | This year |
+| `TimePicker` | The current hour, the minute step it falls in, and AM/PM |
+| `DateTimePicker` | Today, plus the current time while today (or no day yet) is chosen |
+
+The mark is a bold label with a thin ring, so it reads apart from the
+selection (filled) and from hover and range shading. It isn't conveyed by
+colour alone, and screen readers hear it through `aria-current` (`"date"` on
+days, months and years, `"time"` on the time columns). The clock is read when
+the popover opens.
+
+`->highlightCurrent(false)` turns it off for one field; on the standalone Vue
+components the prop is `:highlight-current="false"`.
 
 #### Timezones: `app.timezone` by default, per-field override
 
@@ -1088,8 +1111,8 @@ The time part starts at the first space or at the first hour token, so
   validation rules and casts are the same as without `->typed()`.
 - **No format = the reader's locale order.** `->typed()` alone follows the
   field's locale (`dd/mm/yyyy` for `es-MX`, `mm/dd/yyyy` for `en-US`,
-  `dd.mm.yyyy` for `de-DE`); the time part follows the field's clock
-  (`->twelveHour()`), not the locale's.
+  `dd.mm.yyyy` for `de-DE`); the time part follows the field's clock: the
+  locale's, or the one `->twelveHour()` / `->twentyFourHour()` set.
 - **Typing helps.** A first digit no two-digit value can start with is padded
   (`4` in the day becomes `04/`), letters are ignored, and AM/PM is filled
   from `a` or `p`. On phones the keypad is numeric unless the format has an
@@ -1130,16 +1153,22 @@ v-model:value="date" />`, with a `button` slot for whatever goes on its right.
 ### `TimePicker`
 A **time-only** field (no date). Renders an input-style trigger that opens a
 popover with scrollable hour/minute (+ AM/PM) columns, storing an `H:i` string
-(e.g. `"14:30"`). **Defaults to a 12-hour clock with AM/PM** — call
-`->twentyFourHour()` for 24-hour. `->native()` renders `<input type="time">`.
+(e.g. `"14:30"`). **The clock follows the locale**, as the browser's `Intl`
+writes it: 12-hour with AM/PM in `en-US` and `es-MX`, 24-hour in `es`,
+`en-GB`, `de` or `fr`. `->twelveHour()` or
+`->twentyFourHour()` fixes it whatever the locale, and `->locale('en-US')`
+picks another locale than the application's. The current hour and minute are
+marked (`->highlightCurrent(false)` turns that off). `->native()` renders
+`<input type="time">`.
 
 <Screenshot name="time-picker" alt="Time picker — input trigger + popover columns" />
 
 ```php
 use Happones\Kinetix\Forms\Components\TimePicker;
 
-TimePicker::make('opens_at');                       // 12h + AM/PM (default)
-TimePicker::make('opens_at')->twentyFourHour();     // 24h clock
+TimePicker::make('opens_at');                       // the locale's clock
+TimePicker::make('opens_at')->twelveHour();         // 12h + AM/PM in any locale
+TimePicker::make('opens_at')->twentyFourHour();     // 24h clock in any locale
 TimePicker::make('opens_at')->minuteStep(15);       // 15-minute increments
 TimePicker::make('opens_at')->native();             // native <input type="time">
 TimePicker::make('opens_at')->confirm();            // commit only via Apply

@@ -1647,7 +1647,7 @@ export interface KinetixTableFilter {
     minValue?: string | null;
     maxValue?: string | null;
     minuteStep?: number;
-    hour12?: boolean;
+    hour12?: boolean | null;
     /** Date/time pickers: commit only via the Apply button (draft until then). */
     confirm?: boolean;
     /** DatePicker: show a Today shortcut in the popover footer. */

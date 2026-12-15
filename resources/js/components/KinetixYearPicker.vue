@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n';
 import {
     buttonVariants,
     inputClass,
+    pickerCurrentClass,
 } from '@/composables/useKinetixShadcnVariants';
 import { useKinetixTimezone, zonedNow } from '@/composables/useKinetixTimezone';
 import KinetixButton from './KinetixButton.vue';
@@ -35,6 +36,8 @@ const props = withDefaults(
         closeOnSelect?: boolean;
         /** Show a "This year" shortcut in a popover footer. */
         showToday?: boolean;
+        /** Mark this year in the picker (read in `timezone`). */
+        highlightCurrent?: boolean;
         /** Commit only on Apply; outside-click/Escape discards the draft. */
         confirm?: boolean;
         /**
@@ -53,6 +56,7 @@ const props = withDefaults(
         maxValue: null,
         closeOnSelect: true,
         showToday: false,
+        highlightCurrent: true,
         confirm: false,
         timezone: null,
     },
@@ -88,11 +92,15 @@ watch(
         }
     },
 );
+// The current year, read when the popover opens; null when not marked.
+const currentYear = ref<number | null>(null);
+
 watch(open, (isOpen) => {
     if (isOpen) {
         draft.value = props.value != null ? String(props.value) : null;
-        const year =
-            Number(props.value) || zonedNow(effectiveTimezone.value).year;
+        const thisYear = zonedNow(effectiveTimezone.value).year;
+        currentYear.value = props.highlightCurrent ? thisYear : null;
+        const year = Number(props.value) || thisYear;
         pageStart.value = Math.floor(year / PAGE) * PAGE;
     }
 });
@@ -229,6 +237,7 @@ const apply = () => {
                         :key="y"
                         type="button"
                         :disabled="isDisabled(y)"
+                        :aria-current="currentYear === y ? 'date' : undefined"
                         :class="
                             cn(
                                 buttonVariants({
@@ -239,6 +248,7 @@ const apply = () => {
                                     size: 'sm',
                                 }),
                                 'disabled:opacity-40',
+                                currentYear === y && pickerCurrentClass,
                             )
                         "
                         @click="select(y)"

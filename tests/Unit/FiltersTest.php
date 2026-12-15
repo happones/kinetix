@@ -180,6 +180,10 @@ class FiltersTest extends TestCase
         $this->assertTrue($datetime->useCalendar);
         $this->assertSame(15, $datetime->minuteStep);
         $this->assertFalse(DateTimeFilter::make('logged_at')->native()->toData()->useCalendar);
+        // No clock chosen: the picker follows the locale's.
+        $this->assertNull($datetime->hour12);
+        $this->assertTrue(DateTimeFilter::make('logged_at')->twelveHour()->toData()->hour12);
+        $this->assertFalse(DateTimeFilter::make('logged_at')->twentyFourHour()->toData()->hour12);
     }
 
     public function test_date_range_calendar_options_serialize(): void

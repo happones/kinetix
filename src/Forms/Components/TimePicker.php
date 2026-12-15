@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Forms\Components;
 
 use Happones\Kinetix\Forms\Components\Concerns\CanBeTyped;
+use Happones\Kinetix\Forms\Components\Concerns\CanHighlightCurrent;
+use Happones\Kinetix\Forms\Components\Concerns\HasDateLocale;
 use Happones\Kinetix\Forms\Components\Concerns\HasPickerTimezone;
+use Happones\Kinetix\Support\KinetixLocale;
 use Happones\Kinetix\Support\KinetixTimezone;
 
 /**
@@ -15,14 +18,14 @@ use Happones\Kinetix\Support\KinetixTimezone;
  */
 class TimePicker extends Field
 {
-    use CanBeTyped, HasPickerTimezone;
+    use CanBeTyped, CanHighlightCurrent, HasDateLocale, HasPickerTimezone;
 
     protected bool $useCalendar = true;
 
     protected int $minuteStep = 5;
 
-    // Defaults to a 12-hour clock with AM/PM; call twentyFourHour() to opt out.
-    protected bool $hour12 = true;
+    // Null: the locale's clock (12h with AM/PM in `en`, 24h in `es`).
+    protected ?bool $hour12 = null;
 
     protected function getType(): string
     {
@@ -30,7 +33,7 @@ class TimePicker extends Field
     }
 
     /**
-     * Use a 12-hour clock with an AM/PM column (the default).
+     * Use a 12-hour clock with an AM/PM column, whatever the locale.
      */
     public function twelveHour(bool $condition = true): static
     {
@@ -40,7 +43,7 @@ class TimePicker extends Field
     }
 
     /**
-     * Use a 24-hour clock (no AM/PM column).
+     * Use a 24-hour clock (no AM/PM column), whatever the locale.
      */
     public function twentyFourHour(bool $condition = true): static
     {
@@ -88,17 +91,18 @@ class TimePicker extends Field
     }
 
     /**
-     * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: bool, confirm: bool, timezone: string, typed: bool, inputFormat: ?string}
+     * @return array{useCalendar: bool, locale: ?string, minuteStep: int, hour12: ?bool, confirm: bool, timezone: string, typed: bool, inputFormat: ?string, highlightCurrent: bool}
      */
     protected function dateConfig(): array
     {
         return [
             'useCalendar' => $this->useCalendar,
-            'locale'      => null,
+            'locale'      => $this->dateLocale ?? KinetixLocale::bcp47(),
             'minuteStep'  => $this->minuteStep,
             'hour12'      => $this->hour12,
             'confirm'     => $this->confirm,
             'timezone'    => $this->pickerTimezone ?? KinetixTimezone::default(),
+            ...$this->highlightConfig(),
             ...$this->typedConfig(),
         ];
     }

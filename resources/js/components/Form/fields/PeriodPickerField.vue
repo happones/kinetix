@@ -28,6 +28,7 @@ const emit = defineEmits<{ (e: 'update', value: any): void }>();
         :show-today="comp.showToday"
         :close-on-select="comp.closeOnSelect ?? true"
         :timezone="comp.timezone"
+        :highlight-current="comp.highlightCurrent ?? true"
         @update:value="emit('update', $event)"
     />
     <KinetixYearPicker
@@ -43,6 +44,7 @@ const emit = defineEmits<{ (e: 'update', value: any): void }>();
         :show-today="comp.showToday"
         :close-on-select="comp.closeOnSelect ?? true"
         :timezone="comp.timezone"
+        :highlight-current="comp.highlightCurrent ?? true"
         @update:value="emit('update', $event)"
     />
     <KinetixWeekPicker
@@ -60,6 +62,7 @@ const emit = defineEmits<{ (e: 'update', value: any): void }>();
         :show-today="comp.showToday"
         :close-on-select="comp.closeOnSelect ?? true"
         :timezone="comp.timezone"
+        :highlight-current="comp.highlightCurrent ?? true"
         @update:value="emit('update', $event)"
     />
 </template>

@@ -199,6 +199,7 @@ const DELEGATE_FIELDS: Record<string, Delegate> = {
             maxValue: c.maxValue,
             confirm: c.confirm,
             showToday: c.showToday,
+            highlightCurrent: c.highlightCurrent ?? true,
             closeOnSelect: c.closeOnSelect ?? true,
             timezone: c.timezone,
         }),
