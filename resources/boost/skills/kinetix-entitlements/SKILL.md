@@ -119,7 +119,8 @@ Gate a whole built-in Kinetix module (its own endpoints) with
 
 Plan/limit denials take the upsell redirect to `kinetix.billing.upgrade_url`
 (403 for JSON, or when no upgrade URL is set) — shared with `kinetix.plan`, so
-the two can never behave differently. That 403 is a `PlanFeatureUnavailableException`
+the two can never behave differently; `kinetix.billing.upsell` (callable, null = default) lets the app answer
+it per person. That 403 is a `PlanFeatureUnavailableException`
 (`entitlement`, `label`, `feature` = plan path or `usage.{key}`, `limitReached`); flag and
 permission denials are plain `HttpException`s.
 

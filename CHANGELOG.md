@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.321.0] - 2026-12-14
+
+### Added
+
+- **Billing:** `kinetix.billing.upsell`, a `[Class::class, 'method']` given `($request, PlanFeatureUnavailableException $denial)` that answers a plan denial per person. Return the response (a member who can't buy a plan is sent to ask an admin, with one message of the app's), or `null` for Kinetix's answer (the upgrade page, or the 403). Kinetix flashes nothing before it runs, so no second toast is left behind. It answers `kinetix.plan` and the plan or limit denials of `kinetix.entitled`, web and JSON alike; a `Responsable` is turned into its response, anything else throws a `LogicException`. `kinetix:doctor` warns when the value isn't a callback and lists it among the options that must not be closures.
+
 ## [0.320.1] - 2026-12-14
 
 ### Fixed

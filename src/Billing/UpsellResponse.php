@@ -6,6 +6,9 @@ namespace Happones\Kinetix\Billing;
 
 use Happones\Kinetix\Billing\Exceptions\PlanFeatureUnavailableException;
 use Happones\Kinetix\Flash\KinetixFlash;
+use Happones\Kinetix\Support\ConfigCallback;
+use Illuminate\Contracts\Support\Responsable;
+use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -21,6 +24,11 @@ use Symfony\Component\HttpFoundation\Response;
  * Shared by `kinetix.plan` ({@see Middleware\EnsurePlanCapability}) and by
  * every plan/limit denial coming out of the entitlements layer, so a user
  * never sees two different behaviors for the same refusal.
+ *
+ * The app can answer instead, per person: `kinetix.billing.upsell` is a
+ * `[Class::class, 'method']` given `($request, $denial)`. It returns the
+ * response (someone who can't buy a plan is told whom to ask, once), or null
+ * for the answer above. Nothing is flashed before it runs.
  */
 final class UpsellResponse
 {
@@ -41,6 +49,12 @@ final class UpsellResponse
      */
     public static function forDenial(PlanFeatureUnavailableException $denial): Response
     {
+        $custom = self::custom($denial);
+
+        if ($custom !== null) {
+            return $custom;
+        }
+
         $message    = $denial->getMessage();
         $upgradeUrl = config('kinetix.billing.upgrade_url');
 
@@ -51,5 +65,33 @@ final class UpsellResponse
         }
 
         throw $denial;
+    }
+
+    /**
+     * The app's own answer (`kinetix.billing.upsell`), or null to keep Kinetix's.
+     */
+    private static function custom(PlanFeatureUnavailableException $denial): ?Response
+    {
+        $callback = ConfigCallback::resolve(config('kinetix.billing.upsell'));
+
+        if ($callback === null) {
+            return null;
+        }
+
+        $request  = request();
+        $response = $callback($request, $denial);
+
+        if ($response instanceof Responsable) {
+            $response = $response->toResponse($request);
+        }
+
+        if ($response === null || $response instanceof Response) {
+            return $response;
+        }
+
+        throw new LogicException(sprintf(
+            'kinetix.billing.upsell must return a Response, a Responsable or null; it returned %s.',
+            get_debug_type($response),
+        ));
     }
 }

@@ -94,6 +94,10 @@ Route::post('/export', ...)->middleware('kinetix.plan:api');              // cap
 
 `kinetix.plan:` redirects denied WEB requests to `kinetix.billing.upgrade_url`
 (`KINETIX_BILLING_UPGRADE_URL`, e.g. `/billing`) with a flash toast; JSON (or no URL) → 403.
+`kinetix.billing.upsell` = `[Class::class, 'method']` given `($request, PlanFeatureUnavailableException $denial)`
+answers that denial per person (e.g. members who can't buy → "ask an admin", one message): return a
+Response/Responsable, or null for the default; nothing is flashed before it runs; web and JSON both; it
+covers `kinetix.plan` and `kinetix.entitled` plan/limit denials, not `plan.feature`.
 Every route plan-gate 403 (`plan.feature`, `kinetix.plan` without a redirect, a plan/limit denial of
 `kinetix.entitled`) is `Billing\Exceptions\PlanFeatureUnavailableException` (extends
 `HttpException`, 403, same message) with `feature` (dot-path, e.g. `capabilities.api`),

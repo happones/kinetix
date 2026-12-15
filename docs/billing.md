@@ -514,6 +514,58 @@ Route::post('/api/tokens', ...)->middleware('kinetix.plan:api');
 KINETIX_BILLING_UPGRADE_URL=/billing
 ```
 
+#### Answer the denial per person
+
+The upgrade page is the right answer for someone who can buy a plan. A member
+who can't (billing is the owner's) needs another one: whom to ask. Set
+`kinetix.billing.upsell` to a `[Class::class, 'method']` given the request
+and the `PlanFeatureUnavailableException` (below). It returns the response,
+or `null` for Kinetix's own answer (the upgrade page, or the 403). Kinetix
+flashes nothing before it runs, so the person sees one message, yours.
+
+```php
+// config/kinetix.php
+'billing' => [
+    'upgrade_url' => '/billing',
+    'upsell'      => [App\Billing\Upsell::class, 'respond'],
+],
+```
+
+```php
+namespace App\Billing;
+
+use Happones\Kinetix\Billing\Exceptions\PlanFeatureUnavailableException;
+use Happones\Kinetix\Flash\KinetixFlash;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class Upsell
+{
+    public static function respond(Request $request, PlanFeatureUnavailableException $denial): ?Response
+    {
+        if ($request->user()?->can('billing.view')) {
+            return null; // the upgrade page, with Kinetix's message
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => __('Ask an administrator of your company to enable it.')], 403);
+        }
+
+        KinetixFlash::info(__('Ask an administrator of your company to enable it.'));
+
+        return redirect()->route('dashboard');
+    }
+}
+```
+
+It answers every plan denial that takes the upsell path: `kinetix.plan`, and a
+plan or limit denial of [`kinetix.entitled`](/entitlements), on web and JSON
+requests alike (check `$request->expectsJson()`). `plan.feature` throws its
+403 without it. `$denial` says what was refused (`feature`, `entitlement`,
+`label`, `limitReached`), and the team is the request's, as everywhere else.
+Returning anything but a `Response`, a `Responsable` or `null` throws a
+`LogicException`, and `kinetix:doctor` warns when the value isn't a callback.
+
 #### Tell a plan denial from a permission denial
 
 A route refused by a plan gate — `plan.feature`, `kinetix.plan` when it does

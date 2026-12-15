@@ -1463,6 +1463,10 @@ return [
         // Where `kinetix.plan` and the plan upsell send users; null = 403.
         'upgrade_url' => env('KINETIX_BILLING_UPGRADE_URL'),
 
+        // Answer a plan denial yourself: [Class::class, 'method'] given
+        // ($request, PlanFeatureUnavailableException $denial); null = the above.
+        'upsell' => null,
+
         // Defaults for <KinetixPlanLock>; its props win.
         'lock' => [
             // card | overlay | banner | badge

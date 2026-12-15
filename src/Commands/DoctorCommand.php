@@ -122,6 +122,7 @@ class DoctorCommand extends Command
         $this->checkCookieConsent();
         $this->checkTokenTeamColumn();
         $this->checkNoTeamRedirect();
+        $this->checkUpsellCallback();
         $this->checkConfidentialEnvelopes();
         $this->checkThrottles();
         $this->checkPrivateFiles();
@@ -1152,10 +1153,6 @@ class DoctorCommand extends Command
     }
 
     /**
-     * `tokens.team_column` names a column on the Sanctum tokens table: when it
-     * is missing, every token create fails and no token is scoped to a team.
-     */
-    /**
      * `no_team.redirect` naming a route: it is built with no parameters (there
      * is no team to fill one with), so a route that needs one throws on every
      * request of someone without a team.
@@ -1186,6 +1183,26 @@ class DoctorCommand extends Command
         }
     }
 
+    /**
+     * `billing.upsell` set to something that is not a callback is ignored, and
+     * every plan denial keeps Kinetix's own answer without saying why.
+     */
+    protected function checkUpsellCallback(): void
+    {
+        $upsell = config('kinetix.billing.upsell');
+
+        if ($upsell === null || $upsell === '' || ConfigCallback::resolve($upsell) !== null) {
+            return;
+        }
+
+        $this->warn_('Billing', 'billing.upsell is not a callback, so it is ignored',
+            "Use [Class::class, 'method'] (given \$request and the PlanFeatureUnavailableException) or an invokable class-string.");
+    }
+
+    /**
+     * `tokens.team_column` names a column on the Sanctum tokens table: when it
+     * is missing, every token create fails and no token is scoped to a team.
+     */
     protected function checkTokenTeamColumn(): void
     {
         $this->checkTokenSealCollisions();
@@ -1591,6 +1608,7 @@ class DoctorCommand extends Command
             'kinetix.notification_routing.members',
             'kinetix.billing.authorize',
             'kinetix.billing.resolve_billable',
+            'kinetix.billing.upsell',
             'kinetix.connected_accounts.email_verified',
             'kinetix.connected_accounts.two_factor_challenge',
         ];
