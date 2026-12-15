@@ -455,6 +455,14 @@ own**; `php artisan kinetix:routes` prints the resolved URIs. For custom
 flows compose `KinetixPermissionMatrix` (`v-model` of permission keys) with
 `useKinetixRoles`. Seed starter roles with `KinetixRolesSeeder`.
 
+Role cards in `KinetixRoleMatrix` / `KinetixRolesOverview` offer **Duplicate** on every role but the
+super-admin one, global roles included: the editor opens as a new role ("X (copy)", numbered when taken)
+with the source's permissions the viewer may grant; saving creates a current-team role via the normal
+create endpoint, the source is untouched. Each ability in `GET …/permissions/features` has `grantable`
+(super-admin: all; platform abilities: never; else the Gate in the current team), and the editor notes how
+many were left out. `:duplicable="false"` hides it. `useKinetixRoleEditor().duplicate(role)` returns
+`{ role, omitted }` for custom UIs; save failures toast the server's 403/422 message.
+
 ```vue
 <KinetixCan permission="roles.manage">
   <KinetixRoleManager />

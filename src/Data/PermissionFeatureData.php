@@ -12,7 +12,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 class PermissionFeatureData extends Data
 {
     /**
-     * @param array<int, array{key: string, label: string, permission: string}> $abilities
+     * @param array<int, array{key: string, label: string, permission: string, grantable: bool}> $abilities
      */
     public function __construct(
         public string $name,
@@ -22,15 +22,21 @@ class PermissionFeatureData extends Data
         public ?string $group = null,
     ) {}
 
-    public static function fromFeature(Feature $feature): self
+    /**
+     * @param (callable(string): bool)|null $grantable whether the viewer may put a permission on a role; null = yes
+     */
+    public static function fromFeature(Feature $feature, ?callable $grantable = null): self
     {
         $abilities = [];
 
         foreach ($feature->getAbilities() as $key => $label) {
+            $permission = "{$feature->name}.{$key}";
+
             $abilities[] = [
                 'key'        => $key,
                 'label'      => $label,
-                'permission' => "{$feature->name}.{$key}",
+                'permission' => $permission,
+                'grantable'  => $grantable === null || $grantable($permission),
             ];
         }
 

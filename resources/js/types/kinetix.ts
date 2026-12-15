@@ -627,6 +627,8 @@ export interface KinetixPermissionAbility {
     key: string;
     label: string;
     permission: string;
+    /** Whether the viewer may put it on a role (what saving would accept); absent = yes. */
+    grantable?: boolean;
 }
 
 /** A permission feature (resource/module) and its abilities, for the matrix UI. */

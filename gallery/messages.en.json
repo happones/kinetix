@@ -1554,6 +1554,13 @@
         "notification_routing_failed": "Something went wrong. Try again.",
         "role_preset_admin": "Administrator",
         "role_preset_editor": "Editor",
-        "role_preset_viewer": "Viewer"
+        "role_preset_viewer": "Viewer",
+        "duplicate": "Duplicate",
+        "role_duplicate_named": "Duplicate {name}",
+        "role_edit_named": "Edit {name}",
+        "role_delete_named": "Delete {name}",
+        "role_copy_name": "{name} (copy)",
+        "role_copy_name_numbered": "{name} (copy {number})",
+        "role_duplicate_omitted": "{count} permission of the original role was left out: you can't grant it. | {count} permissions of the original role were left out: you can't grant them."
     }
 }

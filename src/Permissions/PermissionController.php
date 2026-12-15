@@ -56,13 +56,19 @@ class PermissionController
 
     /**
      * The permission catalog (features + abilities) for the management UI.
+     *
+     * Each ability says whether this viewer may grant it ({@see grantable()}),
+     * so a role duplicated from one they can't fully grant (a global role,
+     * say) starts without what saving it would refuse.
      */
     public function features(): JsonResponse
     {
         Gate::authorize('roles.manage');
 
+        $grantable = $this->grantable(request()->user());
+
         $features = array_map(
-            static fn (Feature $feature): PermissionFeatureData => PermissionFeatureData::fromFeature($feature),
+            static fn (Feature $feature): PermissionFeatureData => PermissionFeatureData::fromFeature($feature, $grantable),
             array_values($this->registry->features()),
         );
 
@@ -410,6 +416,24 @@ class PermissionController
     }
 
     /**
+     * Whether `$user` may put a permission on a role: anything for a
+     * super-admin, never a platform-level ability otherwise, else what the
+     * Gate grants them ({@see assertCanGrant()} explains why).
+     *
+     * @return \Closure(string): bool
+     */
+    protected function grantable(mixed $user): \Closure
+    {
+        if ($user === null || SuperAdmin::check($user)) {
+            return static fn (string $permission): bool => true;
+        }
+
+        $gate = Gate::forUser($user);
+
+        return fn (string $permission): bool => ! $this->registry->isPlatform($permission) && $gate->allows($permission);
+    }
+
+    /**
      * A manager may only grant permissions they themselves hold; a super-admin
      * (Gate::before bypass) may grant anything.
      *
@@ -446,11 +470,11 @@ class PermissionController
             abort(403, (string) __('kinetix.permissions_platform_super_admin_only', ['permissions' => implode(', ', $platform)]));
         }
 
-        $gate = Gate::forUser($user);
+        $grantable = $this->grantable($user);
 
         $disallowed = array_values(array_filter(
             $permissions,
-            static fn (string $permission): bool => $gate->denies($permission),
+            static fn (string $permission): bool => ! $grantable($permission),
         ));
 
         if ($disallowed !== []) {

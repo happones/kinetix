@@ -7,6 +7,7 @@ import {
     inputClass,
 } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixPermissionFeature, KinetixRole } from '@/types/kinetix';
+import KinetixAlert from '../KinetixAlert.vue';
 import KinetixButton from '../KinetixButton.vue';
 import KinetixCheckbox from '../KinetixCheckbox.vue';
 import KinetixLabel from '../KinetixLabel.vue';
@@ -25,9 +26,10 @@ import KinetixModal from '../primitives/KinetixModal.vue';
  * title and a module row. Each shows a dash when partially granted; a click
  * grants everything it covers, a second click clears it.
  *
- * `role` is the role being edited (`null` opens an empty create draft); the
- * draft is (re)seeded every time the dialog opens, and `save` emits the draft
- * without mutating the original role.
+ * `role` is the role being edited (`null` opens an empty create draft, and a
+ * role without an id, such as a duplicate, a prefilled one); the draft is
+ * (re)seeded every time the dialog opens, and `save` emits the draft without
+ * mutating the original role.
  */
 const props = defineProps<{
     open: boolean;
@@ -39,6 +41,11 @@ const props = defineProps<{
      * super-admin flag — the server rejects the flag from anyone else.
      */
     canCreateGlobal?: boolean;
+    /**
+     * A duplicate's permissions the viewer can't grant, left out of the
+     * draft: a note says how many, so the copy isn't taken for the original.
+     */
+    omitted?: number;
 }>();
 
 const emit = defineEmits<{
@@ -334,7 +341,7 @@ function submit(): void {
 <template>
     <KinetixModal
         :open="open"
-        :title="role ? t('kinetix.edit') : t('kinetix.create_role')"
+        :title="role?.id ? t('kinetix.edit') : t('kinetix.create_role')"
         :description="t('kinetix.role_matrix_hint')"
         max-width="sm:max-w-4xl"
         :processing="saving"
@@ -347,6 +354,19 @@ function submit(): void {
             class="gap-4 min-h-0 flex flex-1 flex-col"
             @submit.prevent="submit"
         >
+            <KinetixAlert
+                v-if="(omitted ?? 0) > 0"
+                color="warning"
+                :description="
+                    t(
+                        'kinetix.role_duplicate_omitted',
+                        { count: omitted },
+                        omitted ?? 0,
+                    )
+                "
+                data-test="role-duplicate-omitted"
+            />
+
             <div class="space-y-2">
                 <KinetixLabel for="kx-role-matrix-name">
                     {{ t('kinetix.role_name') }}

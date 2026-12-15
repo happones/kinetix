@@ -1,6 +1,10 @@
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
+import { copyRole } from '@/composables/kinetixRoleCopy';
+import type { KinetixRoleCopy } from '@/composables/kinetixRoleCopy';
+import { isKinetixFetchError } from '@/composables/useKinetixHttp';
+import { roleTitle } from '@/composables/useKinetixMembers';
 import { useKinetixRoles } from '@/composables/useKinetixRoles';
 import type { KinetixRole } from '@/types/kinetix';
 
@@ -13,7 +17,12 @@ import type { KinetixRole } from '@/types/kinetix';
  * being duplicated per component.
  *
  * `save`/`remove` resolve `true` on success so the caller can close its editor
- * or confirmation UI only when the request actually succeeded.
+ * or confirmation UI only when the request actually succeeded. A refusal the
+ * server explains (a permission the viewer can't grant, a name in use) is
+ * shown with its own message.
+ *
+ * `duplicate(role)` starts a new-role draft from any role, global ones
+ * included: "Supervisor (copy)" with the permissions the viewer may grant.
  */
 export function useKinetixRoleEditor() {
     const { features, roles, loading, load, save, remove } = useKinetixRoles();
@@ -33,8 +42,14 @@ export function useKinetixRoleEditor() {
             toast.success(t('kinetix.saved'));
 
             return true;
-        } catch {
-            toast.error(t('kinetix.save_failed'));
+        } catch (error) {
+            toast.error(
+                isKinetixFetchError(error) &&
+                    (error.status === 403 || error.status === 422) &&
+                    error.message
+                    ? error.message
+                    : t('kinetix.save_failed'),
+            );
 
             return false;
         } finally {
@@ -60,6 +75,16 @@ export function useKinetixRoleEditor() {
         }
     }
 
+    function duplicate(role: KinetixRole): KinetixRoleCopy {
+        const name = roleTitle(role);
+
+        return copyRole(role, features.value, roles.value, (n) =>
+            n === 1
+                ? t('kinetix.role_copy_name', { name })
+                : t('kinetix.role_copy_name_numbered', { name, number: n }),
+        );
+    }
+
     return {
         features,
         roles,
@@ -69,5 +94,6 @@ export function useKinetixRoleEditor() {
         load,
         saveRole,
         removeRole,
+        duplicate,
     };
 }

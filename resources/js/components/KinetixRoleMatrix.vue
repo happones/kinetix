@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Globe, Pencil, Plus, ShieldCheck, Trash2 } from '@lucide/vue';
+import { Globe, Plus, ShieldCheck } from '@lucide/vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixCan } from '@/composables/useKinetixCan';
@@ -8,6 +8,7 @@ import { useKinetixRoleEditor } from '@/composables/useKinetixRoleEditor';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixRole } from '@/types/kinetix';
 import { cn } from './primitives/cn';
+import KinetixRoleCardActions from './Roles/KinetixRoleCardActions.vue';
 import KinetixRoleDeleteDialog from './Roles/KinetixRoleDeleteDialog.vue';
 import KinetixRoleEditorModal from './Roles/KinetixRoleEditorModal.vue';
 
@@ -27,9 +28,28 @@ import KinetixRoleEditorModal from './Roles/KinetixRoleEditorModal.vue';
  *     </KinetixCan>
  */
 
+const props = withDefaults(
+    defineProps<{
+        /**
+         * Offer "Duplicate" on every role card, global roles included: it
+         * opens a new role with the source's permissions. `false` hides it.
+         */
+        duplicable?: boolean;
+    }>(),
+    { duplicable: true },
+);
+
 const { t } = useI18n();
-const { features, roles, loading, saving, deleting, saveRole, removeRole } =
-    useKinetixRoleEditor();
+const {
+    features,
+    roles,
+    loading,
+    saving,
+    deleting,
+    saveRole,
+    removeRole,
+    duplicate,
+} = useKinetixRoleEditor();
 const { isSuperAdmin } = useKinetixCan();
 
 // Global (team-NULL) roles apply to every team — the server only lets a
@@ -43,14 +63,30 @@ const canModify = (role: KinetixRole): boolean =>
 
 const formOpen = ref(false);
 const editing = ref<KinetixRole | null>(null);
+// How many of a duplicated role's permissions the viewer can't grant.
+const omitted = ref(0);
+
+// The super-admin role holds no permission rows: a copy would start empty.
+const canDuplicate = (role: KinetixRole): boolean =>
+    props.duplicable && !role.isSuperAdmin;
 
 function openCreate(): void {
     editing.value = null;
+    omitted.value = 0;
     formOpen.value = true;
 }
 
 function openEdit(role: KinetixRole): void {
     editing.value = role;
+    omitted.value = 0;
+    formOpen.value = true;
+}
+
+function openDuplicate(role: KinetixRole): void {
+    const copy = duplicate(role);
+
+    editing.value = copy.role;
+    omitted.value = copy.omitted;
     formOpen.value = true;
 }
 
@@ -143,40 +179,14 @@ async function confirmDelete(): Promise<void> {
                         })
                     }}
                 </p>
-                <div
-                    v-if="canModify(role)"
-                    class="gap-1 pt-2 mt-auto flex justify-end border-t border-border"
-                >
-                    <button
-                        type="button"
-                        :class="
-                            buttonVariants({
-                                variant: 'ghost',
-                                size: 'icon-sm',
-                            })
-                        "
-                        :title="t('kinetix.edit')"
-                        @click="openEdit(role)"
-                    >
-                        <Pencil class="size-4" />
-                    </button>
-                    <button
-                        type="button"
-                        :class="
-                            cn(
-                                buttonVariants({
-                                    variant: 'ghost',
-                                    size: 'icon-sm',
-                                }),
-                                'text-muted-foreground hover:text-destructive',
-                            )
-                        "
-                        :title="t('kinetix.delete')"
-                        @click="deleteTarget = role"
-                    >
-                        <Trash2 class="size-4" />
-                    </button>
-                </div>
+                <KinetixRoleCardActions
+                    :role-name="roleTitle(role)"
+                    :modifiable="canModify(role)"
+                    :duplicable="canDuplicate(role)"
+                    @duplicate="openDuplicate(role)"
+                    @edit="openEdit(role)"
+                    @delete="deleteTarget = role"
+                />
             </div>
         </div>
 
@@ -187,6 +197,7 @@ async function confirmDelete(): Promise<void> {
             :features="features"
             :saving="saving"
             :can-create-global="isSuperAdmin"
+            :omitted="omitted"
             @save="onSave"
         />
 

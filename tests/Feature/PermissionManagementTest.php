@@ -168,6 +168,49 @@ class PermissionManagementTest extends TestCase
         $this->assertDatabaseMissing('roles', ['name' => 'bogus']);
     }
 
+    public function test_the_catalog_says_which_abilities_the_viewer_may_grant(): void
+    {
+        $manager = PermUser::create(['name' => 'Limited']);
+        $manager->givePermissionTo(['roles.manage', 'posts.view']);
+
+        $grantable = $this->grantableAbilities($manager);
+
+        // What saving a role would accept from them: only what they hold.
+        $this->assertTrue($grantable['posts.view']);
+        $this->assertTrue($grantable['roles.manage']);
+        $this->assertFalse($grantable['posts.update']);
+
+        $this->assertTrue(collect($this->grantableAbilities($this->actingAsManager()))->every(fn (bool $flag): bool => $flag));
+    }
+
+    #[DefineEnvironment('withOwnerBypass')]
+    public function test_a_platform_ability_is_grantable_by_a_super_admin_only(): void
+    {
+        // Held as a stored row, yet saving it would be refused: not grantable.
+        $this->assertFalse($this->grantableAbilities($this->actingAsManager())['users.impersonate']);
+
+        // An owner (Gate::before) may grant the rest, never the platform ability.
+        $owner = $this->grantableAbilities(PermUser::create(['name' => 'Owner']));
+        $this->assertTrue($owner['posts.update']);
+        $this->assertFalse($owner['users.impersonate']);
+
+        $root = PermUser::create(['name' => 'Root']);
+        $root->assignRole(Role::findOrCreate('super-admin', 'web'));
+
+        $this->assertTrue($this->grantableAbilities($root)['users.impersonate']);
+    }
+
+    /**
+     * @return array<string, bool> permission => grantable, as the catalog says
+     */
+    private function grantableAbilities(PermUser $user): array
+    {
+        return collect($this->actingAs($user)->getJson('/_kinetix/permissions/features')->assertOk()->json())
+            ->flatMap(fn (array $feature): array => $feature['abilities'])
+            ->mapWithKeys(fn (array $ability): array => [$ability['permission'] => $ability['grantable']])
+            ->all();
+    }
+
     public function test_a_manager_cannot_grant_permissions_they_do_not_hold(): void
     {
         // A registered permission the limited manager does NOT hold.

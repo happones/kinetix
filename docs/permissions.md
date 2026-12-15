@@ -967,7 +967,8 @@ existence is not leaked). Creating — or renaming to — a name that already
 exists in scope (same team or global) is a validation error, never a silent
 takeover of that role's permissions. A role's team can't change after
 creation — the global toggle only exists on create, and only for super-admins
-(anyone else sending `global: true` gets a 403).
+(anyone else sending `global: true` gets a 403). To build a team role from a
+global one, [duplicate it](#duplicate-a-role).
 
 Member counts (`usersCount`) shown on the role cards count only the current
 team's assignments. A global role never leaks how many users hold it in
@@ -1153,7 +1154,7 @@ import KinetixRoleManager from '@/components/kinetix/KinetixRoleManager.vue';
 ```
 
 The three drop-ins below (`KinetixRoleManager`, `KinetixRoleMatrix`,
-`KinetixRolesOverview`) take **no props** — they load the catalog and roles
+`KinetixRolesOverview`) need **no props** — they load the catalog and roles
 from the built-in endpoints themselves (via the `useKinetixRoleEditor`
 composable: load-on-mount, save/delete with toasts and refetch). For a fully
 custom flow, `<KinetixPermissionMatrix>` is the reusable picker — it *does*
@@ -1213,6 +1214,35 @@ role's column header open the same editor modal `KinetixRoleMatrix` uses:
   <KinetixRolesOverview />
 </KinetixCan>
 ```
+
+#### Duplicate a role {#duplicate-a-role}
+
+Every role card in `KinetixRoleMatrix` and `KinetixRolesOverview` has a
+**Duplicate** button, global roles included (they can't be edited from a
+team, but a team can start its own role from one). It opens the editor as a
+**new role**: named *Supervisor (copy)* (*copy 2*, *copy 3*… when that name is
+taken) with the source's permissions checked, all editable. Saving creates a
+role of the current team, through the same create endpoint and checks as
+*New role*; the source role is never touched. The super-admin role has no
+Duplicate: it holds no permissions to copy.
+
+A copy only starts with what the viewer may grant. Each ability in
+`GET {prefix}/permissions/features` carries `grantable`: what saving would
+accept from them (everything for a super-admin, never a
+[platform ability](#platform-level-abilities-platform) otherwise, else what the
+Gate grants them in the current team). The rest is left unchecked, and a note
+in the editor says how many were left out, so the copy isn't mistaken for the
+original.
+
+Hide it with the `duplicable` prop:
+
+```vue
+<KinetixRolesOverview :duplicable="false" />
+```
+
+When saving is refused (a name already in use, a permission the viewer can't
+grant), the editor's toast shows the server's reason instead of a generic
+"couldn't save".
 
 #### Ready-made page (`kinetix:make-roles-page`)
 

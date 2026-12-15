@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.322.0] - 2026-12-15
+
+### Added
+
+- **Permissions:** duplicate a role. Every role card in `KinetixRoleMatrix` and `KinetixRolesOverview` **(published)** has a Duplicate button, global roles included, except the super-admin role. It opens the editor as a new role named "<role> (copy)" (numbered when that name is taken) with the source's permissions checked. Saving creates a role of the current team through the usual create endpoint and checks; the source is never touched. `:duplicable="false"` hides the button; `useKinetixRoleEditor().duplicate(role)` **(published)** returns the draft for custom UIs.
+- **Permissions:** each ability in `GET {prefix}/permissions/features` has `grantable`: whether this viewer may put it on a role, by the same rule saving enforces (everything for a super-admin, never a platform ability otherwise, else what the Gate grants in the current team). A duplicate starts without the abilities the viewer can't grant, and the editor **(published)** says how many were left out. `KinetixPermissionAbility.grantable` in `types/kinetix.ts` **(published)**; `PermissionFeatureData::fromFeature()` takes an optional `$grantable` callable.
+
+### Changed
+
+- **Permissions:** when saving a role is refused with a reason (403 or 422, such as a permission the viewer can't grant or a name in use), the role editors' toast shows the server's message instead of "couldn't save". The edit and delete buttons of a role card are named after the role for screen readers ("Edit Supervisor"); their `title` is unchanged. The card footer is now `Roles/KinetixRoleCardActions.vue` **(published)**.
+
 ## [0.321.0] - 2026-12-14
 
 ### Added

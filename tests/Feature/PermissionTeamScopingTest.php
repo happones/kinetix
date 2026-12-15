@@ -206,6 +206,57 @@ class PermissionTeamScopingTest extends TestCase
             ->assertOk();
     }
 
+    public function test_a_global_role_duplicated_in_a_team_becomes_that_teams_own_role(): void
+    {
+        $this->actingInTeamA();
+
+        $global = Role::create(['name' => 'Supervisor', 'guard_name' => 'web', 'team_id' => null]);
+        $global->syncPermissions(['posts.view', 'posts.update']);
+
+        // What "Duplicate" sends: the copy's name and the source's permissions.
+        $this->postJson('/_kinetix/permissions/roles', [
+            'name'        => 'Supervisor (copy)',
+            'permissions' => ['posts.view', 'posts.update', 'posts.delete'],
+        ])->assertCreated()->assertJsonPath('isGlobal', false);
+
+        $this->assertDatabaseHas('roles', ['name' => 'Supervisor (copy)', 'team_id' => self::TEAM_A]);
+        $this->assertEqualsCanonicalizing(
+            ['posts.view', 'posts.update', 'posts.delete'],
+            Role::findByName('Supervisor (copy)', 'web')->permissions->pluck('name')->all(),
+        );
+
+        // The source is untouched, and team B never sees the copy.
+        $this->assertEqualsCanonicalizing(['posts.view', 'posts.update'], $global->fresh()?->permissions->pluck('name')->all());
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId(self::TEAM_B);
+        $names = collect($this->getJson('/_kinetix/permissions/roles')->json())->pluck('name');
+        $this->assertTrue($names->contains('Supervisor'));
+        $this->assertFalse($names->contains('Supervisor (copy)'));
+    }
+
+    public function test_the_catalogs_grantable_flags_follow_the_current_team(): void
+    {
+        $registrar = app(PermissionRegistrar::class);
+
+        // A manager of team A only: in team B they hold nothing.
+        $registrar->setPermissionsTeamId(self::TEAM_A);
+        $manager = ScopedPermUser::create(['name' => 'Manager A']);
+        $manager->givePermissionTo(['roles.manage', 'posts.view']);
+        $this->actingAs($manager);
+
+        $abilities = collect($this->getJson('/_kinetix/permissions/features')->assertOk()->json())
+            ->flatMap(fn (array $feature): array => $feature['abilities'])
+            ->mapWithKeys(fn (array $ability): array => [$ability['permission'] => $ability['grantable']]);
+
+        $this->assertTrue($abilities['posts.view']);
+        $this->assertFalse($abilities['posts.update']);
+
+        $registrar->setPermissionsTeamId(self::TEAM_B);
+        $manager->unsetRelation('permissions')->unsetRelation('roles');
+
+        $this->getJson('/_kinetix/permissions/features')->assertForbidden();
+    }
+
     public function test_store_rejects_a_name_that_already_exists_in_scope(): void
     {
         $this->actingInTeamA();

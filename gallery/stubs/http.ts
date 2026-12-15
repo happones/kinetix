@@ -1423,7 +1423,14 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
     },
     {
         match: /\/permissions\/features$/,
-        data: galleryPermissionCatalog(),
+        // The viewer can't grant refunds: duplicating Admin leaves it out.
+        data: galleryPermissionCatalog().map((feature) => ({
+            ...feature,
+            abilities: feature.abilities.map((ability) => ({
+                ...ability,
+                grantable: ability.permission !== 'orders.refund',
+            })),
+        })),
     },
     {
         match: /\/permissions\/roles$/,
