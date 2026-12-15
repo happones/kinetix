@@ -460,8 +460,12 @@ function locate(): void {
             </KinetixButton>
         </div>
 
+        <!-- `isolate`: map libraries stack their panes and controls up to
+             z-index 1000 (Leaflet), above the Kinetix popover (120) and modal
+             (100) layers. A stacking context keeps those numbers inside the
+             map, so a select or dialog opened over it stays on top. -->
         <div
-            class="relative overflow-hidden rounded-md border border-border bg-muted"
+            class="relative isolate overflow-hidden rounded-md border border-border bg-muted"
             :style="{ height: `${mapConfig.height}px` }"
         >
             <div ref="mapElement" class="size-full" data-kinetix-map />

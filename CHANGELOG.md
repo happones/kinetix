@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.320.1] - 2026-12-14
+
+### Fixed
+
+- **Maps:** a select, date picker or dialog opened over a `MapPicker` showed the map's zoom buttons, pin and attribution on top of it. The map library stacks its panes and controls up to z-index 1000 (Leaflet), above Kinetix's popover (120) and modal (100) layers, and the map's frame did not contain them. The frame is now its own stacking context (`isolate`) (**published**: `KinetixMapPicker.vue`), so those layers stay inside the map whatever the driver.
+
 ## [0.320.0] - 2026-12-14
 
 ### Added

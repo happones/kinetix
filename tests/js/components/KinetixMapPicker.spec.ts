@@ -98,6 +98,18 @@ afterEach(() => {
 });
 
 describe('KinetixMapPicker', () => {
+    it('keeps the map library z-indexes inside its own stacking context', async () => {
+        await mountPicker();
+
+        // Leaflet's panes and controls use z-index 400-1000; without a
+        // stacking context they rise above selects and dialogs opened over
+        // the map (popover 120, modal 100).
+        const frame = document.querySelector('[data-kinetix-map]')
+            ?.parentElement as HTMLElement;
+
+        expect(frame.classList).toContain('isolate');
+    });
+
     it('places the pin where the map is clicked, with the default radius', async () => {
         const wrapper = await mountPicker();
 
