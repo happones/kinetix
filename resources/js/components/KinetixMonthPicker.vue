@@ -274,6 +274,7 @@ const apply = () => {
                                 size: 'icon-sm',
                             })
                         "
+                        :aria-label="t('kinetix.picker_previous_year')"
                         @click="viewYear--"
                     >
                         <ChevronLeft class="h-4 w-4" />
@@ -287,6 +288,7 @@ const apply = () => {
                                 size: 'icon-sm',
                             })
                         "
+                        :aria-label="t('kinetix.picker_next_year')"
                         @click="viewYear++"
                     >
                         <ChevronRight class="h-4 w-4" />

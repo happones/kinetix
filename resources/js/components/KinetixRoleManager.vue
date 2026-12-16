@@ -8,33 +8,61 @@ import { useKinetixRoleEditor } from '@/composables/useKinetixRoleEditor';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixRole } from '@/types/kinetix';
 import KinetixRoleForm from './KinetixRoleForm.vue';
+import KinetixRoleOmittedNote from './Roles/KinetixRoleOmittedNote.vue';
 
 /**
  * Drop-in roles & permissions manager: lists roles and creates/edits/deletes
  * them against Kinetix's permission endpoints. Place behind the `roles.manage`
  * permission (e.g. wrap with <KinetixCan permission="roles.manage">).
  */
-const { features, roles, loading, saveRole, removeRole } =
+const props = withDefaults(
+    defineProps<{
+        /**
+         * Offer "Duplicate" on every role, global roles included: it opens a
+         * new role with the source's permissions. `false` hides it.
+         */
+        duplicable?: boolean;
+    }>(),
+    { duplicable: true },
+);
+
+const { features, roles, loading, saveRole, removeRole, duplicate } =
     useKinetixRoleEditor();
 const { t } = useI18n();
 const { isSuperAdmin } = useKinetixCan();
 
 // Global (team-NULL) roles apply to every team — the server only lets a
 // super-admin modify them, so mirror that here (as the matrix/overview do).
+// The super-admin role is protected server-side (never edited or deleted from
+// the UI), so it offers neither; it holds no permission rows to copy either.
 const canModify = (role: KinetixRole): boolean =>
-    !role.isGlobal || isSuperAdmin.value;
+    !role.isSuperAdmin && (!role.isGlobal || isSuperAdmin.value);
+
+const canDuplicate = (role: KinetixRole): boolean =>
+    props.duplicable && !role.isSuperAdmin;
 
 const editing = ref<KinetixRole | null>(null);
+// How many of a duplicated role's permissions the viewer can't grant.
+const omitted = ref(0);
 const confirmKey = ref<string | number | null>(null);
 
 const rowKey = (role: KinetixRole): string | number => role.id ?? role.name;
 
 function create(): void {
+    omitted.value = 0;
     editing.value = { id: null, name: '', permissions: [] };
 }
 
 function edit(role: KinetixRole): void {
+    omitted.value = 0;
     editing.value = { ...role, permissions: [...role.permissions] };
+}
+
+function openDuplicate(role: KinetixRole): void {
+    const copy = duplicate(role);
+
+    omitted.value = copy.omitted;
+    editing.value = copy.role;
 }
 
 async function onSave(role: KinetixRole): Promise<void> {
@@ -66,7 +94,12 @@ async function onDelete(role: KinetixRole): Promise<void> {
             </button>
         </div>
 
-        <div v-if="editing" class="rounded-lg p-4 border border-border bg-card">
+        <div
+            v-if="editing"
+            class="space-y-4 rounded-lg p-4 border border-border bg-card"
+        >
+            <KinetixRoleOmittedNote :count="omitted" />
+
             <KinetixRoleForm
                 :role="editing"
                 :features="features"
@@ -131,7 +164,10 @@ async function onDelete(role: KinetixRole): Promise<void> {
                     </span>
                 </div>
 
-                <div v-if="canModify(role)" class="gap-2 flex items-center">
+                <div
+                    v-if="canModify(role) || canDuplicate(role)"
+                    class="gap-2 flex flex-wrap items-center justify-end"
+                >
                     <template v-if="confirmKey === rowKey(role)">
                         <span class="text-xs text-muted-foreground">{{
                             t('kinetix.confirm_delete')
@@ -163,26 +199,57 @@ async function onDelete(role: KinetixRole): Promise<void> {
                     </template>
                     <template v-else>
                         <button
-                            type="button"
-                            :class="
-                                buttonVariants({
-                                    variant: 'outline',
-                                    size: 'sm',
-                                })
-                            "
-                            @click="edit(role)"
-                        >
-                            {{ t('kinetix.edit') }}
-                        </button>
-                        <button
+                            v-if="canDuplicate(role)"
                             type="button"
                             :class="
                                 buttonVariants({ variant: 'ghost', size: 'sm' })
                             "
-                            @click="confirmKey = rowKey(role)"
+                            :aria-label="
+                                t('kinetix.role_duplicate_named', {
+                                    name: roleTitle(role),
+                                })
+                            "
+                            data-test="role-duplicate"
+                            @click="openDuplicate(role)"
                         >
-                            {{ t('kinetix.delete') }}
+                            {{ t('kinetix.duplicate') }}
                         </button>
+                        <template v-if="canModify(role)">
+                            <button
+                                type="button"
+                                :class="
+                                    buttonVariants({
+                                        variant: 'outline',
+                                        size: 'sm',
+                                    })
+                                "
+                                :aria-label="
+                                    t('kinetix.role_edit_named', {
+                                        name: roleTitle(role),
+                                    })
+                                "
+                                @click="edit(role)"
+                            >
+                                {{ t('kinetix.edit') }}
+                            </button>
+                            <button
+                                type="button"
+                                :class="
+                                    buttonVariants({
+                                        variant: 'ghost',
+                                        size: 'sm',
+                                    })
+                                "
+                                :aria-label="
+                                    t('kinetix.role_delete_named', {
+                                        name: roleTitle(role),
+                                    })
+                                "
+                                @click="confirmKey = rowKey(role)"
+                            >
+                                {{ t('kinetix.delete') }}
+                            </button>
+                        </template>
                     </template>
                 </div>
             </div>

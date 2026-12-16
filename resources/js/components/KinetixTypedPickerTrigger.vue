@@ -6,6 +6,7 @@ import type { KinetixDateKind } from '@/composables/kinetixDateMask';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import KinetixMaskedDateInput from './KinetixMaskedDateInput.vue';
 import { cn } from './primitives/cn';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * A picker's typed trigger: the masked input the reader types the value
@@ -62,25 +63,26 @@ defineOptions({ inheritAttrs: false });
             @update:value="emit('update:value', $event)"
         >
             <template #button>
-                <PopoverTrigger as-child>
-                    <button
-                        type="button"
-                        :disabled="disabled"
-                        :aria-label="buttonLabel"
-                        :title="buttonLabel"
-                        :class="
-                            cn(
-                                buttonVariants({
-                                    variant: 'outline',
-                                    size: 'icon',
-                                }),
-                                'shrink-0 touch-manipulation rounded-l-none border-l-0',
-                            )
-                        "
-                    >
-                        <component :is="icon" class="h-4 w-4" />
-                    </button>
-                </PopoverTrigger>
+                <KinetixTooltip label :text="buttonLabel">
+                    <PopoverTrigger as-child>
+                        <button
+                            type="button"
+                            :disabled="disabled"
+                            :aria-label="buttonLabel"
+                            :class="
+                                cn(
+                                    buttonVariants({
+                                        variant: 'outline',
+                                        size: 'icon',
+                                    }),
+                                    'shrink-0 touch-manipulation rounded-l-none border-l-0',
+                                )
+                            "
+                        >
+                            <component :is="icon" class="h-4 w-4" />
+                        </button>
+                    </PopoverTrigger>
+                </KinetixTooltip>
             </template>
         </KinetixMaskedDateInput>
     </PopoverAnchor>

@@ -12,6 +12,7 @@ import type {
 } from '@/types/kinetix';
 import KinetixSheet from '../KinetixSheet.vue';
 import KinetixModal from '../primitives/KinetixModal.vue';
+import KinetixTooltip from '../primitives/KinetixTooltip.vue';
 
 const props = defineProps<{
     eventDisplay: KinetixCalendarEventDisplay;
@@ -82,26 +83,30 @@ const shellProps = computed(() =>
                 v-if="actions.length"
                 class="gap-2 flex flex-wrap items-center"
             >
-                <button
+                <KinetixTooltip
                     v-for="(action, idx) in actions"
                     :key="idx"
-                    v-bind="actionAttributes(action)"
-                    type="button"
-                    :class="actionClass(action)"
-                    :title="isIconOnlyAction(action) ? action.label : undefined"
-                    :aria-label="
-                        isIconOnlyAction(action) ? action.label : undefined
-                    "
-                    @click="emit('run-action', action)"
+                    label
+                    :text="isIconOnlyAction(action) ? action.label : null"
                 >
-                    <component
-                        :is="resolveIcon(action.icon)"
-                        v-if="resolveIcon(action.icon)"
-                    />
-                    <span v-if="!isIconOnlyAction(action)">{{
-                        action.label
-                    }}</span>
-                </button>
+                    <button
+                        v-bind="actionAttributes(action)"
+                        type="button"
+                        :class="actionClass(action)"
+                        :aria-label="
+                            isIconOnlyAction(action) ? action.label : undefined
+                        "
+                        @click="emit('run-action', action)"
+                    >
+                        <component
+                            :is="resolveIcon(action.icon)"
+                            v-if="resolveIcon(action.icon)"
+                        />
+                        <span v-if="!isIconOnlyAction(action)">{{
+                            action.label
+                        }}</span>
+                    </button>
+                </KinetixTooltip>
             </div>
         </div>
     </component>

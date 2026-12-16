@@ -671,6 +671,7 @@ onMounted(() => {
                                 :data-calendar-drop="
                                     canEdit ? slotDropKey(col.key, h) : null
                                 "
+                                :aria-label="`${col.label} ${formatHourLabel(h)}`"
                                 @click="onSlotClick(col.date, h)"
                                 @dragover.prevent="
                                     onDropKeyOver(slotDropKey(col.key, h))

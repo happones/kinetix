@@ -132,7 +132,7 @@ describe('KinetixRichEditorBasic toolbar', () => {
             'Link',
         ]);
         buttons.forEach((b) => {
-            expect(b.attributes('title')).toBe(b.attributes('aria-label'));
+            expect(b.attributes('aria-label')).toBeTruthy();
             expect(b.attributes('type')).toBe('button');
             expect(b.find('svg').attributes('aria-hidden')).toBe('true');
         });
@@ -313,7 +313,7 @@ describe('KinetixRichEditorTiptap toolbar', () => {
         ]);
         buttons.forEach((b) => {
             expect(b.attributes('aria-pressed')).toBe('false');
-            expect(b.attributes('title')).toBe(b.attributes('aria-label'));
+            expect(b.attributes('aria-label')).toBeTruthy();
         });
 
         await buttons[0].trigger('click');

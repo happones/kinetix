@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixClipboard } from '@/composables/useKinetixClipboard';
 import { inputClass } from '@/composables/useKinetixShadcnVariants';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * A text input with a click-to-copy button and/or a reveal toggle. When
@@ -68,31 +69,37 @@ const copy = (): Promise<boolean> => copyToClipboard(String(props.value ?? ''));
         <div
             class="inset-y-0 right-0 gap-0.5 pr-1.5 absolute flex items-center"
         >
-            <button
+            <KinetixTooltip
                 v-if="revealable"
-                type="button"
-                class="size-7 flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
-                :title="revealed ? t('kinetix.hide') : t('kinetix.reveal')"
-                :aria-label="revealed ? t('kinetix.hide') : t('kinetix.reveal')"
-                @click="revealed = !revealed"
+                label
+                :text="revealed ? t('kinetix.hide') : t('kinetix.reveal')"
             >
-                <EyeOff v-if="revealed" class="size-4" />
-                <Eye v-else class="size-4" />
-            </button>
-            <button
-                v-if="copyable"
-                type="button"
-                class="size-7 flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
-                :title="t('kinetix.copy')"
-                :aria-label="t('kinetix.copy')"
-                @click="copy"
-            >
-                <Check
-                    v-if="copyStatus === 'copied'"
-                    class="size-4 text-success"
-                />
-                <Copy v-else class="size-4" />
-            </button>
+                <button
+                    type="button"
+                    class="size-7 flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+                    :aria-label="
+                        revealed ? t('kinetix.hide') : t('kinetix.reveal')
+                    "
+                    @click="revealed = !revealed"
+                >
+                    <EyeOff v-if="revealed" class="size-4" />
+                    <Eye v-else class="size-4" />
+                </button>
+            </KinetixTooltip>
+            <KinetixTooltip v-if="copyable" label :text="t('kinetix.copy')">
+                <button
+                    type="button"
+                    class="size-7 flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+                    :aria-label="t('kinetix.copy')"
+                    @click="copy"
+                >
+                    <Check
+                        v-if="copyStatus === 'copied'"
+                        class="size-4 text-success"
+                    />
+                    <Copy v-else class="size-4" />
+                </button>
+            </KinetixTooltip>
         </div>
     </div>
 </template>

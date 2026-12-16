@@ -132,6 +132,7 @@ const onSelect = (log: any): void => {
                         buttonVariants({ variant: 'outline', size: 'icon-sm' })
                     "
                     :disabled="pageNumber <= 1"
+                    :aria-label="t('kinetix.previous_page')"
                     @click="pageNumber--"
                 >
                     <ChevronLeft class="size-4" />
@@ -145,6 +146,7 @@ const onSelect = (log: any): void => {
                         buttonVariants({ variant: 'outline', size: 'icon-sm' })
                     "
                     :disabled="pageNumber >= lastPage"
+                    :aria-label="t('kinetix.next_page')"
                     @click="pageNumber++"
                 >
                     <ChevronRight class="size-4" />

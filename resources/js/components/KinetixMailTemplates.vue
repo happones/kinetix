@@ -319,6 +319,7 @@ async function test(): Promise<void> {
                         :class="
                             buttonVariants({ variant: 'ghost', size: 'sm' })
                         "
+                        :aria-label="t('kinetix.add_item')"
                         @click="addVariable"
                     >
                         <Plus class="size-3.5" />
@@ -342,6 +343,7 @@ async function test(): Promise<void> {
                     <button
                         type="button"
                         class="shrink-0 text-muted-foreground hover:text-destructive"
+                        :aria-label="`${t('kinetix.remove')} ${variable.key}`"
                         @click="removeVariable(idx)"
                     >
                         <Trash2 class="size-4" />

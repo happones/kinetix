@@ -170,6 +170,8 @@ onBeforeUnmount(() => clearTimeout(debounce));
                                     : 'ring-transparent'
                             "
                             :style="{ backgroundColor: color }"
+                            :aria-label="color"
+                            :aria-pressed="fieldValue(field) === color"
                             @click="set(field.name, color)"
                         />
                         <span

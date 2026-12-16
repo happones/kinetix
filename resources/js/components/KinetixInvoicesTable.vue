@@ -105,6 +105,7 @@ const emit = defineEmits<{
                             <td class="py-3 text-right">
                                 <a
                                     v-if="props.useStripeUrl && invoice.url"
+                                    :aria-label="`${t('kinetix.download')} ${invoice.date}`"
                                     :href="invoice.url"
                                     target="_blank"
                                     class="gap-1.5 px-2 py-1 text-sm font-medium inline-flex items-center rounded-md text-foreground hover:bg-accent hover:text-accent-foreground"
@@ -113,6 +114,7 @@ const emit = defineEmits<{
                                 </a>
                                 <a
                                     v-else-if="downloadUrl"
+                                    :aria-label="`${t('kinetix.download')} ${invoice.date}`"
                                     :href="downloadUrl(invoice)"
                                     class="gap-1.5 px-2 py-1 text-sm font-medium inline-flex items-center rounded-md text-foreground hover:bg-accent hover:text-accent-foreground"
                                 >
@@ -122,6 +124,7 @@ const emit = defineEmits<{
                                     v-else
                                     type="button"
                                     class="gap-1.5 px-2 py-1 text-sm font-medium inline-flex items-center rounded-md text-foreground hover:bg-accent hover:text-accent-foreground"
+                                    :aria-label="`${t('kinetix.download')} ${invoice.date}`"
                                     @click="emit('download', invoice)"
                                 >
                                     <Download class="h-4 w-4" />

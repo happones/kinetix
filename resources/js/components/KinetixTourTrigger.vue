@@ -9,6 +9,7 @@ import type {
 } from '@/composables/useKinetixShadcnVariants';
 import { useKinetixToursStore } from '@/stores/kinetixTours';
 import KinetixButton from './KinetixButton.vue';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * "Show me around this page": replays the product tour declared for the
@@ -77,20 +78,21 @@ function start(): void {
 <template>
     <template v-if="target">
         <slot :start="start" :label="text" :tour="target">
-            <KinetixButton
-                v-bind="$attrs"
-                :variant="variant"
-                :size="iconOnly ? 'icon-sm' : size"
-                :aria-label="iconOnly ? text : undefined"
-                :title="iconOnly ? text : undefined"
-                data-kinetix-tour-trigger
-                @click="start"
-            >
-                <template #icon>
-                    <CircleHelp aria-hidden="true" />
-                </template>
-                <span v-if="!iconOnly">{{ text }}</span>
-            </KinetixButton>
+            <KinetixTooltip label :text="iconOnly ? text : null">
+                <KinetixButton
+                    v-bind="$attrs"
+                    :variant="variant"
+                    :size="iconOnly ? 'icon-sm' : size"
+                    :aria-label="iconOnly ? text : undefined"
+                    data-kinetix-tour-trigger
+                    @click="start"
+                >
+                    <template #icon>
+                        <CircleHelp aria-hidden="true" />
+                    </template>
+                    <span v-if="!iconOnly">{{ text }}</span>
+                </KinetixButton>
+            </KinetixTooltip>
         </slot>
     </template>
 </template>

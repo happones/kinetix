@@ -4010,7 +4010,7 @@ export const specimens: Specimen[] = [
         // Tall enough for the bounded layout: pinned bulk bar and footer
         // around a scrolling matrix (shorter viewports scroll the panel).
         height: 760,
-        openSelector: '[title="Edit"]',
+        openSelector: '[aria-label^="Edit"]',
     },
     {
         name: 'member-provisioner',
@@ -4836,6 +4836,46 @@ export const specimens: Specimen[] = [
         component: ToasterFlashPage,
         width: 720,
         height: 240,
+    },
+    {
+        name: 'table-icon-actions',
+        title: 'Table — icon-only row actions sharing one tooltip',
+        component: KinetixTable,
+        width: 760,
+        props: {
+            table: (() => {
+                const actions = [
+                    { name: 'view', label: 'View', icon: 'eye' },
+                    { name: 'edit', label: 'Edit', icon: 'pencil' },
+                    {
+                        name: 'delete',
+                        label: 'Delete',
+                        icon: 'trash',
+                        color: 'danger',
+                    },
+                ].map((action) =>
+                    rmAction({ type: 'action', isIconButton: true, ...action }),
+                );
+                const table = rmTable(
+                    'invoices_',
+                    ['code', 'customer'],
+                    [
+                        { code: 'A-0007', customer: 'Acme Inc.' },
+                        { code: 'A-0008', customer: 'Globex' },
+                        { code: 'A-0009', customer: 'Initech' },
+                    ],
+                    { heading: 'Invoices', recordActions: actions },
+                );
+
+                return {
+                    ...table,
+                    records: table.records.map((record) => ({
+                        ...record,
+                        actions,
+                    })),
+                };
+            })(),
+        },
     },
     {
         // Simple resource whose View/Edit modals show the record reference

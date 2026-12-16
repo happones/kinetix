@@ -3,6 +3,7 @@ import { Copy, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import { cn } from '../primitives/cn';
+import KinetixTooltip from '../primitives/KinetixTooltip.vue';
 
 /**
  * The footer of a role card in `KinetixRolesOverview` and `KinetixRoleMatrix`:
@@ -33,41 +34,49 @@ const iconButton = buttonVariants({ variant: 'ghost', size: 'icon-sm' });
         v-if="modifiable || duplicable"
         class="gap-1 pt-2 mt-auto flex justify-end border-t border-border"
     >
-        <button
-            v-if="duplicable"
-            type="button"
-            :class="iconButton"
-            :title="t('kinetix.duplicate')"
-            :aria-label="t('kinetix.role_duplicate_named', { name: roleName })"
-            data-test="role-duplicate"
-            @click="$emit('duplicate')"
-        >
-            <Copy class="size-4" aria-hidden="true" />
-        </button>
-        <template v-if="modifiable">
+        <KinetixTooltip v-if="duplicable" label :text="t('kinetix.duplicate')">
             <button
                 type="button"
                 :class="iconButton"
-                :title="t('kinetix.edit')"
-                :aria-label="t('kinetix.role_edit_named', { name: roleName })"
-                @click="$emit('edit')"
-            >
-                <Pencil class="size-4" aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                :class="
-                    cn(
-                        iconButton,
-                        'text-muted-foreground hover:text-destructive',
-                    )
+                :aria-label="
+                    t('kinetix.role_duplicate_named', { name: roleName })
                 "
-                :title="t('kinetix.delete')"
-                :aria-label="t('kinetix.role_delete_named', { name: roleName })"
-                @click="$emit('delete')"
+                data-test="role-duplicate"
+                @click="$emit('duplicate')"
             >
-                <Trash2 class="size-4" aria-hidden="true" />
+                <Copy class="size-4" aria-hidden="true" />
             </button>
+        </KinetixTooltip>
+        <template v-if="modifiable">
+            <KinetixTooltip label :text="t('kinetix.edit')">
+                <button
+                    type="button"
+                    :class="iconButton"
+                    :aria-label="
+                        t('kinetix.role_edit_named', { name: roleName })
+                    "
+                    @click="$emit('edit')"
+                >
+                    <Pencil class="size-4" aria-hidden="true" />
+                </button>
+            </KinetixTooltip>
+            <KinetixTooltip label :text="t('kinetix.delete')">
+                <button
+                    type="button"
+                    :class="
+                        cn(
+                            iconButton,
+                            'text-muted-foreground hover:text-destructive',
+                        )
+                    "
+                    :aria-label="
+                        t('kinetix.role_delete_named', { name: roleName })
+                    "
+                    @click="$emit('delete')"
+                >
+                    <Trash2 class="size-4" aria-hidden="true" />
+                </button>
+            </KinetixTooltip>
         </template>
     </div>
 </template>

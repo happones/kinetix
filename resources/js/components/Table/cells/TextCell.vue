@@ -102,7 +102,8 @@ const copyText = computed<string>(() =>
                 v-if="col.isConfidential"
                 type="button"
                 class="text-muted-foreground opacity-0 transition-opacity group-focus-within/copy:opacity-100 group-hover/copy:opacity-100 hover:text-foreground focus-visible:opacity-100"
-                :title="t('kinetix.confidential_unlock')"
+                :aria-label="t('kinetix.confidential_unlock')"
+                :data-kinetix-tooltip="t('kinetix.confidential_unlock')"
                 @click.stop="requestConfidentialUnlock()"
             >
                 <Lock class="size-3.5" />

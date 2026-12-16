@@ -44,6 +44,9 @@ const i18n = createI18n({
                 role_more_features: '+{count} more',
                 edit: 'Edit',
                 delete: 'Delete',
+                role_edit_named: 'Edit {name}',
+                role_delete_named: 'Delete {name}',
+                role_global_hint: 'Applies to every team',
                 cancel: 'Cancel',
                 save: 'Save',
                 saved: 'Saved',
@@ -201,7 +204,7 @@ describe('KinetixRolesOverview', () => {
         expect(w.text()).not.toContain('1 members');
         expect(w.text()).toContain('All modules');
         expect(w.text()).not.toContain('—');
-        expect(w.find('button[title="Edit"]').exists()).toBe(false);
+        expect(w.find('button[aria-label^="Edit"]').exists()).toBe(false);
         w.unmount();
     });
 
@@ -253,7 +256,7 @@ describe('KinetixRolesOverview', () => {
     it('deletes a role after confirmation', async () => {
         const w = mountOverview();
 
-        await w.get('[title="Delete"]').trigger('click');
+        await w.get('[aria-label="Delete Admin"]').trigger('click');
         await w.vm.$nextTick();
 
         const confirmButton = [
@@ -261,7 +264,7 @@ describe('KinetixRolesOverview', () => {
         ].find(
             (btn) =>
                 btn.textContent?.trim() === 'Delete' &&
-                !btn.hasAttribute('title'),
+                !btn.hasAttribute('aria-label'),
         ) as HTMLElement;
         confirmButton.click();
         await w.vm.$nextTick();

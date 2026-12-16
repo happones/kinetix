@@ -33,6 +33,7 @@ import KinetixConfirmModal from './KinetixConfirmModal.vue';
 import KinetixLightboxImage from './KinetixLightboxImage.vue';
 import KinetixBadge from './primitives/KinetixBadge.vue';
 import KinetixCopyable from './primitives/KinetixCopyable.vue';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 const getTextColorClass = (color?: string | null) =>
     statusTextClass(color, 'text-foreground');
@@ -594,15 +595,20 @@ const isEmpty = (value: unknown) =>
                         {{ entry.state }}
                     </span>
                 </component>
-                <button
+                <KinetixTooltip
                     v-if="entry.isConfidential"
-                    type="button"
-                    class="text-muted-foreground transition-colors hover:text-foreground"
-                    :title="t('kinetix.confidential_unlock')"
-                    @click="requestConfidentialUnlock()"
+                    label
+                    :text="t('kinetix.confidential_unlock')"
                 >
-                    <Lock class="h-3.5 w-3.5" />
-                </button>
+                    <button
+                        type="button"
+                        class="text-muted-foreground transition-colors hover:text-foreground"
+                        :aria-label="t('kinetix.confidential_unlock')"
+                        @click="requestConfidentialUnlock()"
+                    >
+                        <Lock class="h-3.5 w-3.5" />
+                    </button>
+                </KinetixTooltip>
             </div>
         </div>
     </template>

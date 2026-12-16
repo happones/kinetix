@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import * as variants from '@/composables/useKinetixShadcnVariants';
 
 /**
  * Congruence guard for the shadcn new-york-v4 design line: every reka-ui
@@ -34,6 +35,16 @@ const REQUIRED = [
     'data-[side=bottom]:slide-in-from-top-2',
 ];
 
+/** The file, with the shared class constants it uses written out. */
+function withSharedClasses(source: string): string {
+    return Object.entries(variants)
+        .filter(
+            ([name, value]) =>
+                typeof value === 'string' && source.includes(name),
+        )
+        .reduce((all, [, value]) => `${all}\n${value as string}`, source);
+}
+
 function walk(dir: string): string[] {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const full = path.join(dir, entry.name);
@@ -51,7 +62,7 @@ describe('shadcn v4 floating-surface congruence (published components)', () => {
         const offenders: string[] = [];
 
         for (const file of walk(componentsDir)) {
-            const source = fs.readFileSync(file, 'utf8');
+            const source = withSharedClasses(fs.readFileSync(file, 'utf8'));
 
             if (!FLOATING_TAGS.test(source)) {
                 continue;

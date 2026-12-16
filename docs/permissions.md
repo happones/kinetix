@@ -1217,8 +1217,8 @@ role's column header open the same editor modal `KinetixRoleMatrix` uses:
 
 #### Duplicate a role {#duplicate-a-role}
 
-Every role card in `KinetixRoleMatrix` and `KinetixRolesOverview` has a
-**Duplicate** button, global roles included (they can't be edited from a
+Every role in `KinetixRoleMatrix`, `KinetixRolesOverview` and
+`KinetixRoleManager` has a **Duplicate** button, global roles included (they can't be edited from a
 team, but a team can start its own role from one). It opens the editor as a
 **new role**: named *Supervisor (copy)* (*copy 2*, *copy 3*… when that name is
 taken) with the source's permissions checked, all editable. Saving creates a
@@ -1234,7 +1234,7 @@ Gate grants them in the current team). The rest is left unchecked, and a note
 in the editor says how many were left out, so the copy isn't mistaken for the
 original.
 
-Hide it with the `duplicable` prop:
+Hide it with the `duplicable` prop, on any of the three:
 
 ```vue
 <KinetixRolesOverview :duplicable="false" />

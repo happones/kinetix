@@ -44,6 +44,8 @@ const i18n = createI18n({
                 restore: 'Restore',
                 force_delete: 'Delete permanently',
                 edit: 'Edit',
+                role_edit_named: 'Edit {name}',
+                role_delete_named: 'Delete {name}',
                 delete: 'Delete',
                 cancel: 'Cancel',
                 save: 'Save',
@@ -110,7 +112,7 @@ describe('KinetixRoleMatrix', () => {
 
     it('columns are canonical-only; custom abilities live in an expandable row', async () => {
         const w = mountMatrix();
-        await w.get('[title="Edit"]').trigger('click');
+        await w.get('[aria-label^="Edit"]').trigger('click');
         await w.vm.$nextTick();
 
         const headers = [...document.body.querySelectorAll('th')].map((th) =>
@@ -162,7 +164,7 @@ describe('KinetixRoleMatrix', () => {
         ];
 
         const w = mountMatrix();
-        await w.get('[title="Edit"]').trigger('click');
+        await w.get('[aria-label^="Edit"]').trigger('click');
         await w.vm.$nextTick();
 
         const headers = [...document.body.querySelectorAll('th')].map((th) =>
@@ -179,7 +181,7 @@ describe('KinetixRoleMatrix', () => {
         ];
 
         const w = mountMatrix();
-        await w.get('[title="Edit"]').trigger('click');
+        await w.get('[aria-label^="Edit"]').trigger('click');
         await w.vm.$nextTick();
 
         expect(bodyText()).toContain('HR');
@@ -217,7 +219,7 @@ describe('KinetixRoleMatrix', () => {
         ];
 
         const w = mountMatrix();
-        await w.get('[title="Edit"]').trigger('click');
+        await w.get('[aria-label^="Edit"]').trigger('click');
         await w.vm.$nextTick();
 
         const headers = [...document.body.querySelectorAll('th')].map((th) =>
@@ -238,7 +240,7 @@ describe('KinetixRoleMatrix', () => {
 
     it("a module's row checkbox grants its whole row and saves the union", async () => {
         const w = mountMatrix();
-        await w.get('[title="Edit"]').trigger('click');
+        await w.get('[aria-label^="Edit"]').trigger('click');
         await w.vm.$nextTick();
 
         // Tick the "Orders" row (partially granted → grants every ability).

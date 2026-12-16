@@ -67,6 +67,7 @@ const humanSize = computed<string>(() => {
         <button
             type="button"
             class="block aspect-square w-full"
+            :aria-label="item.name"
             @click="emit('preview', $event)"
         >
             <img

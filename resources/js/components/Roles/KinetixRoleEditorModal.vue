@@ -7,11 +7,11 @@ import {
     inputClass,
 } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixPermissionFeature, KinetixRole } from '@/types/kinetix';
-import KinetixAlert from '../KinetixAlert.vue';
 import KinetixButton from '../KinetixButton.vue';
 import KinetixCheckbox from '../KinetixCheckbox.vue';
 import KinetixLabel from '../KinetixLabel.vue';
 import KinetixModal from '../primitives/KinetixModal.vue';
+import KinetixRoleOmittedNote from './KinetixRoleOmittedNote.vue';
 
 /**
  * The role editor dialog shared by `KinetixRoleMatrix` and
@@ -354,18 +354,7 @@ function submit(): void {
             class="gap-4 min-h-0 flex flex-1 flex-col"
             @submit.prevent="submit"
         >
-            <KinetixAlert
-                v-if="(omitted ?? 0) > 0"
-                color="warning"
-                :description="
-                    t(
-                        'kinetix.role_duplicate_omitted',
-                        { count: omitted },
-                        omitted ?? 0,
-                    )
-                "
-                data-test="role-duplicate-omitted"
-            />
+            <KinetixRoleOmittedNote :count="omitted ?? 0" />
 
             <div class="space-y-2">
                 <KinetixLabel for="kx-role-matrix-name">

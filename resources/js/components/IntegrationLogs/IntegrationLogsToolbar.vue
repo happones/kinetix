@@ -10,6 +10,7 @@ import {
     inputClass,
 } from '@/composables/useKinetixShadcnVariants';
 import { cn } from '../primitives/cn';
+import KinetixTooltip from '../primitives/KinetixTooltip.vue';
 
 defineProps<{
     tabs: IntegrationLogTab[];
@@ -88,17 +89,21 @@ const RESULTS: IntegrationLogResult[] = ['all', 'success', 'failed'];
                     {{ t(`kinetix.logs_result_${option}`) }}
                 </button>
             </div>
-            <button
-                type="button"
-                :class="buttonVariants({ variant: 'ghost', size: 'icon-sm' })"
-                :title="t('kinetix.refresh')"
-                @click="emit('refresh')"
-            >
-                <RefreshCw
-                    class="size-4"
-                    :class="loading ? 'animate-spin' : ''"
-                />
-            </button>
+            <KinetixTooltip label :text="t('kinetix.refresh')">
+                <button
+                    type="button"
+                    :class="
+                        buttonVariants({ variant: 'ghost', size: 'icon-sm' })
+                    "
+                    :aria-label="t('kinetix.refresh')"
+                    @click="emit('refresh')"
+                >
+                    <RefreshCw
+                        class="size-4"
+                        :class="loading ? 'animate-spin' : ''"
+                    />
+                </button>
+            </KinetixTooltip>
         </div>
     </div>
 </template>

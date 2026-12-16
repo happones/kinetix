@@ -11,6 +11,7 @@ import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixQueue } from '@/composables/useKinetixQueue';
 import type { KinetixWidget } from '@/types/kinetix';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * A compact, live queue-health widget — throughput, recent & failed jobs, and
@@ -183,24 +184,29 @@ const tiles = computed<Tile[]>(() => {
                             }}</span>
                         </span>
                         <span class="gap-1 flex shrink-0 items-center">
-                            <button
-                                type="button"
-                                class="size-7 flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                                :title="t('kinetix.queue_retry')"
-                                :aria-label="t('kinetix.queue_retry')"
-                                @click="retry(job.id)"
+                            <KinetixTooltip
+                                label
+                                :text="t('kinetix.queue_retry')"
                             >
-                                <RotateCcw class="size-4" />
-                            </button>
-                            <button
-                                type="button"
-                                class="size-7 flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                                :title="t('kinetix.remove')"
-                                :aria-label="t('kinetix.remove')"
-                                @click="forget(job.id)"
-                            >
-                                <Trash2 class="size-4" />
-                            </button>
+                                <button
+                                    type="button"
+                                    class="size-7 flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                                    :aria-label="t('kinetix.queue_retry')"
+                                    @click="retry(job.id)"
+                                >
+                                    <RotateCcw class="size-4" />
+                                </button>
+                            </KinetixTooltip>
+                            <KinetixTooltip label :text="t('kinetix.remove')">
+                                <button
+                                    type="button"
+                                    class="size-7 flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                                    :aria-label="t('kinetix.remove')"
+                                    @click="forget(job.id)"
+                                >
+                                    <Trash2 class="size-4" />
+                                </button>
+                            </KinetixTooltip>
                         </span>
                     </div>
                 </div>

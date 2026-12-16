@@ -13,6 +13,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.323.0] - 2026-12-15
+
+### Added
+
+- **Permissions:** `KinetixRoleManager` **(published)** has the Duplicate button too, on every role but the super-admin one, global roles included. It opens the inline form as a new role with the source's permissions and says how many were left out. `:duplicable="false"` hides it. Its row buttons are named after the role for screen readers ("Edit Supervisor").
+- **Frontend:** `KinetixTooltip` **(published)** takes `label`, for an icon button whose tooltip is its own name: screen readers announce the name once. `KinetixSharedTooltip` **(published)** is one tooltip for every control inside an element that has `data-kinetix-tooltip="…"`, for buttons repeated on each row of a table.
+
+### Changed
+
+- **Frontend:** buttons that hinted with the browser's `title` show a Kinetix tooltip (**published**), on hover and also on keyboard focus: role cards and the roles matrix header, icon-only row actions of tables, calendar event actions, the rich editor toolbars, `KinetixCopyableInput`, `KinetixGenerator`, the typed pickers' button, the help center's view switch, announcements, queue, saved cards, integration logs, the tour trigger and the confidential unlock of infolists and tables. Where a button is disabled for a reason (a global role or announcement), the reason can now be reached with the keyboard.
+- **Frontend:** a tooltip no longer opens when a dialog or popover closed with the mouse gives the focus back to its button.
+- **Frontend:** `KinetixSpotlightTrigger` **(published)** has no `title`: its text and shortcut are already visible.
+
+### Fixed
+
+- **Permissions:** `KinetixRoleManager` **(published)** offered Edit and Delete on the super-admin role to a super-admin, which the server always refuses.
+- **Accessibility:** icon buttons that had no accessible name now have one (**published**): the invoice download, the previous and next buttons of the month and year pickers and of the integration logs, adding and removing a mail template variable, the PDF template's color swatches (which also say which one is chosen), the calendar's hour slots, files without a thumbnail in the media library, the help center's view switch, the integration logs' refresh and the confidential unlock.
+
+### Upgrade notes
+
+- The `title` attribute is gone from those buttons. Browser tests or CSS that select `button[title="Edit"]` must use the accessible name: `button[aria-label="Edit"]`, or `button[aria-label^="Edit"]` on role cards.
+- Re-publish the components and the translations: the pickers use four new keys (`picker_previous_year`, `picker_next_year`, `picker_previous_years`, `picker_next_years`).
+
 ## [0.322.0] - 2026-12-15
 
 ### Added

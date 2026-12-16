@@ -19,6 +19,7 @@ import {
     sanitizeKinetixHtml,
     sanitizeKinetixHtmlFragment,
 } from '@/composables/useKinetixHtmlSanitizer';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * Zero-dependency rich text editor: a contenteditable surface with a small
@@ -379,22 +380,30 @@ const tools: ToolButton[] = [
             loop
             class="gap-0.5 p-1 flex flex-wrap items-center border-b border-border bg-muted/40"
         >
-            <ToolbarButton
+            <KinetixTooltip
                 v-for="tool in tools"
                 :key="tool.key"
-                :disabled="disabled"
-                :aria-label="t(`kinetix.${tool.label}`)"
-                :title="t(`kinetix.${tool.label}`)"
-                :aria-pressed="
-                    tool.toggle ? pressed[tool.key] === true : undefined
-                "
-                :data-tool="tool.key"
-                class="size-7 rounded inline-flex items-center justify-center text-muted-foreground transition-[color,background-color,box-shadow] outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none aria-pressed:bg-accent aria-pressed:text-accent-foreground"
-                @mousedown.prevent
-                @click="tool.run()"
+                label
+                :text="t(`kinetix.${tool.label}`)"
             >
-                <component :is="tool.icon" class="size-4" aria-hidden="true" />
-            </ToolbarButton>
+                <ToolbarButton
+                    :disabled="disabled"
+                    :aria-label="t(`kinetix.${tool.label}`)"
+                    :aria-pressed="
+                        tool.toggle ? pressed[tool.key] === true : undefined
+                    "
+                    :data-tool="tool.key"
+                    class="size-7 rounded inline-flex items-center justify-center text-muted-foreground transition-[color,background-color,box-shadow] outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+                    @mousedown.prevent
+                    @click="tool.run()"
+                >
+                    <component
+                        :is="tool.icon"
+                        class="size-4"
+                        aria-hidden="true"
+                    />
+                </ToolbarButton>
+            </KinetixTooltip>
         </ToolbarRoot>
         <div
             ref="surface"

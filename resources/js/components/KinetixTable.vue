@@ -58,6 +58,7 @@ import {
     preloadKinetixModalForm,
 } from './kinetixModalBodyLoaders';
 import KinetixModal from './primitives/KinetixModal.vue';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 import KinetixTableBulkBar from './Table/KinetixTableBulkBar.vue';
 import KinetixTableCell from './Table/KinetixTableCell.vue';
 import { preloadKinetixTableCells } from './Table/kinetixTableCellLoaders';
@@ -117,6 +118,9 @@ const KinetixInfolist = kinetixComponentOf(
 
 const { t, locale } = useI18n();
 const slots = useSlots();
+
+// The root element, whose icon buttons share one tooltip.
+const tooltipArea = ref<HTMLElement | null>(null);
 
 // Input cells (number, select, toggle…) download on demand: start the ones
 // this table's columns use now, before the rows render them.
@@ -733,7 +737,11 @@ const totalColumnSpan = computed(
 </script>
 
 <template>
-    <div class="kinetix-table-root min-w-0 max-w-full">
+    <div ref="tooltipArea" class="kinetix-table-root min-w-0 max-w-full">
+        <!-- The rows' icon buttons share one tooltip (the client-side
+             table's below, too). -->
+        <KinetixSharedTooltip :within="tooltipArea" />
+
         <!-- KPI cards (Table::stats()), above the table in both variants. -->
         <!-- Deferred: show a skeleton row until the aggregates land. -->
         <div
@@ -1048,7 +1056,7 @@ const totalColumnSpan = computed(
                                                 :class="
                                                     recordActionClass(action)
                                                 "
-                                                :title="
+                                                :data-kinetix-tooltip="
                                                     isIconOnlyAction(action)
                                                         ? action.label
                                                         : undefined

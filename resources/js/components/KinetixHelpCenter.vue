@@ -14,6 +14,7 @@ import KinetixAlert from './KinetixAlert.vue';
 import KinetixButton from './KinetixButton.vue';
 import { cn } from './primitives/cn';
 import KinetixBadge from './primitives/KinetixBadge.vue';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * The Help Center index: permission-filtered articles as grouped cards (or a
@@ -111,34 +112,40 @@ const groups = computed(() => {
             </div>
 
             <div v-if="!hideToggle" class="gap-1 flex items-center">
-                <button
-                    type="button"
-                    :class="
-                        buttonVariants({
-                            variant: view === 'grid' ? 'secondary' : 'ghost',
-                            size: 'icon-sm',
-                        })
-                    "
-                    :title="t('kinetix.help_grid_view')"
-                    :aria-pressed="view === 'grid'"
-                    @click="view = 'grid'"
-                >
-                    <LayoutGrid class="size-4" />
-                </button>
-                <button
-                    type="button"
-                    :class="
-                        buttonVariants({
-                            variant: view === 'list' ? 'secondary' : 'ghost',
-                            size: 'icon-sm',
-                        })
-                    "
-                    :title="t('kinetix.help_list_view')"
-                    :aria-pressed="view === 'list'"
-                    @click="view = 'list'"
-                >
-                    <List class="size-4" />
-                </button>
+                <KinetixTooltip label :text="t('kinetix.help_grid_view')">
+                    <button
+                        type="button"
+                        :class="
+                            buttonVariants({
+                                variant:
+                                    view === 'grid' ? 'secondary' : 'ghost',
+                                size: 'icon-sm',
+                            })
+                        "
+                        :aria-label="t('kinetix.help_grid_view')"
+                        :aria-pressed="view === 'grid'"
+                        @click="view = 'grid'"
+                    >
+                        <LayoutGrid class="size-4" />
+                    </button>
+                </KinetixTooltip>
+                <KinetixTooltip label :text="t('kinetix.help_list_view')">
+                    <button
+                        type="button"
+                        :class="
+                            buttonVariants({
+                                variant:
+                                    view === 'list' ? 'secondary' : 'ghost',
+                                size: 'icon-sm',
+                            })
+                        "
+                        :aria-label="t('kinetix.help_list_view')"
+                        :aria-pressed="view === 'list'"
+                        @click="view = 'list'"
+                    >
+                        <List class="size-4" />
+                    </button>
+                </KinetixTooltip>
             </div>
         </div>
 

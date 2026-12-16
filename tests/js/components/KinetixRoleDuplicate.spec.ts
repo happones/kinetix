@@ -14,6 +14,13 @@ vi.mock('@/composables/useKinetixRoles', () => ({
     useKinetixRoles: () => ({ features, roles, loading, load, save, remove }),
 }));
 
+const page: { props: Record<string, unknown> } = { props: {} };
+
+vi.mock('@inertiajs/vue3', async (original) => ({
+    ...(await original<typeof import('@inertiajs/vue3')>()),
+    usePage: () => page,
+}));
+
 const toastError = vi.fn();
 
 vi.mock('vue-sonner', () => ({
@@ -23,6 +30,7 @@ vi.mock('vue-sonner', () => ({
     },
 }));
 
+import KinetixRoleManager from '@/components/KinetixRoleManager.vue';
 import KinetixRoleMatrix from '@/components/KinetixRoleMatrix.vue';
 import KinetixRolesOverview from '@/components/KinetixRolesOverview.vue';
 import { copyRole } from '@/composables/kinetixRoleCopy';
@@ -37,6 +45,7 @@ const i18n = createI18n({
             kinetix: {
                 create_role: 'New role',
                 cancel: 'Cancel',
+                save: 'Save',
                 edit: 'Edit',
                 delete: 'Delete',
                 duplicate: 'Duplicate',
@@ -189,6 +198,7 @@ describe('Duplicate a role', () => {
         ];
         save.mockReset().mockResolvedValue({});
         toastError.mockClear();
+        page.props = {};
         document.body.innerHTML = '';
     });
 
@@ -269,6 +279,49 @@ describe('Duplicate a role', () => {
         await w.vm.$nextTick();
 
         expect(nameInput()?.value).toBe('Supervisor (copy)');
+        w.unmount();
+    });
+
+    it('is offered by the role manager too, in its inline form', async () => {
+        const w = mountWith(KinetixRoleManager);
+
+        // Global for this viewer: no edit, but a copy can start from it.
+        expect(w.find('[aria-label="Edit Supervisor"]').exists()).toBe(false);
+        await w.get('[aria-label="Duplicate Supervisor"]').trigger('click');
+
+        expect(
+            w.get<HTMLInputElement>('input[type="text"]').element.value,
+        ).toBe('Supervisor (copy)');
+        expect(w.get('[data-test="role-duplicate-omitted"]').text()).toContain(
+            '1 permission was left out',
+        );
+
+        await w
+            .findAll('button')
+            .find((b) => b.text() === 'Save')!
+            .trigger('click');
+
+        expect(save).toHaveBeenCalledWith({
+            id: null,
+            name: 'Supervisor (copy)',
+            permissions: ['patients.view', 'patients.update'],
+        });
+        w.unmount();
+    });
+
+    it('the role manager can turn it off, and never touches the super-admin role', () => {
+        page.props.kinetix_permissions = {
+            enabled: true,
+            permissions: [],
+            roles: [],
+            isSuperAdmin: true,
+        };
+        const w = mountWith(KinetixRoleManager, { duplicable: false });
+
+        expect(w.find('[data-test="role-duplicate"]').exists()).toBe(false);
+        // A super-admin edits the global role, but not the protected one.
+        expect(w.findAll('[aria-label^="Edit "]')).toHaveLength(1);
+        expect(w.find('[aria-label="Edit Supervisor"]').exists()).toBe(true);
         w.unmount();
     });
 

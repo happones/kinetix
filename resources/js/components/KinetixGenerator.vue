@@ -14,6 +14,7 @@ import {
 } from '@/composables/useKinetixShadcnVariants';
 import { cn } from './primitives/cn';
 import KinetixCopyable from './primitives/KinetixCopyable.vue';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * A configurable value generator (password / PIN / username / custom) that
@@ -239,39 +240,51 @@ const onPresetChange = (event: Event): void => {
                     @input="onInput"
                 />
                 <!-- Reveal toggle (only when masked) -->
-                <button
+                <KinetixTooltip
                     v-if="!revealable"
-                    type="button"
-                    :aria-label="
-                        revealed ? t('kinetix.hide') : t('kinetix.show')
-                    "
-                    class="right-2 size-6 absolute top-1/2 flex -translate-y-1/2 touch-manipulation items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                    :disabled="disabled"
-                    @click="revealed = !revealed"
+                    label
+                    :text="revealed ? t('kinetix.hide') : t('kinetix.show')"
                 >
-                    <component :is="revealed ? EyeOff : Eye" class="size-4" />
-                </button>
+                    <button
+                        type="button"
+                        :aria-label="
+                            revealed ? t('kinetix.hide') : t('kinetix.show')
+                        "
+                        class="right-2 size-6 absolute top-1/2 flex -translate-y-1/2 touch-manipulation items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        :disabled="disabled"
+                        @click="revealed = !revealed"
+                    >
+                        <component
+                            :is="revealed ? EyeOff : Eye"
+                            class="size-4"
+                        />
+                    </button>
+                </KinetixTooltip>
             </div>
 
             <!-- Copy (optional) -->
             <KinetixCopyable v-if="copyable && value" :value="String(value)" />
 
             <!-- Regenerate -->
-            <button
-                type="button"
-                :class="
-                    cn(
-                        buttonVariants({ variant: 'outline', size: 'icon' }),
-                        'shrink-0 touch-manipulation',
-                    )
-                "
-                :aria-label="t('kinetix.generate')"
-                :title="t('kinetix.generate')"
-                :disabled="disabled"
-                @click="onGenerate"
-            >
-                <RefreshCw class="size-4" />
-            </button>
+            <KinetixTooltip label :text="t('kinetix.generate')">
+                <button
+                    type="button"
+                    :class="
+                        cn(
+                            buttonVariants({
+                                variant: 'outline',
+                                size: 'icon',
+                            }),
+                            'shrink-0 touch-manipulation',
+                        )
+                    "
+                    :aria-label="t('kinetix.generate')"
+                    :disabled="disabled"
+                    @click="onGenerate"
+                >
+                    <RefreshCw class="size-4" />
+                </button>
+            </KinetixTooltip>
         </div>
     </div>
 </template>

@@ -12,6 +12,7 @@ import CardDescription from './primitives/CardDescription.vue';
 import CardHeader from './primitives/CardHeader.vue';
 import CardTitle from './primitives/CardTitle.vue';
 import { cn } from './primitives/cn';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 const { t, locale } = useI18n();
 
@@ -206,16 +207,20 @@ async function handleAdd(): Promise<void> {
                         </div>
                     </div>
 
-                    <button
+                    <KinetixTooltip
                         v-if="canManage && selectedId === pm.id"
-                        type="button"
-                        class="-right-2 -top-2 p-1 shadow-lg text-white absolute z-20 rounded-full bg-destructive dark:bg-destructive/60"
-                        :aria-label="t('kinetix.billing_remove_card')"
-                        :title="t('kinetix.billing_remove_card')"
-                        @click.stop="removingId = pm.id"
+                        label
+                        :text="t('kinetix.billing_remove_card')"
                     >
-                        <Trash2 class="h-3 w-3" aria-hidden="true" />
-                    </button>
+                        <button
+                            type="button"
+                            class="-right-2 -top-2 p-1 shadow-lg text-white absolute z-20 rounded-full bg-destructive dark:bg-destructive/60"
+                            :aria-label="t('kinetix.billing_remove_card')"
+                            @click.stop="removingId = pm.id"
+                        >
+                            <Trash2 class="h-3 w-3" aria-hidden="true" />
+                        </button>
+                    </KinetixTooltip>
                 </div>
 
                 <div

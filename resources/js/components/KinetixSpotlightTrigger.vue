@@ -38,7 +38,6 @@ function open(): void {
         v-if="enabled"
         type="button"
         :aria-label="t('kinetix.spotlight_placeholder')"
-        :title="`${t('kinetix.spotlight_placeholder')} (${shortcut})`"
         :class="[
             buttonVariants({ variant: 'outline', size: 'icon-sm' }),
             'font-normal sm:w-auto sm:min-w-[12rem] sm:justify-start sm:px-3 text-muted-foreground',

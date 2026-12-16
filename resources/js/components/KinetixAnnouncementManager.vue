@@ -18,6 +18,7 @@ import KinetixEmptyState from './KinetixEmptyState.vue';
 import KinetixBadge from './primitives/KinetixBadge.vue';
 import KinetixModal from './primitives/KinetixModal.vue';
 import KinetixSwitch from './primitives/KinetixSwitch.vue';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * Author announcements from the app instead of from a deploy step: write,
@@ -258,41 +259,59 @@ onMounted(load);
                     </p>
                 </div>
 
-                <div class="gap-1 flex shrink-0 items-center">
-                    <button
-                        type="button"
-                        :class="
-                            buttonVariants({
-                                variant: 'ghost',
-                                size: 'icon-sm',
-                            })
-                        "
-                        :disabled="isReadOnly(a)"
-                        :title="
+                <!-- Disabled buttons get no pointer or focus: their group says why. -->
+                <KinetixTooltip
+                    label
+                    :text="
+                        isReadOnly(a)
+                            ? t('kinetix.announcements_global_readonly')
+                            : null
+                    "
+                >
+                    <div
+                        class="gap-1 flex shrink-0 items-center rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                        :role="isReadOnly(a) ? 'group' : undefined"
+                        :tabindex="isReadOnly(a) ? 0 : undefined"
+                        :aria-label="
                             isReadOnly(a)
                                 ? t('kinetix.announcements_global_readonly')
-                                : t('kinetix.edit')
+                                : undefined
                         "
-                        :aria-label="t('kinetix.edit')"
-                        @click="edit(a)"
                     >
-                        <Pencil class="size-4" />
-                    </button>
-                    <button
-                        type="button"
-                        :class="
-                            buttonVariants({
-                                variant: 'ghost',
-                                size: 'icon-sm',
-                            })
-                        "
-                        :disabled="isReadOnly(a)"
-                        :aria-label="t('kinetix.delete')"
-                        @click="removing = a"
-                    >
-                        <Trash2 class="size-4 text-destructive" />
-                    </button>
-                </div>
+                        <KinetixTooltip label :text="t('kinetix.edit')">
+                            <button
+                                type="button"
+                                :class="
+                                    buttonVariants({
+                                        variant: 'ghost',
+                                        size: 'icon-sm',
+                                    })
+                                "
+                                :disabled="isReadOnly(a)"
+                                :aria-label="t('kinetix.edit')"
+                                @click="edit(a)"
+                            >
+                                <Pencil class="size-4" />
+                            </button>
+                        </KinetixTooltip>
+                        <KinetixTooltip label :text="t('kinetix.delete')">
+                            <button
+                                type="button"
+                                :class="
+                                    buttonVariants({
+                                        variant: 'ghost',
+                                        size: 'icon-sm',
+                                    })
+                                "
+                                :disabled="isReadOnly(a)"
+                                :aria-label="t('kinetix.delete')"
+                                @click="removing = a"
+                            >
+                                <Trash2 class="size-4 text-destructive" />
+                            </button>
+                        </KinetixTooltip>
+                    </div>
+                </KinetixTooltip>
             </li>
         </ul>
 

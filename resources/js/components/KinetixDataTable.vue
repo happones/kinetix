@@ -303,7 +303,7 @@ const { isRowClickable, handleRowClick, handleRowKeydown } = useKinetixRowClick(
                                         v-bind="actionAttributes(action)"
                                         :disabled="processing"
                                         :class="recordActionClass(action)"
-                                        :title="
+                                        :data-kinetix-tooltip="
                                             isIconOnlyAction(action)
                                                 ? action.label
                                                 : undefined

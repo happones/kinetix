@@ -9,6 +9,7 @@ import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixPermissionFeature, KinetixRole } from '@/types/kinetix';
 import { cn } from './primitives/cn';
 import KinetixBadge from './primitives/KinetixBadge.vue';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 import KinetixRoleCardActions from './Roles/KinetixRoleCardActions.vue';
 import KinetixRoleDeleteDialog from './Roles/KinetixRoleDeleteDialog.vue';
 import KinetixRoleEditorModal from './Roles/KinetixRoleEditorModal.vue';
@@ -363,19 +364,36 @@ async function confirmDelete(): Promise<void> {
                                     :key="String(roleKey(role))"
                                     class="p-0 top-0 sticky z-20 border-b border-border bg-card"
                                 >
-                                    <button
-                                        type="button"
-                                        class="px-3 py-2.5 text-xs font-medium w-full text-center whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:hover:text-muted-foreground"
-                                        :title="
-                                            canModify(role)
-                                                ? t('kinetix.edit')
-                                                : t('kinetix.role_global_hint')
-                                        "
-                                        :disabled="!canModify(role)"
-                                        @click="openEdit(role)"
+                                    <KinetixTooltip
+                                        v-if="canModify(role)"
+                                        :text="t('kinetix.edit')"
                                     >
-                                        {{ roleTitle(role) }}
-                                    </button>
+                                        <button
+                                            type="button"
+                                            class="px-3 py-2.5 text-xs font-medium w-full text-center whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
+                                            @click="openEdit(role)"
+                                        >
+                                            {{ roleTitle(role) }}
+                                        </button>
+                                    </KinetixTooltip>
+                                    <!-- Not editable: plain text, focusable to read why. -->
+                                    <KinetixTooltip
+                                        v-else
+                                        :text="
+                                            role.isGlobal
+                                                ? t('kinetix.role_global_hint')
+                                                : null
+                                        "
+                                    >
+                                        <span
+                                            class="px-3 py-2.5 text-xs font-medium block text-center whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+                                            :tabindex="
+                                                role.isGlobal ? 0 : undefined
+                                            "
+                                        >
+                                            {{ roleTitle(role) }}
+                                        </span>
+                                    </KinetixTooltip>
                                 </th>
                             </tr>
                         </thead>

@@ -125,7 +125,7 @@ describe('KinetixHelpCenter', () => {
 
         expect(w.find('.grid').exists()).toBe(true);
 
-        await w.get('[title="List view"]').trigger('click');
+        await w.get('[aria-label="List view"]').trigger('click');
         expect(w.find('.divide-y').exists()).toBe(true);
     });
 
