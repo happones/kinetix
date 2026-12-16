@@ -14,6 +14,7 @@ import KinetixButton from './KinetixButton.vue';
 import KinetixConfirmModal from './KinetixConfirmModal.vue';
 import KinetixEmptyState from './KinetixEmptyState.vue';
 import KinetixNotificationGroupDialog from './NotificationRouting/KinetixNotificationGroupDialog.vue';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 /**
  * Drop-in manager for notification groups: named sets of team members that
@@ -118,10 +119,13 @@ async function confirmDelete(): Promise<void> {
         deleteBusy.value = false;
     }
 }
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
-    <div class="space-y-4" data-test="notification-groups">
+    <div ref="tooltipArea" class="space-y-4" data-test="notification-groups">
+        <KinetixSharedTooltip :within="tooltipArea" />
         <div class="gap-3 flex flex-wrap items-start justify-between">
             <div v-if="!hideTitle" class="space-y-1">
                 <h2 class="text-lg font-semibold text-foreground">
@@ -235,6 +239,7 @@ async function confirmDelete(): Promise<void> {
                                 name: group.name,
                             })
                         "
+                        data-kinetix-tooltip
                         data-test="group-edit"
                         @click="openEdit(group)"
                     >
@@ -248,6 +253,7 @@ async function confirmDelete(): Promise<void> {
                                 name: group.name,
                             })
                         "
+                        data-kinetix-tooltip
                         data-test="group-delete"
                         @click="askDelete(group)"
                     >

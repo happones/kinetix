@@ -17,6 +17,7 @@ import {
 import type { KinetixOnboarding, KinetixOnboardingStep } from '@/types/kinetix';
 import KinetixButton from '../KinetixButton.vue';
 import { cn } from '../primitives/cn';
+import KinetixTooltip from '../primitives/KinetixTooltip.vue';
 import { onboardingAccentStyle, themePrimaryHasHue } from './onboardingAccent';
 import type { KinetixOnboardingAccent } from './onboardingAccent';
 
@@ -191,34 +192,45 @@ function onMarkDone(step: KinetixOnboardingStep): void {
                 {{ percent }}%
             </span>
             <div class="gap-1 flex shrink-0 items-center">
-                <KinetixButton
-                    variant="ghost"
-                    size="icon-sm"
-                    :aria-label="
+                <KinetixTooltip
+                    label
+                    :text="
                         minimized
                             ? t('kinetix.onboarding_expand')
                             : t('kinetix.onboarding_minimize')
                     "
-                    :aria-expanded="!minimized"
-                    :aria-controls="hasBody ? `${id}-body` : undefined"
-                    data-test="onboarding-minimize"
-                    @click="emit('update:minimized', !minimized)"
                 >
-                    <component
-                        :is="minimized ? ChevronDown : ChevronUp"
-                        class="size-4"
-                        aria-hidden="true"
-                    />
-                </KinetixButton>
-                <KinetixButton
-                    variant="ghost"
-                    size="icon-sm"
-                    :aria-label="t('kinetix.onboarding_dismiss')"
-                    data-test="onboarding-dismiss"
-                    @click="emit('dismiss')"
-                >
-                    <X class="size-4" aria-hidden="true" />
-                </KinetixButton>
+                    <KinetixButton
+                        variant="ghost"
+                        size="icon-sm"
+                        :aria-label="
+                            minimized
+                                ? t('kinetix.onboarding_expand')
+                                : t('kinetix.onboarding_minimize')
+                        "
+                        :aria-expanded="!minimized"
+                        :aria-controls="hasBody ? `${id}-body` : undefined"
+                        data-test="onboarding-minimize"
+                        @click="emit('update:minimized', !minimized)"
+                    >
+                        <component
+                            :is="minimized ? ChevronDown : ChevronUp"
+                            class="size-4"
+                            aria-hidden="true"
+                        />
+                    </KinetixButton>
+                </KinetixTooltip>
+                <KinetixTooltip label :text="t('kinetix.onboarding_dismiss')">
+                    <KinetixButton
+                        variant="ghost"
+                        size="icon-sm"
+                        :aria-label="t('kinetix.onboarding_dismiss')"
+                        data-test="onboarding-dismiss"
+                        @click="emit('dismiss')"
+                    >
+                        <X class="size-4" aria-hidden="true" />
+                    </KinetixButton>
+                </KinetixTooltip>
             </div>
         </div>
 

@@ -23,6 +23,7 @@ import Alert from './primitives/Alert.vue';
 import AlertDescription from './primitives/AlertDescription.vue';
 import AlertTitle from './primitives/AlertTitle.vue';
 import { cn } from './primitives/cn';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * An in-page alert: a status-colored surface with an icon, a title, a message
@@ -374,21 +375,22 @@ watch(open, (isOpen, wasOpen) => {
                         </div>
                     </div>
 
-                    <button
-                        v-if="dismissible"
-                        type="button"
-                        :class="
-                            buttonVariants({
-                                variant: solid ? 'ghost-current' : 'ghost',
-                                size: 'icon-sm',
-                            })
-                        "
-                        class="-mt-1 -mr-1 shrink-0"
-                        :aria-label="closeLabel"
-                        @click="close(dismissMode)"
-                    >
-                        <X class="size-4" aria-hidden="true" />
-                    </button>
+                    <KinetixTooltip v-if="dismissible" label :text="closeLabel">
+                        <button
+                            type="button"
+                            :class="
+                                buttonVariants({
+                                    variant: solid ? 'ghost-current' : 'ghost',
+                                    size: 'icon-sm',
+                                })
+                            "
+                            class="-mt-1 -mr-1 shrink-0"
+                            :aria-label="closeLabel"
+                            @click="close(dismissMode)"
+                        >
+                            <X class="size-4" aria-hidden="true" />
+                        </button>
+                    </KinetixTooltip>
                 </Alert>
             </div>
         </div>

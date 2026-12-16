@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { passwordStrength } from '@/composables/kinetixFieldConstraints';
 import type { Requirement } from '@/composables/kinetixFieldConstraints';
 import { inputClass } from '@/composables/useKinetixShadcnVariants';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * A password field: a show/hide toggle, and — when the field has a password
@@ -105,21 +106,32 @@ const STRENGTH_TONE = [
                     )
                 "
             />
-            <button
-                type="button"
-                class="inset-y-0 right-0 pr-1.5 absolute flex items-center"
-                :disabled="disabled"
-                :aria-label="revealed ? t('kinetix.hide') : t('kinetix.reveal')"
-                :aria-pressed="revealed"
-                @click="revealed = !revealed"
+            <KinetixTooltip
+                label
+                :text="revealed ? t('kinetix.hide') : t('kinetix.reveal')"
             >
-                <span
-                    class="size-7 flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+                <button
+                    type="button"
+                    class="inset-y-0 right-0 pr-1.5 absolute flex items-center"
+                    :disabled="disabled"
+                    :aria-label="
+                        revealed ? t('kinetix.hide') : t('kinetix.reveal')
+                    "
+                    :aria-pressed="revealed"
+                    @click="revealed = !revealed"
                 >
-                    <EyeOff v-if="revealed" class="size-4" aria-hidden="true" />
-                    <Eye v-else class="size-4" aria-hidden="true" />
-                </span>
-            </button>
+                    <span
+                        class="size-7 flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                        <EyeOff
+                            v-if="revealed"
+                            class="size-4"
+                            aria-hidden="true"
+                        />
+                        <Eye v-else class="size-4" aria-hidden="true" />
+                    </span>
+                </button>
+            </KinetixTooltip>
         </div>
 
         <template v-if="hasPolicy">

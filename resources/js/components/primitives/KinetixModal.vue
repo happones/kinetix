@@ -3,6 +3,7 @@ import { X } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixFocusTrap } from '@/composables/useKinetixFocusTrap';
+import KinetixTooltip from './KinetixTooltip.vue';
 import ScrollArea from './ScrollArea.vue';
 
 /**
@@ -236,16 +237,21 @@ const { headingId } = useKinetixFocusTrap({
                              floor and awkward on touch). Wrap it in a 24×24
                              flex box so the icon stays v4-sized while the
                              pointer/finger gets a compliant target. -->
-                        <button
+                        <KinetixTooltip
                             v-if="showCloseButton"
-                            type="button"
-                            class="top-4 right-4 rounded-xs [&_svg:not([class*='size-'])]:size-4 size-6 absolute flex touch-manipulation items-center justify-center opacity-70 ring-offset-background transition-opacity outline-none hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0"
-                            :disabled="processing"
-                            :aria-label="t('kinetix.close')"
-                            @click="close"
+                            label
+                            :text="t('kinetix.close')"
                         >
-                            <X />
-                        </button>
+                            <button
+                                type="button"
+                                class="top-4 right-4 rounded-xs [&_svg:not([class*='size-'])]:size-4 size-6 absolute flex touch-manipulation items-center justify-center opacity-70 ring-offset-background transition-opacity outline-none hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0"
+                                :disabled="processing"
+                                :aria-label="t('kinetix.close')"
+                                @click="close"
+                            >
+                                <X />
+                            </button>
+                        </KinetixTooltip>
 
                         <!-- Header: v4 stack (centered on mobile, left on ≥sm). -->
                         <slot name="header" :heading-id="headingId">

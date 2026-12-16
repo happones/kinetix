@@ -5,6 +5,7 @@ import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useNotificationsStore } from '@/stores/kinetixNotifications';
 import KinetixNotificationItem from './KinetixNotificationItem.vue';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 const store = useNotificationsStore();
 const { notifications, isOpen, unreadCount } = storeToRefs(store);
@@ -14,6 +15,8 @@ const isMounted = ref(false);
 onMounted(() => {
     isMounted.value = true;
 });
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
@@ -45,9 +48,11 @@ onMounted(() => {
             leave-to-class="translate-x-full"
         >
             <div
+                ref="tooltipArea"
                 v-if="isOpen"
                 class="inset-y-0 right-0 max-w-md shadow-lg fixed z-[var(--kinetix-z-modal,100)] flex w-full flex-col border-l bg-background"
             >
+                <KinetixSharedTooltip :within="tooltipArea" />
                 <!-- Header -->
                 <div
                     class="gap-3 px-6 py-4 flex flex-col border-b border-border text-left"
@@ -72,6 +77,7 @@ onMounted(() => {
                             type="button"
                             class="size-8 inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                             :aria-label="t('kinetix.close')"
+                            data-kinetix-tooltip
                             @click="store.closeDrawer"
                         >
                             <X class="h-5 w-5" />

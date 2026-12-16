@@ -10,6 +10,7 @@ import {
 } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixMailTemplate } from '@/types/kinetix';
 import KinetixButton from './KinetixButton.vue';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 /**
  * Manager for editable mail templates: a list, an editor (subject + Markdown/HTML
@@ -204,10 +205,16 @@ async function test(): Promise<void> {
         sendingTest.value = false;
     }
 }
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
-    <div class="gap-4 md:grid-cols-[16rem_1fr] grid grid-cols-1">
+    <div
+        ref="tooltipArea"
+        class="gap-4 md:grid-cols-[16rem_1fr] grid grid-cols-1"
+    >
+        <KinetixSharedTooltip :within="tooltipArea" />
         <!-- Template list -->
         <div class="space-y-1">
             <button
@@ -320,6 +327,7 @@ async function test(): Promise<void> {
                             buttonVariants({ variant: 'ghost', size: 'sm' })
                         "
                         :aria-label="t('kinetix.add_item')"
+                        data-kinetix-tooltip
                         @click="addVariable"
                     >
                         <Plus class="size-3.5" />
@@ -344,6 +352,7 @@ async function test(): Promise<void> {
                         type="button"
                         class="shrink-0 text-muted-foreground hover:text-destructive"
                         :aria-label="`${t('kinetix.remove')} ${variable.key}`"
+                        data-kinetix-tooltip
                         @click="removeVariable(idx)"
                     >
                         <Trash2 class="size-4" />

@@ -35,6 +35,7 @@ import KinetixConfirmModal from './KinetixConfirmModal.vue';
 import KinetixLabel from './KinetixLabel.vue';
 import KinetixBadge from './primitives/KinetixBadge.vue';
 import KinetixModal from './primitives/KinetixModal.vue';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * The team's bot flows: what starts each one, where it runs, whether it's
@@ -266,21 +267,30 @@ const itemClass =
                     </span>
 
                     <DropdownMenuRoot>
-                        <DropdownMenuTrigger
-                            :class="
-                                buttonVariants({
-                                    variant: 'ghost',
-                                    size: 'icon-sm',
-                                })
-                            "
-                            :aria-label="
+                        <KinetixTooltip
+                            label
+                            :text="
                                 t('kinetix.channel_actions', {
                                     name: flow.name,
                                 })
                             "
                         >
-                            <MoreHorizontal class="size-4" />
-                        </DropdownMenuTrigger>
+                            <DropdownMenuTrigger
+                                :class="
+                                    buttonVariants({
+                                        variant: 'ghost',
+                                        size: 'icon-sm',
+                                    })
+                                "
+                                :aria-label="
+                                    t('kinetix.channel_actions', {
+                                        name: flow.name,
+                                    })
+                                "
+                            >
+                                <MoreHorizontal class="size-4" />
+                            </DropdownMenuTrigger>
+                        </KinetixTooltip>
                         <DropdownMenuPortal>
                             <DropdownMenuContent
                                 align="end"

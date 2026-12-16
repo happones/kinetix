@@ -952,6 +952,7 @@ const totalColumnSpan = computed(
                                     <button
                                         type="button"
                                         :aria-label="t('kinetix.reorder')"
+                                        data-kinetix-tooltip
                                         class="p-0.5 pointer-coarse:p-1.5 flex cursor-grab touch-none items-center justify-center rounded-md transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing"
                                         @pointerdown="
                                             onGripPointerDown(

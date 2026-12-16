@@ -315,6 +315,7 @@ const statusLabel = computed(() =>
                 type="button"
                 class="size-7 mb-1 inline-flex shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity outline-none group-hover:opacity-100 hover:bg-accent focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:opacity-100"
                 :aria-label="t('kinetix.inbox_reply')"
+                data-kinetix-tooltip
                 data-test="inbox-reply"
                 @click="emit('reply')"
             >

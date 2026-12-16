@@ -31,6 +31,7 @@ import type {
     KinetixQuickReply,
 } from '@/types/kinetix';
 import KinetixChannelProviderIcon from '../Channels/KinetixChannelProviderIcon.vue';
+import KinetixSharedTooltip from '../primitives/KinetixSharedTooltip.vue';
 import KinetixTooltip from '../primitives/KinetixTooltip.vue';
 import KinetixInboxBubble from './KinetixInboxBubble.vue';
 import KinetixInboxComposer from './KinetixInboxComposer.vue';
@@ -298,27 +299,35 @@ async function loadAssignees(open: boolean): Promise<void> {
 
 const itemClass =
     'gap-2 px-2 py-1.5 text-sm flex w-full cursor-default items-center rounded-md outline-none select-none hover:bg-accent focus:bg-accent focus:text-accent-foreground';
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
     <section
+        ref="tooltipArea"
         class="min-h-0 min-w-0 flex flex-1 flex-col"
         :aria-label="title"
         data-test="inbox-thread"
     >
+        <KinetixSharedTooltip :within="tooltipArea" />
         <header
             class="gap-2 px-3 py-2.5 flex items-center border-b border-border"
         >
-            <button
-                type="button"
-                :class="buttonVariants({ variant: 'ghost', size: 'icon-sm' })"
-                class="md:hidden"
-                :aria-label="t('kinetix.inbox_back')"
-                data-test="inbox-back"
-                @click="emit('back')"
-            >
-                <ArrowLeft class="size-4" />
-            </button>
+            <KinetixTooltip label :text="t('kinetix.inbox_back')">
+                <button
+                    type="button"
+                    :class="
+                        buttonVariants({ variant: 'ghost', size: 'icon-sm' })
+                    "
+                    class="md:hidden"
+                    :aria-label="t('kinetix.inbox_back')"
+                    data-test="inbox-back"
+                    @click="emit('back')"
+                >
+                    <ArrowLeft class="size-4" />
+                </button>
+            </KinetixTooltip>
 
             <KinetixChannelProviderIcon
                 :provider="conversation.channel.provider"
@@ -403,18 +412,20 @@ const itemClass =
             </DropdownMenuRoot>
 
             <DropdownMenuRoot v-if="bots">
-                <DropdownMenuTrigger
-                    :class="
-                        buttonVariants({
-                            variant: bots.run ? 'secondary' : 'ghost',
-                            size: 'icon-sm',
-                        })
-                    "
-                    :aria-label="t('kinetix.inbox_bots')"
-                    data-test="inbox-bots"
-                >
-                    <Bot class="size-4" />
-                </DropdownMenuTrigger>
+                <KinetixTooltip label :text="t('kinetix.inbox_bots')">
+                    <DropdownMenuTrigger
+                        :class="
+                            buttonVariants({
+                                variant: bots.run ? 'secondary' : 'ghost',
+                                size: 'icon-sm',
+                            })
+                        "
+                        :aria-label="t('kinetix.inbox_bots')"
+                        data-test="inbox-bots"
+                    >
+                        <Bot class="size-4" />
+                    </DropdownMenuTrigger>
+                </KinetixTooltip>
                 <DropdownMenuPortal>
                     <DropdownMenuContent
                         align="end"

@@ -7,6 +7,7 @@ import {
     inputClass,
 } from '@/composables/useKinetixShadcnVariants';
 import { cn } from './primitives/cn';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 interface Pair {
     key: string;
@@ -98,6 +99,8 @@ const removeRow = (index: number) => {
 
     commit();
 };
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
@@ -121,7 +124,8 @@ const removeRow = (index: number) => {
         </div>
     </div>
 
-    <div v-else class="space-y-2">
+    <div v-else ref="tooltipArea" class="space-y-2">
+        <KinetixSharedTooltip :within="tooltipArea" />
         <div
             v-for="(row, index) in rows"
             :key="index"
@@ -157,6 +161,7 @@ const removeRow = (index: number) => {
                     )
                 "
                 :aria-label="t('kinetix.remove')"
+                data-kinetix-tooltip
                 @click="removeRow(index)"
             >
                 <Trash2 class="h-4 w-4" aria-hidden="true" />

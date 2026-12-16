@@ -11,6 +11,7 @@ import type { KinetixQuickReply } from '@/types/kinetix';
 import KinetixButton from '../KinetixButton.vue';
 import KinetixLabel from '../KinetixLabel.vue';
 import KinetixModal from '../primitives/KinetixModal.vue';
+import KinetixSharedTooltip from '../primitives/KinetixSharedTooltip.vue';
 
 /**
  * The team's quick replies: add, edit and delete them. A shortcut is one
@@ -126,6 +127,8 @@ async function destroy(reply: KinetixQuickReply): Promise<void> {
         toast.error(e instanceof Error ? e.message : String(e));
     }
 }
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
@@ -221,7 +224,8 @@ async function destroy(reply: KinetixQuickReply): Promise<void> {
         </form>
 
         <!-- The list -->
-        <div v-else class="space-y-3">
+        <div v-else ref="tooltipArea" class="space-y-3">
+            <KinetixSharedTooltip :within="tooltipArea" />
             <input
                 v-if="replies.length > 5"
                 v-model="search"
@@ -260,6 +264,7 @@ async function destroy(reply: KinetixQuickReply): Promise<void> {
                             })
                         "
                         :aria-label="t('kinetix.edit')"
+                        data-kinetix-tooltip
                         @click="edit(reply)"
                     >
                         <Pencil class="size-4" />
@@ -273,6 +278,7 @@ async function destroy(reply: KinetixQuickReply): Promise<void> {
                             })
                         "
                         :aria-label="t('kinetix.delete')"
+                        data-kinetix-tooltip
                         @click="destroy(reply)"
                     >
                         <Trash2 class="size-4" />

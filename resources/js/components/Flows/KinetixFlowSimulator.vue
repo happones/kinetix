@@ -4,6 +4,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { inputClass } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixFlowSimulation } from '@/types/kinetix';
+import KinetixTooltip from '../primitives/KinetixTooltip.vue';
 
 /**
  * The editor's test chat: talks to the flow as a contact would, with the
@@ -229,14 +230,16 @@ defineExpose({ restart });
                 :aria-label="t('kinetix.flow_test_reply')"
                 data-test="flow-test-input"
             />
-            <button
-                type="submit"
-                class="size-9 inline-flex shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-40"
-                :disabled="!waiting || busy || !input.trim()"
-                :aria-label="t('kinetix.inbox_send')"
-            >
-                <SendHorizontal class="size-4" />
-            </button>
+            <KinetixTooltip label :text="t('kinetix.inbox_send')">
+                <button
+                    type="submit"
+                    class="size-9 inline-flex shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-40"
+                    :disabled="!waiting || busy || !input.trim()"
+                    :aria-label="t('kinetix.inbox_send')"
+                >
+                    <SendHorizontal class="size-4" />
+                </button>
+            </KinetixTooltip>
         </form>
 
         <div class="pt-3">

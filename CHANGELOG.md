@@ -13,6 +13,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.325.0] - 2026-12-15
+
+### Added
+
+- **Frontend:** every button that shows only an icon has a tooltip with its name (**published**), on hover and on keyboard focus. New in this release: table paging and drag handles, the lightbox toolbar and arrows, dialog, sheet and drawer close buttons, alerts and announcements, calendars and the month and year pickers, the inbox and flow editors, channel and flow menus, notifications and their routing, invoices, the media library, file uploads, repeaters, key-value rows, tags, business hours, saved views, mail template variables, onboarding, the password field's eye, and the theme and accessibility menus. Rating stars, empty calendar slots and picture previews have none: what they show already says it.
+- **Frontend:** `KinetixSharedTooltip` **(published)** shows a control's `aria-label` when `data-kinetix-tooltip` has no value, so the text is written once. `inline` renders the bubble inside the area instead of in `<body>`, for an area that goes fullscreen or has its own theme.
+
+### Changed
+
+- **Frontend:** a tooltip opens on focus only when the person moved it with Tab, the arrows, Home or End (**published**: `useKinetixFocusIntent`, used by both tooltips). A dialog or date picker opened with Enter focuses its first button, and its hint would have popped up over every dialog.
+
+### Fixed
+
+- **Accessibility:** the month arrows of `KinetixCalendar`, `KinetixRangeCalendar` and `KinetixWeekCalendar` **(published)** were announced as "Previous page" and "Next page" in English whatever the locale. They are now "Previous month" and "Next month", translated.
+- **Frontend:** with one `KinetixSharedTooltip` area inside another, both answered for the same control. The nearest one does now. Dragging a row over other handles opens no tooltip.
+
+### Upgrade notes
+
+- Re-publish the components and the composables together: the tooltips import the new `useKinetixFocusIntent`.
+- The three calendars now use vue-i18n, as the rest of the components do. A test that mounts one alone needs the plugin, and one that looks for `aria-label="Previous page"` needs the new name.
+
 ## [0.324.0] - 2026-12-15
 
 ### Added

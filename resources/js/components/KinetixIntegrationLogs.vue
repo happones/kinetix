@@ -11,6 +11,7 @@ import ApiLogsTable from './IntegrationLogs/ApiLogsTable.vue';
 import IntegrationLogsToolbar from './IntegrationLogs/IntegrationLogsToolbar.vue';
 import LogDetailModal from './IntegrationLogs/LogDetailModal.vue';
 import WebhookLogsTable from './IntegrationLogs/WebhookLogsTable.vue';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * Integration logs viewer for SaaS back-offices: what each webhook delivered
@@ -126,31 +127,41 @@ const onSelect = (log: any): void => {
         >
             <span>{{ t('kinetix.logs_total', { total }) }}</span>
             <div class="gap-1 flex items-center">
-                <button
-                    type="button"
-                    :class="
-                        buttonVariants({ variant: 'outline', size: 'icon-sm' })
-                    "
-                    :disabled="pageNumber <= 1"
-                    :aria-label="t('kinetix.previous_page')"
-                    @click="pageNumber--"
-                >
-                    <ChevronLeft class="size-4" />
-                </button>
+                <KinetixTooltip label :text="t('kinetix.previous_page')">
+                    <button
+                        type="button"
+                        :class="
+                            buttonVariants({
+                                variant: 'outline',
+                                size: 'icon-sm',
+                            })
+                        "
+                        :disabled="pageNumber <= 1"
+                        :aria-label="t('kinetix.previous_page')"
+                        @click="pageNumber--"
+                    >
+                        <ChevronLeft class="size-4" />
+                    </button>
+                </KinetixTooltip>
                 <span class="px-2 tabular-nums">
                     {{ pageNumber }} / {{ lastPage }}
                 </span>
-                <button
-                    type="button"
-                    :class="
-                        buttonVariants({ variant: 'outline', size: 'icon-sm' })
-                    "
-                    :disabled="pageNumber >= lastPage"
-                    :aria-label="t('kinetix.next_page')"
-                    @click="pageNumber++"
-                >
-                    <ChevronRight class="size-4" />
-                </button>
+                <KinetixTooltip label :text="t('kinetix.next_page')">
+                    <button
+                        type="button"
+                        :class="
+                            buttonVariants({
+                                variant: 'outline',
+                                size: 'icon-sm',
+                            })
+                        "
+                        :disabled="pageNumber >= lastPage"
+                        :aria-label="t('kinetix.next_page')"
+                        @click="pageNumber++"
+                    >
+                        <ChevronRight class="size-4" />
+                    </button>
+                </KinetixTooltip>
             </div>
         </div>
 

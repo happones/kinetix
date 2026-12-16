@@ -22,6 +22,7 @@ import KinetixNotificationRouteDialog from './NotificationRouting/KinetixNotific
 import { notificationAudienceIcon } from './NotificationRouting/notificationRoutingIcons';
 import { safeIdPart } from './NotificationRouting/notificationRoutingIds';
 import KinetixBadge from './primitives/KinetixBadge.vue';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 /**
  * Drop-in routing screen for a team: a section per notification type, each
@@ -227,10 +228,13 @@ async function closePreviewFor(
 const uid = useId();
 const idFor = (type: KinetixNotificationRoutingType, part: string): string =>
     `${uid}-${safeIdPart(type.key)}-${part}`;
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
-    <div class="space-y-4" data-test="notification-routing">
+    <div ref="tooltipArea" class="space-y-4" data-test="notification-routing">
+        <KinetixSharedTooltip :within="tooltipArea" />
         <div v-if="!hideTitle" class="space-y-1">
             <h2 class="text-lg font-semibold text-foreground">
                 {{ t('kinetix.notification_routing_title') }}
@@ -458,6 +462,7 @@ const idFor = (type: KinetixNotificationRoutingType, part: string): string =>
                                                 },
                                             )
                                         "
+                                        data-kinetix-tooltip
                                         data-test="routing-edit"
                                         @click="openEdit(type, route)"
                                     >
@@ -478,6 +483,7 @@ const idFor = (type: KinetixNotificationRoutingType, part: string): string =>
                                                 },
                                             )
                                         "
+                                        data-kinetix-tooltip
                                         data-test="routing-remove"
                                         @click="askRemove(type, route)"
                                     >

@@ -24,6 +24,7 @@ import { useI18n } from 'vue-i18n';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixChannel } from '@/types/kinetix';
 import KinetixBadge from '../primitives/KinetixBadge.vue';
+import KinetixTooltip from '../primitives/KinetixTooltip.vue';
 import KinetixChannelProviderIcon from './KinetixChannelProviderIcon.vue';
 
 /**
@@ -95,17 +96,25 @@ const itemClass =
             </div>
 
             <DropdownMenuRoot>
-                <DropdownMenuTrigger
-                    :class="
-                        buttonVariants({ variant: 'ghost', size: 'icon-sm' })
-                    "
-                    :aria-label="
-                        t('kinetix.channel_actions', { name: channel.name })
-                    "
-                    data-test="channel-actions"
+                <KinetixTooltip
+                    label
+                    :text="t('kinetix.channel_actions', { name: channel.name })"
                 >
-                    <MoreHorizontal class="size-4" />
-                </DropdownMenuTrigger>
+                    <DropdownMenuTrigger
+                        :class="
+                            buttonVariants({
+                                variant: 'ghost',
+                                size: 'icon-sm',
+                            })
+                        "
+                        :aria-label="
+                            t('kinetix.channel_actions', { name: channel.name })
+                        "
+                        data-test="channel-actions"
+                    >
+                        <MoreHorizontal class="size-4" />
+                    </DropdownMenuTrigger>
+                </KinetixTooltip>
                 <DropdownMenuPortal>
                     <DropdownMenuContent
                         align="end"

@@ -1,6 +1,28 @@
-import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { config, mount } from '@vue/test-utils';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createI18n } from 'vue-i18n';
 import KinetixRangeCalendar from '@/components/KinetixRangeCalendar.vue';
+
+beforeAll(() => {
+    config.global.plugins = [
+        createI18n({
+            legacy: false,
+            locale: 'es',
+            messages: {
+                es: {
+                    kinetix: {
+                        calendar_prev: 'Mes anterior',
+                        calendar_next: 'Mes siguiente',
+                    },
+                },
+            },
+        }),
+    ];
+});
+
+afterAll(() => {
+    config.global.plugins = [];
+});
 
 describe('KinetixRangeCalendar', () => {
     it('mounts the shadcn/Reka range calendar with a preset range', () => {
@@ -12,6 +34,15 @@ describe('KinetixRangeCalendar', () => {
         expect(wrapper.text()).toContain('March 2026');
         expect(wrapper.findAll('table').length).toBeGreaterThan(0);
         expect(wrapper.text()).toContain('15');
+    });
+
+    it("names the month arrows in the reader's language", () => {
+        const wrapper = mount(KinetixRangeCalendar, { props: { value: null } });
+
+        // The primitive hard-codes "Previous page" / "Next page".
+        expect(
+            wrapper.findAll('button').map((b) => b.attributes('aria-label')),
+        ).toEqual(['Mes anterior', 'Mes siguiente']);
     });
 
     it('renders without a value (empty range)', () => {

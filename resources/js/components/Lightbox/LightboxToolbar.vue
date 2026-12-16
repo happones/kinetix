@@ -81,6 +81,7 @@ const zoomButton = cn(button, 'max-sm:hidden');
                         :class="zoomButton"
                         :disabled="!canZoomOut"
                         :aria-label="t('kinetix.lightbox_zoom_out')"
+                        data-kinetix-tooltip
                         @click="emit('zoom-out')"
                     >
                         <ZoomOut class="size-4" aria-hidden="true" />
@@ -90,6 +91,7 @@ const zoomButton = cn(button, 'max-sm:hidden');
                         :class="zoomButton"
                         :disabled="!canZoomIn"
                         :aria-label="t('kinetix.lightbox_zoom_in')"
+                        data-kinetix-tooltip
                         @click="emit('zoom-in')"
                     >
                         <ZoomIn class="size-4" aria-hidden="true" />
@@ -101,6 +103,7 @@ const zoomButton = cn(button, 'max-sm:hidden');
                     type="button"
                     :class="button"
                     :aria-label="t('kinetix.lightbox_rotate')"
+                    data-kinetix-tooltip
                     @click="emit('rotate')"
                 >
                     <RotateCw class="size-4" aria-hidden="true" />
@@ -115,6 +118,7 @@ const zoomButton = cn(button, 'max-sm:hidden');
                             ? t('kinetix.lightbox_slideshow_pause')
                             : t('kinetix.lightbox_slideshow_play')
                     "
+                    data-kinetix-tooltip
                     @click="emit('toggle-slideshow')"
                 >
                     <Pause v-if="playing" class="size-4" aria-hidden="true" />
@@ -126,6 +130,7 @@ const zoomButton = cn(button, 'max-sm:hidden');
                     type="button"
                     :class="button"
                     :aria-label="t('kinetix.lightbox_thumbnails')"
+                    data-kinetix-tooltip
                     :aria-pressed="thumbnailsVisible"
                     @click="emit('toggle-thumbnails')"
                 >
@@ -141,6 +146,7 @@ const zoomButton = cn(button, 'max-sm:hidden');
                             ? t('kinetix.lightbox_exit_fullscreen')
                             : t('kinetix.lightbox_fullscreen')
                     "
+                    data-kinetix-tooltip
                     @click="emit('toggle-fullscreen')"
                 >
                     <Minimize
@@ -158,6 +164,7 @@ const zoomButton = cn(button, 'max-sm:hidden');
                     rel="noopener noreferrer"
                     :class="button"
                     :aria-label="t('kinetix.lightbox_open_original')"
+                    data-kinetix-tooltip
                 >
                     <ExternalLink class="size-4" aria-hidden="true" />
                 </a>
@@ -170,12 +177,17 @@ const zoomButton = cn(button, 'max-sm:hidden');
                     rel="noopener"
                     :class="button"
                     :aria-label="t('kinetix.download')"
+                    data-kinetix-tooltip
                 >
                     <Download class="size-4" aria-hidden="true" />
                 </a>
             </template>
 
-            <DialogClose :class="button" :aria-label="t('kinetix.close')">
+            <DialogClose
+                :class="button"
+                :aria-label="t('kinetix.close')"
+                data-kinetix-tooltip
+            >
                 <X class="size-4" aria-hidden="true" />
             </DialogClose>
         </div>

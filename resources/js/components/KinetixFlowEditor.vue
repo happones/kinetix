@@ -599,15 +599,22 @@ const statusColor = computed(
         <header
             class="gap-2 px-3 py-2 flex flex-wrap items-center border-b border-border"
         >
-            <button
+            <KinetixTooltip
                 v-if="backable"
-                type="button"
-                :class="buttonVariants({ variant: 'ghost', size: 'icon-sm' })"
-                :aria-label="t('kinetix.flow_back')"
-                @click="emit('back')"
+                label
+                :text="t('kinetix.flow_back')"
             >
-                <ArrowLeft class="size-4" />
-            </button>
+                <button
+                    type="button"
+                    :class="
+                        buttonVariants({ variant: 'ghost', size: 'icon-sm' })
+                    "
+                    :aria-label="t('kinetix.flow_back')"
+                    @click="emit('back')"
+                >
+                    <ArrowLeft class="size-4" />
+                </button>
+            </KinetixTooltip>
 
             <input
                 v-model="name"
@@ -735,20 +742,25 @@ const statusColor = computed(
                     }}</span>
                 </button>
 
-                <button
-                    type="button"
-                    :class="
-                        buttonVariants({ variant: 'ghost', size: 'icon-sm' })
-                    "
-                    :aria-label="t('kinetix.flow_settings')"
-                    data-test="flow-settings-toggle"
-                    @click="
-                        panel = 'settings';
-                        panelOpen = true;
-                    "
-                >
-                    <Settings2 class="size-4" />
-                </button>
+                <KinetixTooltip label :text="t('kinetix.flow_settings')">
+                    <button
+                        type="button"
+                        :class="
+                            buttonVariants({
+                                variant: 'ghost',
+                                size: 'icon-sm',
+                            })
+                        "
+                        :aria-label="t('kinetix.flow_settings')"
+                        data-test="flow-settings-toggle"
+                        @click="
+                            panel = 'settings';
+                            panelOpen = true;
+                        "
+                    >
+                        <Settings2 class="size-4" />
+                    </button>
+                </KinetixTooltip>
 
                 <KinetixButton
                     size="sm"
@@ -926,20 +938,25 @@ npm install @vue-flow/core @vue-flow/background @vue-flow/controls @vue-flow/min
                 :class="panelOpen || panel === 'test' ? 'block' : 'hidden'"
                 data-test="flow-panel"
             >
-                <button
-                    type="button"
-                    :class="
-                        buttonVariants({ variant: 'ghost', size: 'icon-sm' })
-                    "
-                    class="right-2 top-2 lg:hidden absolute"
-                    :aria-label="t('kinetix.close')"
-                    @click="
-                        panelOpen = false;
-                        panel = 'auto';
-                    "
-                >
-                    <X class="size-4" />
-                </button>
+                <KinetixTooltip label :text="t('kinetix.close')">
+                    <button
+                        type="button"
+                        :class="
+                            buttonVariants({
+                                variant: 'ghost',
+                                size: 'icon-sm',
+                            })
+                        "
+                        class="right-2 top-2 lg:hidden absolute"
+                        :aria-label="t('kinetix.close')"
+                        @click="
+                            panelOpen = false;
+                            panel = 'auto';
+                        "
+                    >
+                        <X class="size-4" />
+                    </button>
+                </KinetixTooltip>
 
                 <KinetixFlowSimulator
                     v-if="panelView === 'test'"

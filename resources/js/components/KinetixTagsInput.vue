@@ -3,6 +3,7 @@ import { X } from '@lucide/vue';
 import { computed, ref, useAttrs } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { tagRemoveButtonClass } from '@/composables/useKinetixShadcnVariants';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 const props = withDefaults(
     defineProps<{
@@ -122,10 +123,13 @@ const onKeydown = (event: KeyboardEvent) => {
         emit('update:value', tags().slice(0, -1));
     }
 };
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
-    <div v-bind="boxAttrs">
+    <div ref="tooltipArea" v-bind="boxAttrs">
+        <KinetixSharedTooltip :within="tooltipArea" />
         <div
             class="min-h-9 gap-1.5 px-2 py-1 text-sm shadow-xs flex w-full flex-wrap items-center rounded-md border border-input bg-background transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
             :class="disabled ? 'cursor-not-allowed opacity-50' : ''"
@@ -142,6 +146,7 @@ const onKeydown = (event: KeyboardEvent) => {
                     type="button"
                     :class="tagRemoveButtonClass"
                     :aria-label="`${t('kinetix.tag_remove')}: ${tag}`"
+                    data-kinetix-tooltip
                     @click="removeTag(tag)"
                 >
                     <X class="size-3" aria-hidden="true" />

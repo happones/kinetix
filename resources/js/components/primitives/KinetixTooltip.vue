@@ -7,6 +7,8 @@ import {
     TooltipRoot,
     TooltipTrigger,
 } from 'reka-ui';
+import { ref } from 'vue';
+import { useKinetixFocusIntent } from '@/composables/useKinetixFocusIntent';
 import { tooltipContentClass } from '@/composables/useKinetixShadcnVariants';
 
 /**
@@ -30,15 +32,33 @@ withDefaults(
     }>(),
     { text: null, side: 'top', label: false },
 );
+
+const { movedByKeyboard } = useKinetixFocusIntent();
+
+const open = ref(false);
+/** True while a `focus` event is being handled: `focusin` comes right after. */
+let focusing = false;
+
+function setFocusing(value: boolean): void {
+    focusing = value;
+}
+
+function setOpen(value: boolean): void {
+    open.value = value && !(focusing && !movedByKeyboard());
+}
 </script>
 
 <template>
     <slot v-if="!text" />
-    <!-- Keyboard focus only: a dialog closed with the mouse gives focus back
-         to its button, and the hint must not pop up there. -->
+    <!-- Only focus the person moved with the keyboard: a dialog that focuses
+         its first button, or gives focus back when it closes, shows none. -->
     <TooltipProvider v-else :delay-duration="300" ignore-non-keyboard-focus>
-        <TooltipRoot>
-            <TooltipTrigger as-child>
+        <TooltipRoot :open="open" @update:open="setOpen">
+            <TooltipTrigger
+                as-child
+                @focus.capture="setFocusing(true)"
+                @focusin="setFocusing(false)"
+            >
                 <slot />
             </TooltipTrigger>
             <TooltipPortal>

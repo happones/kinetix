@@ -13,6 +13,7 @@ import {
 import { tagRemoveButtonClass } from '@/composables/useKinetixShadcnVariants';
 import { useKinetixTags } from '@/composables/useKinetixTags';
 import type { KinetixSharedProps } from '@/types/kinetix';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 /**
  * Drop-in polymorphic tag editor for a taggable model. Shows the current tags as
@@ -134,10 +135,13 @@ function onBackspace(): void {
         removeAt(tags.value.length - 1);
     }
 }
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
-    <div class="relative">
+    <div ref="tooltipArea" class="relative">
+        <KinetixSharedTooltip :within="tooltipArea" />
         <div
             class="gap-1.5 p-2 shadow-xs flex flex-wrap items-center rounded-md border border-input bg-transparent transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30"
         >
@@ -151,6 +155,7 @@ function onBackspace(): void {
                     type="button"
                     :class="tagRemoveButtonClass"
                     :aria-label="`${t('kinetix.tag_remove')}: ${tag}`"
+                    data-kinetix-tooltip
                     @click="removeAt(i)"
                 >
                     <X class="size-3" aria-hidden="true" />

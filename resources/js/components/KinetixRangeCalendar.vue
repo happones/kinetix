@@ -17,6 +17,7 @@ import {
     RangeCalendarRoot,
 } from 'reka-ui';
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
     buttonVariants,
     pickerCurrentClass,
@@ -26,6 +27,7 @@ import {
     useKinetixToday,
     zonedTodayIso,
 } from '@/composables/useKinetixTimezone';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 const props = withDefaults(
     defineProps<{
@@ -106,6 +108,8 @@ const isToday = useKinetixToday(
     effectiveTimezone,
     () => props.highlightCurrent,
 );
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -122,23 +126,29 @@ const isToday = useKinetixToday(
         class="p-3 rounded-md border border-border bg-popover"
     >
         <RangeCalendarHeader class="flex items-center justify-between">
-            <RangeCalendarPrev
-                :class="
-                    buttonVariants({ variant: 'ghost', size: 'icon-sm' }) +
-                    ' text-muted-foreground'
-                "
-            >
-                <ChevronLeft class="h-4 w-4" />
-            </RangeCalendarPrev>
+            <KinetixTooltip label :text="t('kinetix.calendar_prev')">
+                <RangeCalendarPrev
+                    :aria-label="t('kinetix.calendar_prev')"
+                    :class="
+                        buttonVariants({ variant: 'ghost', size: 'icon-sm' }) +
+                        ' text-muted-foreground'
+                    "
+                >
+                    <ChevronLeft class="h-4 w-4" />
+                </RangeCalendarPrev>
+            </KinetixTooltip>
             <RangeCalendarHeading class="text-sm font-medium text-foreground" />
-            <RangeCalendarNext
-                :class="
-                    buttonVariants({ variant: 'ghost', size: 'icon-sm' }) +
-                    ' text-muted-foreground'
-                "
-            >
-                <ChevronRight class="h-4 w-4" />
-            </RangeCalendarNext>
+            <KinetixTooltip label :text="t('kinetix.calendar_next')">
+                <RangeCalendarNext
+                    :aria-label="t('kinetix.calendar_next')"
+                    :class="
+                        buttonVariants({ variant: 'ghost', size: 'icon-sm' }) +
+                        ' text-muted-foreground'
+                    "
+                >
+                    <ChevronRight class="h-4 w-4" />
+                </RangeCalendarNext>
+            </KinetixTooltip>
         </RangeCalendarHeader>
 
         <div class="gap-4 pt-3 sm:flex-row sm:gap-4 flex flex-col">

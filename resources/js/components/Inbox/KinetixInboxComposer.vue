@@ -23,6 +23,7 @@ import type {
     KinetixQuickReply,
 } from '@/types/kinetix';
 import { cn } from '../primitives/cn';
+import KinetixTooltip from '../primitives/KinetixTooltip.vue';
 
 /**
  * Writing in a thread: a reply to the contact, or an internal note the
@@ -337,14 +338,16 @@ defineExpose({ focus: () => textarea.value?.focus() });
                         replyTo.body ?? t(`kinetix.inbox_type_${replyTo.type}`)
                     }}
                 </p>
-                <button
-                    type="button"
-                    class="size-6 inline-flex shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-                    :aria-label="t('kinetix.inbox_cancel_reply')"
-                    @click="emit('cancel-reply')"
-                >
-                    <X class="size-3.5" />
-                </button>
+                <KinetixTooltip label :text="t('kinetix.inbox_cancel_reply')">
+                    <button
+                        type="button"
+                        class="size-6 inline-flex shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                        :aria-label="t('kinetix.inbox_cancel_reply')"
+                        @click="emit('cancel-reply')"
+                    >
+                        <X class="size-3.5" />
+                    </button>
+                </KinetixTooltip>
             </div>
 
             <!-- The file going with it -->
@@ -364,14 +367,16 @@ defineExpose({ focus: () => textarea.value?.focus() });
                     class="size-6 shrink-0 text-muted-foreground"
                 />
                 <span class="min-w-0 truncate">{{ file.name }}</span>
-                <button
-                    type="button"
-                    class="size-6 inline-flex shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-                    :aria-label="t('kinetix.inbox_remove_file')"
-                    @click="file = null"
-                >
-                    <X class="size-3.5" />
-                </button>
+                <KinetixTooltip label :text="t('kinetix.inbox_remove_file')">
+                    <button
+                        type="button"
+                        class="size-6 inline-flex shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                        :aria-label="t('kinetix.inbox_remove_file')"
+                        @click="file = null"
+                    >
+                        <X class="size-3.5" />
+                    </button>
+                </KinetixTooltip>
             </div>
 
             <div class="gap-1 p-1.5 relative flex items-end">
@@ -409,30 +414,40 @@ defineExpose({ focus: () => textarea.value?.focus() });
                     </li>
                 </ul>
 
-                <button
+                <KinetixTooltip
                     v-if="!note"
-                    type="button"
-                    class="size-9 rounded-lg inline-flex shrink-0 items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
-                    :aria-label="t('kinetix.inbox_attach')"
-                    :disabled="disabled"
-                    data-test="inbox-attach"
-                    @click="picker?.click()"
+                    label
+                    :text="t('kinetix.inbox_attach')"
                 >
-                    <Paperclip class="size-4" />
-                </button>
+                    <button
+                        type="button"
+                        class="size-9 rounded-lg inline-flex shrink-0 items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
+                        :aria-label="t('kinetix.inbox_attach')"
+                        :disabled="disabled"
+                        data-test="inbox-attach"
+                        @click="picker?.click()"
+                    >
+                        <Paperclip class="size-4" />
+                    </button>
+                </KinetixTooltip>
                 <PopoverRoot
                     v-if="replies.length || canManageReplies"
                     v-model:open="pickerOpen"
                 >
-                    <PopoverTrigger
-                        class="size-9 rounded-lg inline-flex shrink-0 items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
-                        :aria-label="t('kinetix.inbox_quick_replies')"
-                        :disabled="disabled"
-                        data-test="inbox-quick-replies"
-                        @mousedown="remember"
+                    <KinetixTooltip
+                        label
+                        :text="t('kinetix.inbox_quick_replies')"
                     >
-                        <Zap class="size-4" />
-                    </PopoverTrigger>
+                        <PopoverTrigger
+                            class="size-9 rounded-lg inline-flex shrink-0 items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
+                            :aria-label="t('kinetix.inbox_quick_replies')"
+                            :disabled="disabled"
+                            data-test="inbox-quick-replies"
+                            @mousedown="remember"
+                        >
+                            <Zap class="size-4" />
+                        </PopoverTrigger>
+                    </KinetixTooltip>
                     <PopoverPortal>
                         <PopoverContent
                             side="top"
@@ -550,25 +565,34 @@ defineExpose({ focus: () => textarea.value?.focus() });
                     "
                 />
 
-                <button
-                    type="button"
-                    class="size-9 rounded-lg inline-flex shrink-0 items-center justify-center transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
-                    :class="
-                        note
-                            ? 'bg-warning text-warning-foreground hover:bg-warning/90'
-                            : 'bg-primary text-primary-foreground hover:bg-primary/90'
-                    "
-                    :disabled="!canSend"
-                    :aria-label="
+                <KinetixTooltip
+                    label
+                    :text="
                         note
                             ? t('kinetix.inbox_add_note')
                             : t('kinetix.inbox_send')
                     "
-                    data-test="inbox-send"
-                    @click="submit"
                 >
-                    <SendHorizontal class="size-4" />
-                </button>
+                    <button
+                        type="button"
+                        class="size-9 rounded-lg inline-flex shrink-0 items-center justify-center transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
+                        :class="
+                            note
+                                ? 'bg-warning text-warning-foreground hover:bg-warning/90'
+                                : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                        "
+                        :disabled="!canSend"
+                        :aria-label="
+                            note
+                                ? t('kinetix.inbox_add_note')
+                                : t('kinetix.inbox_send')
+                        "
+                        data-test="inbox-send"
+                        @click="submit"
+                    >
+                        <SendHorizontal class="size-4" />
+                    </button>
+                </KinetixTooltip>
             </div>
         </div>
 

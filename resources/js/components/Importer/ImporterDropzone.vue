@@ -3,6 +3,7 @@ import { Download, FileSpreadsheet, UploadCloud, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import KinetixButton from '../KinetixButton.vue';
+import KinetixTooltip from '../primitives/KinetixTooltip.vue';
 
 /**
  * Step 1's file picker: a drop target that is also a real `<input type="file">`
@@ -140,16 +141,18 @@ const clear = (): void => {
             <span class="text-xs shrink-0 text-muted-foreground tabular-nums">
                 {{ fileSizeLabel }}
             </span>
-            <KinetixButton
-                variant="ghost"
-                size="icon-sm"
-                :aria-label="t('kinetix.import_remove_file')"
-                @click.prevent="clear"
-            >
-                <template #icon>
-                    <X class="size-4" />
-                </template>
-            </KinetixButton>
+            <KinetixTooltip label :text="t('kinetix.import_remove_file')">
+                <KinetixButton
+                    variant="ghost"
+                    size="icon-sm"
+                    :aria-label="t('kinetix.import_remove_file')"
+                    @click.prevent="clear"
+                >
+                    <template #icon>
+                        <X class="size-4" />
+                    </template>
+                </KinetixButton>
+            </KinetixTooltip>
         </div>
 
         <a

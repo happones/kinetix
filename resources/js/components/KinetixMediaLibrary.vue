@@ -12,6 +12,7 @@ import { useKinetixListReorder } from '@/composables/useKinetixListReorder';
 import { useKinetixVirtualRows } from '@/composables/useKinetixVirtualRows';
 import type { KinetixMediaItem, KinetixSharedProps } from '@/types/kinetix';
 import MediaLibraryTile from './Media/MediaLibraryTile.vue';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 /**
  * A multi-file media grid: drag-drop / click to upload, reorder by dragging,
@@ -312,10 +313,13 @@ function preview(item: KinetixMediaItem, event?: MouseEvent): void {
         { index: Math.max(images.indexOf(item), 0) },
     );
 }
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
-    <div class="space-y-3">
+    <div ref="tooltipArea" class="space-y-3">
+        <KinetixSharedTooltip :within="tooltipArea" />
         <!-- Small libraries stay a single responsive CSS grid (no virtualization
              overhead, no JS-resolved column count). -->
         <div

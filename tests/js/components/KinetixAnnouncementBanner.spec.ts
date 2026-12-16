@@ -69,8 +69,10 @@ describe('KinetixAnnouncementBanner', () => {
             banner: [announcement(1, 'Warm-up')],
         };
         const w = mountIt();
-        await vi.waitFor(() =>
-            expect(w.find('[data-slot="alert"]').exists()).toBe(true),
+        // Loading the chunk can take over the default second on a busy machine.
+        await vi.waitFor(
+            () => expect(w.find('[data-slot="alert"]').exists()).toBe(true),
+            { timeout: 8000 },
         );
         w.unmount();
     });

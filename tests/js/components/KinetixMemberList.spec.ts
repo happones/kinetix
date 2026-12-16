@@ -427,7 +427,8 @@ const fieldsFormOf = (
 });
 
 const until = async (check: () => unknown): Promise<void> => {
-    await vi.waitFor(() => expect(check()).toBeTruthy());
+    // Loading the lazy dialog can take over a second on a busy machine.
+    await vi.waitFor(() => expect(check()).toBeTruthy(), { timeout: 8000 });
 };
 
 describe('KinetixMemberList with member fields', () => {

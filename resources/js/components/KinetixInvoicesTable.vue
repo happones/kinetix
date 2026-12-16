@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Download } from '@lucide/vue';
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { KinetixInvoice } from '@/types/kinetix';
 import Card from './primitives/Card.vue';
@@ -7,6 +8,7 @@ import CardContent from './primitives/CardContent.vue';
 import CardHeader from './primitives/CardHeader.vue';
 import CardTitle from './primitives/CardTitle.vue';
 import KinetixBadge from './primitives/KinetixBadge.vue';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 const { t, te } = useI18n();
 
@@ -47,6 +49,8 @@ const props = withDefaults(
 const emit = defineEmits<{
     (e: 'download', invoice: KinetixInvoice): void;
 }>();
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
@@ -63,7 +67,8 @@ const emit = defineEmits<{
                 {{ t('kinetix.billing_no_invoices') }}
             </p>
 
-            <div v-else class="overflow-x-auto">
+            <div v-else ref="tooltipArea" class="overflow-x-auto">
+                <KinetixSharedTooltip :within="tooltipArea" />
                 <table class="text-sm w-full">
                     <thead>
                         <tr
@@ -106,6 +111,7 @@ const emit = defineEmits<{
                                 <a
                                     v-if="props.useStripeUrl && invoice.url"
                                     :aria-label="`${t('kinetix.download')} ${invoice.date}`"
+                                    data-kinetix-tooltip
                                     :href="invoice.url"
                                     target="_blank"
                                     class="gap-1.5 px-2 py-1 text-sm font-medium inline-flex items-center rounded-md text-foreground hover:bg-accent hover:text-accent-foreground"
@@ -115,6 +121,7 @@ const emit = defineEmits<{
                                 <a
                                     v-else-if="downloadUrl"
                                     :aria-label="`${t('kinetix.download')} ${invoice.date}`"
+                                    data-kinetix-tooltip
                                     :href="downloadUrl(invoice)"
                                     class="gap-1.5 px-2 py-1 text-sm font-medium inline-flex items-center rounded-md text-foreground hover:bg-accent hover:text-accent-foreground"
                                 >
@@ -125,6 +132,7 @@ const emit = defineEmits<{
                                     type="button"
                                     class="gap-1.5 px-2 py-1 text-sm font-medium inline-flex items-center rounded-md text-foreground hover:bg-accent hover:text-accent-foreground"
                                     :aria-label="`${t('kinetix.download')} ${invoice.date}`"
+                                    data-kinetix-tooltip
                                     @click="emit('download', invoice)"
                                 >
                                     <Download class="h-4 w-4" />

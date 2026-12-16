@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Download, Plus, Trash2 } from '@lucide/vue';
-import { computed, onBeforeUnmount } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import { useKinetixTableRepeater } from '@/composables/useKinetixTableRepeater';
 import KinetixFormSchema from './KinetixFormSchema.vue';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 /**
  * A Repeater rendered as a table: one row per item, one column per sub-field.
@@ -237,10 +238,13 @@ function exportCsv(): void {
     link.click();
     URL.revokeObjectURL(link.href);
 }
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
-    <div class="space-y-3">
+    <div ref="tooltipArea" class="space-y-3">
+        <KinetixSharedTooltip :within="tooltipArea" />
         <div class="rounded-lg overflow-x-auto border border-input">
             <table class="text-sm w-full">
                 <thead>
@@ -281,6 +285,7 @@ function exportCsv(): void {
                                 class="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-30"
                                 :disabled="!canDelete"
                                 :aria-label="t('kinetix.remove')"
+                                data-kinetix-tooltip
                                 @click="removeRow(idx)"
                             >
                                 <Trash2 class="size-4" />

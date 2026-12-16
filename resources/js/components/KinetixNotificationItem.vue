@@ -129,6 +129,7 @@ const formatTime = (dateStr: string) => time.ago(dateStr);
             @click.stop="store.removeNotification(notif.id)"
             class="top-4 right-4 absolute cursor-pointer text-muted-foreground/60 transition-colors hover:text-foreground"
             :aria-label="t('kinetix.delete')"
+            data-kinetix-tooltip
         >
             <X class="h-4 w-4" />
         </button>

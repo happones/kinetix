@@ -14,6 +14,7 @@ import { toast } from 'vue-sonner';
 import { useKinetixSavedViews } from '@/composables/useKinetixSavedViews';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixSavedView } from '@/types/kinetix';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * Saved-views control for a table toolbar: apply / save / set-default / delete
@@ -112,30 +113,40 @@ async function onDelete(view: KinetixSavedView): Promise<void> {
                     <span class="min-w-0 flex-1 truncate text-foreground">{{
                         view.name
                     }}</span>
-                    <button
-                        type="button"
-                        class="shrink-0"
-                        :class="
-                            view.isDefault
-                                ? 'text-amber-400'
-                                : 'text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100'
-                        "
-                        :aria-label="t('kinetix.saved_view_default')"
-                        @click.stop="onDefault(view)"
+                    <KinetixTooltip
+                        label
+                        :text="t('kinetix.saved_view_default')"
                     >
-                        <Star
-                            class="size-3.5"
-                            :class="view.isDefault ? 'fill-amber-400' : ''"
-                        />
-                    </button>
-                    <button
-                        type="button"
-                        class="shrink-0 text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100"
-                        :aria-label="t('kinetix.saved_view_delete')"
-                        @click.stop="onDelete(view)"
+                        <button
+                            type="button"
+                            class="shrink-0"
+                            :class="
+                                view.isDefault
+                                    ? 'text-amber-400'
+                                    : 'text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100'
+                            "
+                            :aria-label="t('kinetix.saved_view_default')"
+                            @click.stop="onDefault(view)"
+                        >
+                            <Star
+                                class="size-3.5"
+                                :class="view.isDefault ? 'fill-amber-400' : ''"
+                            />
+                        </button>
+                    </KinetixTooltip>
+                    <KinetixTooltip
+                        label
+                        :text="t('kinetix.saved_view_delete')"
                     >
-                        <Trash2 class="size-3.5" />
-                    </button>
+                        <button
+                            type="button"
+                            class="shrink-0 text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100"
+                            :aria-label="t('kinetix.saved_view_delete')"
+                            @click.stop="onDelete(view)"
+                        >
+                            <Trash2 class="size-3.5" />
+                        </button>
+                    </KinetixTooltip>
                 </DropdownMenuItem>
 
                 <p

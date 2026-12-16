@@ -17,6 +17,7 @@ import {
     CalendarRoot,
 } from 'reka-ui';
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
     buttonVariants,
     pickerCurrentClass,
@@ -27,6 +28,7 @@ import {
     zonedTodayIso,
 } from '@/composables/useKinetixTimezone';
 import { cn } from './primitives/cn';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * A calendar that selects a whole week: clicking any day highlights its entire
@@ -126,6 +128,8 @@ const isToday = useKinetixToday(
     effectiveTimezone,
     () => props.highlightCurrent,
 );
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -139,23 +143,29 @@ const isToday = useKinetixToday(
         class="p-3 rounded-md border border-border bg-popover"
     >
         <CalendarHeader class="flex items-center justify-between">
-            <CalendarPrev
-                :class="
-                    buttonVariants({ variant: 'ghost', size: 'icon-sm' }) +
-                    ' text-muted-foreground'
-                "
-            >
-                <ChevronLeft class="h-4 w-4" />
-            </CalendarPrev>
+            <KinetixTooltip label :text="t('kinetix.calendar_prev')">
+                <CalendarPrev
+                    :aria-label="t('kinetix.calendar_prev')"
+                    :class="
+                        buttonVariants({ variant: 'ghost', size: 'icon-sm' }) +
+                        ' text-muted-foreground'
+                    "
+                >
+                    <ChevronLeft class="h-4 w-4" />
+                </CalendarPrev>
+            </KinetixTooltip>
             <CalendarHeading class="text-sm font-medium text-foreground" />
-            <CalendarNext
-                :class="
-                    buttonVariants({ variant: 'ghost', size: 'icon-sm' }) +
-                    ' text-muted-foreground'
-                "
-            >
-                <ChevronRight class="h-4 w-4" />
-            </CalendarNext>
+            <KinetixTooltip label :text="t('kinetix.calendar_next')">
+                <CalendarNext
+                    :aria-label="t('kinetix.calendar_next')"
+                    :class="
+                        buttonVariants({ variant: 'ghost', size: 'icon-sm' }) +
+                        ' text-muted-foreground'
+                    "
+                >
+                    <ChevronRight class="h-4 w-4" />
+                </CalendarNext>
+            </KinetixTooltip>
         </CalendarHeader>
 
         <div class="gap-4 pt-3 sm:flex-row sm:gap-4 flex flex-col">

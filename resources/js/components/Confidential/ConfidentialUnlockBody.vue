@@ -15,6 +15,7 @@ import {
     inputClass,
 } from '@/composables/useKinetixShadcnVariants';
 import KinetixLabel from '../KinetixLabel.vue';
+import KinetixTooltip from '../primitives/KinetixTooltip.vue';
 
 /**
  * The reveal-gate widget itself (locked/unlocked state, live countdown and the
@@ -72,15 +73,16 @@ async function onLock(): Promise<void> {
             <LockOpen class="size-4" />
             {{ minutes(remainingSeconds) }}
         </button>
-        <button
-            v-else
-            type="button"
-            :class="buttonVariants({ variant: 'outline', size: 'icon-sm' })"
-            :aria-label="t('kinetix.confidential_unlock')"
-            @click="dialogOpen = true"
-        >
-            <Lock class="size-4" />
-        </button>
+        <KinetixTooltip v-else label :text="t('kinetix.confidential_unlock')">
+            <button
+                type="button"
+                :class="buttonVariants({ variant: 'outline', size: 'icon-sm' })"
+                :aria-label="t('kinetix.confidential_unlock')"
+                @click="dialogOpen = true"
+            >
+                <Lock class="size-4" />
+            </button>
+        </KinetixTooltip>
 
         <DialogRoot v-model:open="dialogOpen">
             <DialogPortal>

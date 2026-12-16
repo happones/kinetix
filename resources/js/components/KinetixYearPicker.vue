@@ -16,6 +16,7 @@ import {
 import { useKinetixTimezone, zonedNow } from '@/composables/useKinetixTimezone';
 import KinetixButton from './KinetixButton.vue';
 import { cn } from './primitives/cn';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * Year picker: a shadcn popover with a paginated 12-year grid, or a native
@@ -203,35 +204,45 @@ const apply = () => {
                 class="p-3 shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-[var(--kinetix-z-popover,120)] w-auto origin-(--reka-popover-content-transform-origin) rounded-md border border-border bg-popover outline-none"
             >
                 <div class="mb-2 flex items-center justify-between">
-                    <button
-                        type="button"
-                        :class="
-                            buttonVariants({
-                                variant: 'ghost',
-                                size: 'icon-sm',
-                            })
-                        "
-                        :aria-label="t('kinetix.picker_previous_years')"
-                        @click="pageStart -= PAGE"
+                    <KinetixTooltip
+                        label
+                        :text="t('kinetix.picker_previous_years')"
                     >
-                        <ChevronLeft class="h-4 w-4" />
-                    </button>
+                        <button
+                            type="button"
+                            :class="
+                                buttonVariants({
+                                    variant: 'ghost',
+                                    size: 'icon-sm',
+                                })
+                            "
+                            :aria-label="t('kinetix.picker_previous_years')"
+                            @click="pageStart -= PAGE"
+                        >
+                            <ChevronLeft class="h-4 w-4" />
+                        </button>
+                    </KinetixTooltip>
                     <span class="text-sm font-medium"
                         >{{ years[0] }} – {{ years[years.length - 1] }}</span
                     >
-                    <button
-                        type="button"
-                        :class="
-                            buttonVariants({
-                                variant: 'ghost',
-                                size: 'icon-sm',
-                            })
-                        "
-                        :aria-label="t('kinetix.picker_next_years')"
-                        @click="pageStart += PAGE"
+                    <KinetixTooltip
+                        label
+                        :text="t('kinetix.picker_next_years')"
                     >
-                        <ChevronRight class="h-4 w-4" />
-                    </button>
+                        <button
+                            type="button"
+                            :class="
+                                buttonVariants({
+                                    variant: 'ghost',
+                                    size: 'icon-sm',
+                                })
+                            "
+                            :aria-label="t('kinetix.picker_next_years')"
+                            @click="pageStart += PAGE"
+                        >
+                            <ChevronRight class="h-4 w-4" />
+                        </button>
+                    </KinetixTooltip>
                 </div>
                 <div class="gap-1 grid grid-cols-3">
                     <button

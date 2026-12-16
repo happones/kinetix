@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { CheckCircle2, Circle, X } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { resolveIcon } from '@/composables/useKinetixIcons';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixOnboarding, KinetixOnboardingStep } from '@/types/kinetix';
 import { cn } from '../primitives/cn';
+import KinetixSharedTooltip from '../primitives/KinetixSharedTooltip.vue';
 
 /**
  * The condensed `sidebar` presentation of the onboarding checklist, sized for a
@@ -63,13 +64,17 @@ function stepHref(step: KinetixOnboardingStep): string | null {
 function isTickable(step: KinetixOnboardingStep): boolean {
     return step.manual && !step.completed;
 }
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
     <section
+        ref="tooltipArea"
         class="gap-2 p-2 rounded-lg shadow-xs flex flex-col border border-border bg-card text-card-foreground group-data-[collapsible=icon]:hidden dark:bg-muted/40"
         :aria-label="t('kinetix.onboarding_title')"
     >
+        <KinetixSharedTooltip :within="tooltipArea" />
         <!-- Header: title, counter, dismiss -->
         <div class="gap-1 px-1 flex items-start">
             <h2
@@ -85,6 +90,7 @@ function isTickable(step: KinetixOnboardingStep): boolean {
             <button
                 type="button"
                 :aria-label="t('kinetix.onboarding_dismiss')"
+                data-kinetix-tooltip
                 :class="
                     cn(
                         buttonVariants({ variant: 'ghost', size: 'icon-sm' }),
@@ -131,6 +137,7 @@ function isTickable(step: KinetixOnboardingStep): boolean {
                             step: step.title,
                         })
                     "
+                    data-kinetix-tooltip
                     class="size-6 relative z-10 grid shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground/70 transition-colors outline-none hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     @click="emit('complete', step.key)"
                 >

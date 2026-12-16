@@ -13,6 +13,7 @@ import type { KinetixAccessibility } from '@/types/kinetix';
 import KinetixCheckbox from './KinetixCheckbox.vue';
 import KinetixLabel from './KinetixLabel.vue';
 import { cn } from './primitives/cn';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * Compact accessibility quick-menu: an icon button that opens a popover with the
@@ -44,13 +45,15 @@ const textSizeLabel = {
 
 <template>
     <PopoverRoot>
-        <PopoverTrigger
-            :class="buttonVariants({ variant: 'outline', size: 'icon-sm' })"
-            :aria-label="t('kinetix.a11y_title')"
-        >
-            <Accessibility class="size-[1.2rem]" />
-            <span class="sr-only">{{ t('kinetix.a11y_title') }}</span>
-        </PopoverTrigger>
+        <KinetixTooltip label :text="t('kinetix.a11y_title')">
+            <PopoverTrigger
+                :class="buttonVariants({ variant: 'outline', size: 'icon-sm' })"
+                :aria-label="t('kinetix.a11y_title')"
+            >
+                <Accessibility class="size-[1.2rem]" />
+                <span class="sr-only">{{ t('kinetix.a11y_title') }}</span>
+            </PopoverTrigger>
+        </KinetixTooltip>
 
         <PopoverPortal>
             <PopoverContent

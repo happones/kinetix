@@ -159,6 +159,7 @@ const getPerPageOptions = (options?: number[]) => {
                     type="button"
                     data-testid="page-first"
                     :aria-label="t('kinetix.first_page')"
+                    data-kinetix-tooltip
                     :class="pagerButtonClass"
                     :disabled="isFirstPage"
                     @click="emit('change-page', 1)"
@@ -169,6 +170,7 @@ const getPerPageOptions = (options?: number[]) => {
                     type="button"
                     data-testid="page-prev"
                     :aria-label="t('kinetix.previous_page')"
+                    data-kinetix-tooltip
                     :class="pagerButtonClass"
                     :disabled="isFirstPage"
                     @click="goPrevious"
@@ -200,6 +202,7 @@ const getPerPageOptions = (options?: number[]) => {
                     type="button"
                     data-testid="page-next"
                     :aria-label="t('kinetix.next_page')"
+                    data-kinetix-tooltip
                     :class="pagerButtonClass"
                     :disabled="isLastPage"
                     @click="goNext"
@@ -211,6 +214,7 @@ const getPerPageOptions = (options?: number[]) => {
                     type="button"
                     data-testid="page-last"
                     :aria-label="t('kinetix.last_page')"
+                    data-kinetix-tooltip
                     :class="pagerButtonClass"
                     :disabled="isLastPage"
                     @click="goLast"

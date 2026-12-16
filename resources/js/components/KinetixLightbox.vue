@@ -27,6 +27,7 @@ import LightboxSlide from './Lightbox/LightboxSlide.vue';
 import LightboxThumbnails from './Lightbox/LightboxThumbnails.vue';
 import LightboxToolbar from './Lightbox/LightboxToolbar.vue';
 import { cn } from './primitives/cn';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 /**
  * A full-screen media viewer on Reka's Dialog (focus trap, Escape, focus
@@ -612,6 +613,8 @@ const chrome = 'transition-opacity duration-150';
                     data-kinetix-lightbox-viewer
                     @keydown="onKeydown"
                 >
+                    <!-- Inline: in fullscreen nothing outside the viewer shows. -->
+                    <KinetixSharedTooltip :within="viewer" inline />
                     <DialogTitle class="sr-only">
                         {{ accessibleTitle }}
                     </DialogTitle>
@@ -698,6 +701,7 @@ const chrome = 'transition-opacity duration-150';
                                 ]"
                                 :disabled="!canPage(-1)"
                                 :aria-label="t('kinetix.lightbox_previous')"
+                                data-kinetix-tooltip
                                 @click="page(-1)"
                             >
                                 <ChevronLeft
@@ -715,6 +719,7 @@ const chrome = 'transition-opacity duration-150';
                                 ]"
                                 :disabled="!canPage(1)"
                                 :aria-label="t('kinetix.lightbox_next')"
+                                data-kinetix-tooltip
                                 @click="page(1)"
                             >
                                 <ChevronRight

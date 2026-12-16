@@ -99,6 +99,7 @@ const humanSize = computed<string>(() => {
             data-reorder-grip
             class="left-1 top-1 size-6 bg-black/50 text-white absolute flex cursor-grab touch-none items-center justify-center rounded-full opacity-0 transition-opacity outline-none group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing pointer-coarse:opacity-100"
             :aria-label="t('kinetix.reorder')"
+            data-kinetix-tooltip
             @click.stop
             @pointerdown="emit('grip-pointerdown', $event)"
             @keydown.left.prevent="emit('move', -1)"
@@ -113,6 +114,7 @@ const humanSize = computed<string>(() => {
             type="button"
             class="right-1 top-1 size-6 bg-black/50 text-white absolute flex items-center justify-center rounded-full opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-destructive focus-visible:opacity-100 dark:hover:bg-destructive/60 pointer-coarse:opacity-100"
             :aria-label="t('kinetix.remove')"
+            data-kinetix-tooltip
             @click.stop="emit('remove')"
         >
             <X class="size-3.5" />

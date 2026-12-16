@@ -25,6 +25,21 @@ const pointer = (
     target.dispatchEvent(event);
 };
 
+const press = (key: string): void => {
+    document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true }),
+    );
+};
+
+/** Keyboard focus, as the browser reports it (happy-dom has no such match). */
+const focus = (element: Element): void => {
+    const matches = element.matches.bind(element);
+    element.matches = (selector: string) =>
+        selector === ':focus-visible' || matches(selector);
+    element.dispatchEvent(new Event('focus'));
+    element.dispatchEvent(new Event('focusin', { bubbles: true }));
+};
+
 const settle = async (ms: number): Promise<void> => {
     await vi.advanceTimersByTimeAsync(ms);
     await nextTick();
@@ -76,6 +91,60 @@ describe('KinetixTooltip', () => {
             'Edit Supervisor',
         );
         w.unmount();
+    });
+});
+
+describe('keyboard focus', () => {
+    const tooltip = () => {
+        const w = mount(KinetixTooltip, {
+            attachTo: document.body,
+            props: { text: 'Close', label: true },
+            slots: { default: '<button aria-label="Close">x</button>' },
+        });
+        // Vue drops an event from the very millisecond its listener was added.
+        vi.advanceTimersByTime(1);
+
+        return w;
+    };
+
+    it('shows the hint when Tab or an arrow brought it', async () => {
+        for (const key of ['Tab', 'ArrowRight']) {
+            const w = tooltip();
+
+            press(key);
+            focus(w.get('button').element);
+            await settle(50);
+            expect(shown()).toBe('Close');
+            w.unmount();
+        }
+    });
+
+    it('shows none when a dialog opened with Enter focuses it', async () => {
+        const w = tooltip();
+
+        press('Enter');
+        focus(w.get('button').element);
+        await settle(400);
+        expect(bubble()).toBeNull();
+
+        // Hovering it still works afterwards.
+        pointer(w.get('button').element, 'pointermove');
+        await settle(350);
+        expect(shown()).toBe('Close');
+        w.unmount();
+    });
+
+    it('stops listening for keys with the last hint', async () => {
+        const remove = vi.spyOn(window, 'removeEventListener');
+        const [a, b] = [tooltip(), tooltip()];
+        const removed = () =>
+            remove.mock.calls.filter(([type]) => type === 'keydown').length;
+
+        a.unmount();
+        expect(removed()).toBe(0);
+        b.unmount();
+        expect(removed()).toBe(1);
+        remove.mockRestore();
     });
 });
 
@@ -192,5 +261,64 @@ describe('KinetixSharedTooltip', () => {
         pointer(button, 'pointerover');
         await settle(400);
         expect(bubble()).toBeNull();
+    });
+
+    it('opens on focus the person moved, not on focus the page moved', async () => {
+        const w = await rows();
+
+        press('Enter');
+        focus(w.get('#a').element);
+        await settle(0);
+        expect(bubble()).toBeNull();
+
+        press('Tab');
+        focus(w.get('#a').element);
+        await settle(0);
+        expect(shown()).toBe('Edit');
+        w.unmount();
+    });
+
+    it('ignores a drag passing over the controls', async () => {
+        const w = await rows();
+        const event = new Event('pointerover', { bubbles: true });
+        Object.assign(event, { pointerType: 'mouse', buttons: 1 });
+
+        w.get('#a').element.dispatchEvent(event);
+        await settle(400);
+        expect(bubble()).toBeNull();
+        w.unmount();
+    });
+
+    it('shows the accessible name, once, from the nearest area, in place', async () => {
+        const Nested = defineComponent({
+            setup() {
+                const outer = ref<HTMLElement | null>(null);
+                const inner = ref<HTMLElement | null>(null);
+
+                return () =>
+                    h('div', { ref: outer }, [
+                        h(KinetixSharedTooltip, { within: outer.value }),
+                        h('section', { ref: inner }, [
+                            h(KinetixSharedTooltip, {
+                                within: inner.value,
+                                inline: true,
+                            }),
+                            h('button', {
+                                'aria-label': 'Next page',
+                                'data-kinetix-tooltip': '',
+                            }),
+                        ]),
+                    ]);
+            },
+        });
+        const w = mount(Nested, { attachTo: document.body });
+        await nextTick();
+
+        pointer(w.get('button').element, 'pointerover');
+        await settle(350);
+        expect(document.querySelectorAll('[role="tooltip"]')).toHaveLength(1);
+        expect(shown()).toBe('Next page');
+        expect(w.get('section').element.contains(bubble())).toBe(true);
+        w.unmount();
     });
 });

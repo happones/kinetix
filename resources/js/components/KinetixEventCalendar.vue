@@ -22,6 +22,7 @@ import CalendarEventDetails from './Calendar/CalendarEventDetails.vue';
 import CalendarResizeHandle from './Calendar/CalendarResizeHandle.vue';
 import KinetixConfirmModal from './KinetixConfirmModal.vue';
 import KinetixDropGhost from './KinetixDropGhost.vue';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 let calendarUid = 0;
 
@@ -358,32 +359,36 @@ onMounted(() => {
                     >
                         {{ t('kinetix.calendar_today') }}
                     </button>
-                    <button
-                        type="button"
-                        :class="
-                            buttonVariants({
-                                variant: 'outline',
-                                size: 'icon-sm',
-                            })
-                        "
-                        :aria-label="prevAriaLabel"
-                        @click="shiftAnchor(-1)"
-                    >
-                        <ChevronLeft class="size-4" />
-                    </button>
-                    <button
-                        type="button"
-                        :class="
-                            buttonVariants({
-                                variant: 'outline',
-                                size: 'icon-sm',
-                            })
-                        "
-                        :aria-label="nextAriaLabel"
-                        @click="shiftAnchor(1)"
-                    >
-                        <ChevronRight class="size-4" />
-                    </button>
+                    <KinetixTooltip label :text="prevAriaLabel">
+                        <button
+                            type="button"
+                            :class="
+                                buttonVariants({
+                                    variant: 'outline',
+                                    size: 'icon-sm',
+                                })
+                            "
+                            :aria-label="prevAriaLabel"
+                            @click="shiftAnchor(-1)"
+                        >
+                            <ChevronLeft class="size-4" />
+                        </button>
+                    </KinetixTooltip>
+                    <KinetixTooltip label :text="nextAriaLabel">
+                        <button
+                            type="button"
+                            :class="
+                                buttonVariants({
+                                    variant: 'outline',
+                                    size: 'icon-sm',
+                                })
+                            "
+                            :aria-label="nextAriaLabel"
+                            @click="shiftAnchor(1)"
+                        >
+                            <ChevronRight class="size-4" />
+                        </button>
+                    </KinetixTooltip>
                 </div>
             </div>
         </div>

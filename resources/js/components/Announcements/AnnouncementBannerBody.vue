@@ -45,6 +45,7 @@ import AlertDescription from '../primitives/AlertDescription.vue';
 import AlertTitle from '../primitives/AlertTitle.vue';
 import { cn } from '../primitives/cn';
 import KinetixBadge from '../primitives/KinetixBadge.vue';
+import KinetixSharedTooltip from '../primitives/KinetixSharedTooltip.vue';
 import { KINETIX_ANNOUNCEMENT_BANNER_DEFAULTS } from './AnnouncementBannerProps';
 import type { KinetixAnnouncementBannerProps } from './AnnouncementBannerProps';
 
@@ -320,6 +321,7 @@ watch(count, (value) => {
                     : 'grid grid-cols-[minmax(0,1fr)]'
             "
         >
+            <KinetixSharedTooltip :within="root" />
             <!-- Pinned: an opaque bar carries the shadow and the width, so a
                  tinted (colorized) surface never lets the page show through. -->
             <div
@@ -497,6 +499,7 @@ watch(count, (value) => {
                                     :aria-label="
                                         t('kinetix.announcements_previous')
                                     "
+                                    data-kinetix-tooltip
                                     @click="move(-1)"
                                 >
                                     <ChevronLeft
@@ -527,6 +530,7 @@ watch(count, (value) => {
                                                 title: a.title,
                                             })
                                         "
+                                        data-kinetix-tooltip
                                         @click="select(i)"
                                     >
                                         <span
@@ -569,6 +573,7 @@ watch(count, (value) => {
                                     :aria-label="
                                         t('kinetix.announcements_next')
                                     "
+                                    data-kinetix-tooltip
                                     @click="move(1)"
                                 >
                                     <ChevronRight
@@ -591,6 +596,7 @@ watch(count, (value) => {
                                             ? t('kinetix.announcements_play')
                                             : t('kinetix.announcements_pause')
                                     "
+                                    data-kinetix-tooltip
                                     :aria-pressed="paused"
                                     @click="paused = !paused"
                                 >
@@ -620,6 +626,7 @@ watch(count, (value) => {
                         "
                         class="-mt-1 -mr-1 shrink-0"
                         :aria-label="closeLabel"
+                        data-kinetix-tooltip
                         @click="close(current, dismissMode)"
                     >
                         <X class="size-4" aria-hidden="true" />

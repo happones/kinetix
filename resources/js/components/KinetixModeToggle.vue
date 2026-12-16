@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n';
 import { useKinetixAppearance } from '@/composables/useKinetixAppearance';
 import type { KinetixAppearance } from '@/composables/useKinetixAppearance';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * Dark-mode toggle button (Sun/Moon icon) with a Light / Dark / System dropdown.
@@ -29,18 +30,20 @@ const options: { value: KinetixAppearance; label: string; icon: unknown }[] = [
 
 <template>
     <DropdownMenuRoot>
-        <DropdownMenuTrigger
-            :class="buttonVariants({ variant: 'outline', size: 'icon-sm' })"
-            :aria-label="t('kinetix.toggle_theme')"
-        >
-            <Sun
-                class="size-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90"
-            />
-            <Moon
-                class="absolute size-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0"
-            />
-            <span class="sr-only">{{ t('kinetix.toggle_theme') }}</span>
-        </DropdownMenuTrigger>
+        <KinetixTooltip label :text="t('kinetix.toggle_theme')">
+            <DropdownMenuTrigger
+                :class="buttonVariants({ variant: 'outline', size: 'icon-sm' })"
+                :aria-label="t('kinetix.toggle_theme')"
+            >
+                <Sun
+                    class="size-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90"
+                />
+                <Moon
+                    class="absolute size-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0"
+                />
+                <span class="sr-only">{{ t('kinetix.toggle_theme') }}</span>
+            </DropdownMenuTrigger>
+        </KinetixTooltip>
 
         <DropdownMenuPortal>
             <DropdownMenuContent

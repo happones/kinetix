@@ -12,6 +12,7 @@ import KinetixBusinessHours from '../KinetixBusinessHours.vue';
 import KinetixCombobox from '../KinetixCombobox.vue';
 import KinetixLabel from '../KinetixLabel.vue';
 import KinetixSelect from '../KinetixSelect.vue';
+import KinetixSharedTooltip from '../primitives/KinetixSharedTooltip.vue';
 import { flowId, flowKind } from './flowNodes';
 import KinetixFlowVariableInput from './KinetixFlowVariableInput.vue';
 
@@ -189,10 +190,13 @@ const OPERATORS = [
 const operatorOptions = computed(() =>
     choices(OPERATORS, (key) => t(`kinetix.flow_op_${key}`)),
 );
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
-    <div class="space-y-4" data-test="flow-inspector">
+    <div ref="tooltipArea" class="space-y-4" data-test="flow-inspector">
+        <KinetixSharedTooltip :within="tooltipArea" />
         <div class="gap-2 flex items-center">
             <span
                 class="size-8 inline-flex shrink-0 items-center justify-center rounded-md"
@@ -213,6 +217,7 @@ const operatorOptions = computed(() =>
                 type="button"
                 :class="buttonVariants({ variant: 'ghost', size: 'icon-sm' })"
                 :aria-label="t('kinetix.flow_delete_node')"
+                data-kinetix-tooltip
                 data-test="flow-delete-node"
                 @click="emit('delete')"
             >
@@ -340,6 +345,7 @@ const operatorOptions = computed(() =>
                         "
                         :disabled="list('options').length <= 2"
                         :aria-label="t('kinetix.flow_remove')"
+                        data-kinetix-tooltip
                         @click="removeItem('options', index)"
                     >
                         <X class="size-4" />
@@ -430,6 +436,7 @@ const operatorOptions = computed(() =>
                         "
                         :disabled="list('rules').length <= 1"
                         :aria-label="t('kinetix.flow_remove')"
+                        data-kinetix-tooltip
                         @click="removeItem('rules', index)"
                     >
                         <X class="size-4" />
@@ -572,6 +579,7 @@ const operatorOptions = computed(() =>
                             })
                         "
                         :aria-label="t('kinetix.flow_remove')"
+                        data-kinetix-tooltip
                         @click="removeItem('headers', index)"
                     >
                         <X class="size-4" />
@@ -655,6 +663,7 @@ const operatorOptions = computed(() =>
                             })
                         "
                         :aria-label="t('kinetix.flow_remove')"
+                        data-kinetix-tooltip
                         @click="removeItem('save', index)"
                     >
                         <X class="size-4" />

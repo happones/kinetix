@@ -1,5 +1,5 @@
-import { flushPromises, mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 import { createI18n } from 'vue-i18n';
 
@@ -74,6 +74,9 @@ const mountIt = () =>
         global: { plugins: [i18n] },
         attachTo: document.body,
     });
+
+// They all watch the same `page`: one left mounted reacts to the next test's.
+enableAutoUnmount(afterEach);
 
 describe('KinetixFlashAlerts', () => {
     beforeEach(() => {

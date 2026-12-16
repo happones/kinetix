@@ -26,6 +26,7 @@ import { KINETIX_FORM_FIELD_LOADERS } from './Form/kinetixFormFieldLoaders';
 import KinetixFormTabs from './KinetixFormTabs.vue';
 import type KinetixFormWizardComponent from './KinetixFormWizard.vue';
 import KinetixLabel from './KinetixLabel.vue';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 const props = defineProps<{
     schema: any[];
@@ -389,48 +390,64 @@ const renderSchema = computed(() =>
                                 #{{ idx + 1 }}
                             </span>
                             <div class="gap-1 flex items-center">
-                                <button
-                                    type="button"
-                                    :aria-label="t('kinetix.move_up')"
-                                    class="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-30"
-                                    :disabled="idx === 0"
-                                    @click="moveItem(comp.name, idx, -1)"
+                                <KinetixTooltip
+                                    label
+                                    :text="t('kinetix.move_up')"
                                 >
-                                    <ChevronUp
-                                        class="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                </button>
-                                <button
-                                    type="button"
-                                    :aria-label="t('kinetix.move_down')"
-                                    class="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-30"
-                                    :disabled="
-                                        idx === itemsOf(comp.name).length - 1
-                                    "
-                                    @click="moveItem(comp.name, idx, 1)"
+                                    <button
+                                        type="button"
+                                        :aria-label="t('kinetix.move_up')"
+                                        class="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-30"
+                                        :disabled="idx === 0"
+                                        @click="moveItem(comp.name, idx, -1)"
+                                    >
+                                        <ChevronUp
+                                            class="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </KinetixTooltip>
+                                <KinetixTooltip
+                                    label
+                                    :text="t('kinetix.move_down')"
                                 >
-                                    <ChevronDown
-                                        class="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                </button>
-                                <button
-                                    type="button"
-                                    :aria-label="t('kinetix.remove')"
-                                    class="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-destructive/10 hover:text-destructive focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-30"
-                                    :disabled="
-                                        !!comp.minItems &&
-                                        itemsOf(comp.name).length <=
-                                            comp.minItems
-                                    "
-                                    @click="removeItem(comp.name, idx)"
+                                    <button
+                                        type="button"
+                                        :aria-label="t('kinetix.move_down')"
+                                        class="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-30"
+                                        :disabled="
+                                            idx ===
+                                            itemsOf(comp.name).length - 1
+                                        "
+                                        @click="moveItem(comp.name, idx, 1)"
+                                    >
+                                        <ChevronDown
+                                            class="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </KinetixTooltip>
+                                <KinetixTooltip
+                                    label
+                                    :text="t('kinetix.remove')"
                                 >
-                                    <Trash2
-                                        class="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                </button>
+                                    <button
+                                        type="button"
+                                        :aria-label="t('kinetix.remove')"
+                                        class="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-destructive/10 hover:text-destructive focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-30"
+                                        :disabled="
+                                            !!comp.minItems &&
+                                            itemsOf(comp.name).length <=
+                                                comp.minItems
+                                        "
+                                        @click="removeItem(comp.name, idx)"
+                                    >
+                                        <Trash2
+                                            class="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </KinetixTooltip>
                             </div>
                         </div>
 

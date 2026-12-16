@@ -78,6 +78,7 @@ const reasonLabel = (reason: string | null): string =>
                 variant="ghost"
                 size="icon-sm"
                 :aria-label="t('kinetix.notification_routing_hide_preview')"
+                data-kinetix-tooltip
                 @click="emit('close')"
             >
                 <X class="size-4" aria-hidden="true" />

@@ -24,6 +24,7 @@ import {
     kinetixTimezoneZones,
 } from './kinetixTimezoneZones';
 import type { KinetixZoneEntry } from './kinetixTimezoneZones';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
  * A searchable timezone combobox (built on the same Reka Combobox primitives
@@ -259,15 +260,20 @@ const triggerClass =
                         · {{ currentTimeLabel }}
                     </span>
                 </span>
-                <button
+                <KinetixTooltip
                     v-if="clearable && selected"
-                    type="button"
-                    class="rounded-sm shrink-0 text-muted-foreground transition-colors hover:text-foreground"
-                    :aria-label="t('kinetix.timezone_clear')"
-                    @click="clear"
+                    label
+                    :text="t('kinetix.timezone_clear')"
                 >
-                    <X class="size-3.5" />
-                </button>
+                    <button
+                        type="button"
+                        class="rounded-sm shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+                        :aria-label="t('kinetix.timezone_clear')"
+                        @click="clear"
+                    >
+                        <X class="size-3.5" />
+                    </button>
+                </KinetixTooltip>
                 <ChevronsUpDown class="size-4 shrink-0 opacity-50" />
             </ComboboxTrigger>
         </ComboboxAnchor>

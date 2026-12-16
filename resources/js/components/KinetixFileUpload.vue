@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { fileAccept, fileProblem } from '@/composables/kinetixFieldConstraints';
 import type { KinetixFieldConstraints } from '@/composables/kinetixFieldConstraints';
 import { kinetixFetch } from '@/composables/useKinetixHttp';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 const props = withDefaults(
     defineProps<{
@@ -223,10 +224,13 @@ const remove = async (path: string) => {
     const next = paths().filter((p) => p !== path);
     emit('update:value', props.isMultiple ? next : (next[0] ?? null));
 };
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
-    <div class="space-y-3">
+    <div ref="tooltipArea" class="space-y-3">
+        <KinetixSharedTooltip :within="tooltipArea" />
         <!-- Dropzone / picker -->
         <label
             v-if="canAddMore"
@@ -294,6 +298,7 @@ const remove = async (path: string) => {
                     type="button"
                     class="-right-2 -top-2 h-5 w-5 text-white shadow absolute flex items-center justify-center rounded-full bg-destructive hover:bg-destructive/90 dark:bg-destructive/60"
                     :aria-label="t('kinetix.remove')"
+                    data-kinetix-tooltip
                     @click="remove(path)"
                 >
                     <X class="h-3 w-3" />

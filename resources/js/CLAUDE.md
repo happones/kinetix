@@ -34,7 +34,7 @@ Also binding: the REQUIRED "Design Principles: DRY, SOLID, KISS", "Accessibility
 ## Accessibility (summary; the skill has the full REQUIRED list)
 
 - Labelled controls, keyboard paths, focus management (focus moves only when it was lost), live-region announcements that are not doubled, 24px minimum targets, phone-width layouts, reduced motion via `useKinetixReducedMotion`.
-- An icon-only control has an `aria-label` and shows it with `<KinetixTooltip label :text>`, never the native `title` (slow, unstyled, absent on keyboard focus). Controls repeated on table rows set `data-kinetix-tooltip` and share the table's one `KinetixSharedTooltip`. `tests/js/iconTooltips.spec.ts` enforces it.
+- An icon-only control has an `aria-label` and shows it in a tooltip, never the native `title` (slow, unstyled, absent on keyboard focus): `<KinetixTooltip label :text>` around a one-off, or `data-kinetix-tooltip` (no value: it shows the `aria-label`) under one `KinetixSharedTooltip` for controls repeated on rows. `tests/js/iconTooltips.spec.ts` enforces it and lists the few exceptions with their reason.
 - Body-teleported layers use the `--kinetix-z-*` variables, never raw `z-50` (a scan spec enforces it).
 - Loading, empty and error states for every async surface.
 

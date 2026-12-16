@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixFocusTrap } from '@/composables/useKinetixFocusTrap';
 import type { KinetixSheetSide } from '@/types/kinetix';
+import KinetixTooltip from './primitives/KinetixTooltip.vue';
 import ScrollArea from './primitives/ScrollArea.vue';
 
 /**
@@ -169,14 +170,16 @@ const enterFromClass = computed(
                                 </p>
                             </div>
                         </slot>
-                        <button
-                            type="button"
-                            class="p-1 shrink-0 rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                            :aria-label="t('kinetix.close')"
-                            @click="close"
-                        >
-                            <X class="size-4" />
-                        </button>
+                        <KinetixTooltip label :text="t('kinetix.close')">
+                            <button
+                                type="button"
+                                class="p-1 shrink-0 rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                                :aria-label="t('kinetix.close')"
+                                @click="close"
+                            >
+                                <X class="size-4" />
+                            </button>
+                        </KinetixTooltip>
                     </div>
 
                     <!-- `-mr-3 pr-3` parks the overlay scrollbar in the

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Copy, Plus, X } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import KinetixButton from './KinetixButton.vue';
 import KinetixTimePicker from './KinetixTimePicker.vue';
+import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 import KinetixSwitch from './primitives/KinetixSwitch.vue';
 
 /**
@@ -132,10 +133,16 @@ const applyToAll = (day: string): void => {
 
     emit('update:value', next);
 };
+
+const tooltipArea = ref<HTMLElement | null>(null);
 </script>
 
 <template>
-    <div class="divide-y divide-border rounded-md border border-border">
+    <div
+        ref="tooltipArea"
+        class="divide-y divide-border rounded-md border border-border"
+    >
+        <KinetixSharedTooltip :within="tooltipArea" />
         <div
             v-for="(day, dayIndex) in DAYS"
             :key="day"
@@ -220,6 +227,7 @@ const applyToAll = (day: string): void => {
                             :aria-label="
                                 t('kinetix.business_hours_remove_range')
                             "
+                            data-kinetix-tooltip
                             @click="removeRange(day, index)"
                         >
                             <template #icon><X /></template>
