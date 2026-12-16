@@ -47,6 +47,18 @@ describe('KinetixConfirmModal', () => {
         expect(chip()?.outerHTML).toContain('triangle-alert');
     });
 
+    it('keeps a title of several lines clear of the close button', async () => {
+        const w = mountModal({
+            heading: 'Subscribe to the Professional plan?',
+        });
+        await w.vm.$nextTick();
+
+        const heading = document.body.querySelector('h2')!;
+        expect(heading.classList).toContain('pr-6');
+        expect(heading.classList).toContain('break-words');
+        w.unmount();
+    });
+
     it('emits confirm WITHOUT self-closing — the parent controls `open`', async () => {
         const w = mountModal();
         await w.vm.$nextTick();

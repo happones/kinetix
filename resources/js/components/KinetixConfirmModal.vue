@@ -90,9 +90,11 @@ const confirm = () => {
                 </span>
 
                 <div class="pt-1 min-w-0 flex-1">
+                    <!-- `pr-6` keeps the title clear of the shell's close
+                         button, which sits over this row. -->
                     <h2
                         :id="headingId"
-                        class="text-lg font-semibold tracking-tight leading-none text-foreground"
+                        class="pr-6 text-lg font-semibold tracking-tight leading-tight break-words text-foreground"
                     >
                         {{ heading ?? t('kinetix.confirm_heading') }}
                     </h2>

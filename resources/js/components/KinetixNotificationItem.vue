@@ -86,7 +86,7 @@ const formatTime = (dateStr: string) => time.ago(dateStr);
         <!-- Content -->
         <div class="min-w-0 flex-1" @click="store.markAsRead(notif.id)">
             <p
-                class="text-sm leading-tight font-semibold break-words text-foreground"
+                class="pr-4 text-sm leading-tight font-semibold break-words text-foreground"
                 :class="{ 'font-bold': !notif.read }"
             >
                 {{ notif.title }}

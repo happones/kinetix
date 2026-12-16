@@ -56,6 +56,24 @@ describe('KinetixModal — the shell is always bounded', () => {
         w.unmount();
     });
 
+    it('keeps the first line of the header clear of the close button', async () => {
+        const w = mountModal({ description: 'Sixteen fields' });
+        await w.vm.$nextTick();
+        const title = () => panel().querySelector('h2');
+        const description = () => panel().querySelector('p') as HTMLElement;
+
+        // Both sides while the title is centered, the right one from sm.
+        expect(title()?.className).toContain('px-6 sm:pl-0');
+        expect(description().className).not.toContain('px-6');
+
+        await w.setProps({ title: null });
+        expect(description().className).toContain('px-6 sm:pl-0');
+
+        await w.setProps({ title: 'Long form', showCloseButton: false });
+        expect(title()?.className).not.toContain('px-6');
+        w.unmount();
+    });
+
     it('dismisses on the overlay row, not on the panel', async () => {
         const w = mountModal();
         await w.vm.$nextTick();

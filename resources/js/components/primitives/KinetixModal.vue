@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue';
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixFocusTrap } from '@/composables/useKinetixFocusTrap';
 import KinetixTooltip from './KinetixTooltip.vue';
@@ -90,6 +90,11 @@ const props = withDefaults(
         fullscreen: false,
         placement: 'center',
     },
+);
+
+/** Room for the close button beside the header's first line. */
+const closeButtonGutter = computed(() =>
+    props.showCloseButton ? 'px-6 sm:pl-0' : '',
 );
 
 const isTopAnchored = () => props.placement === 'top' && !props.fullscreen;
@@ -253,7 +258,10 @@ const { headingId } = useKinetixFocusTrap({
                             </button>
                         </KinetixTooltip>
 
-                        <!-- Header: v4 stack (centered on mobile, left on ≥sm). -->
+                        <!-- Header: v4 stack (centered on mobile, left on ≥sm).
+                             Its first line shares the row with the close
+                             button, so it keeps that width free: on both
+                             sides while centered, on the right from sm. -->
                         <slot name="header" :heading-id="headingId">
                             <div
                                 v-if="title || description"
@@ -262,13 +270,15 @@ const { headingId } = useKinetixFocusTrap({
                                 <h2
                                     v-if="title"
                                     :id="headingId"
-                                    class="text-lg font-semibold leading-none"
+                                    class="text-lg font-semibold leading-tight break-words"
+                                    :class="closeButtonGutter"
                                 >
                                     {{ title }}
                                 </h2>
                                 <p
                                     v-if="description"
                                     class="text-sm text-muted-foreground"
+                                    :class="title ? '' : closeButtonGutter"
                                 >
                                     {{ description }}
                                 </p>

@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.328.1] - 2026-12-16
+
+### Fixed
+
+- **Dialogs:** on a phone, a title of more than one line ran under the close button. The confirmation (`KinetixConfirmModal`) and the title of every `KinetixModal` now keep that space free, lines of a long title have room between them, and a very long word wraps instead of leaving the dialog. `KinetixUpgradeModal` gets the same line height and wrapping **(published)**.
+- **Notifications:** a long title no longer touches the button that removes the notification **(published)**.
+
+To get it, re-publish the components: `php artisan vendor:publish --tag=kinetix-components --force`. A dialog of yours that fills the `#header` slot of `KinetixModal` sets its own spacing: give its title `pr-6`.
+
 ## [0.328.0] - 2026-12-16
 
 ### Added

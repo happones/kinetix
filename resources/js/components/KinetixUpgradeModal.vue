@@ -76,7 +76,7 @@ const body = computed(() => {
                 </div>
                 <h2
                     :id="headingId"
-                    class="text-lg font-semibold tracking-tight leading-none"
+                    class="text-lg font-semibold tracking-tight leading-tight max-w-full break-words"
                 >
                     {{ title ?? t('kinetix.plan_upgrade_modal_title') }}
                 </h2>
