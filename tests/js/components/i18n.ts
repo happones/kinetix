@@ -77,6 +77,8 @@ export const i18n = createI18n({
                 billing_monthly: 'Monthly',
                 billing_yearly: 'Yearly',
                 billing_yearly_save: 'Save {percent}%',
+                billing_show_all_features: 'See all {count} features',
+                billing_show_fewer_features: 'Show fewer',
                 billing_subscription_status: 'Subscription status',
                 billing_status: 'Status',
                 billing_expires_on: 'Expires on',

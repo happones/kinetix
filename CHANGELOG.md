@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.327.0] - 2026-12-16
+
+### Added
+
+- **Billing:** `<KinetixPricingTable :visible-features="5">` **(published)** keeps long plans compact: each card shows its first rows and **See all 12 features** opens the rest, in every plan at once so they can be compared. A plan whose rows fit has no button. On a phone the card that was pressed stays in place while the ones above it open. `<KinetixPlanCard>` **(published)** takes `visible-features` too, with `v-model:expanded`.
+- `kinetix.billing_show_all_features` and `kinetix.billing_show_fewer_features` in the 8 locales **(published)**.
+
+### Upgrade notes
+
+- Nothing changes until you pass `visible-features`. Re-publish the components and the translations together.
+
 ## [0.326.0] - 2026-12-16
 
 ### Added

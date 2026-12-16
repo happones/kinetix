@@ -1,4 +1,5 @@
 import { config, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { i18n } from './i18n';
 
@@ -96,6 +97,101 @@ describe('KinetixPlanCard', () => {
         });
 
         expect(wrapper.text()).not.toContain('14-day trial');
+    });
+});
+
+describe('visibleFeatures', () => {
+    const longPlan = (count: number, overrides = {}) => ({
+        ...proPlan,
+        highlightedFeatures: Array.from(
+            { length: count },
+            (_, index) => `Feature ${index + 1}`,
+        ),
+        ...overrides,
+    });
+    const featureLabels = {
+        'capabilities.api': 'API access',
+        'capabilities.sso': 'SSO',
+    };
+    const rows = (wrapper: VueWrapper) =>
+        wrapper.findAll('[data-feature]').map((row) => row.text());
+    const toggle = '[data-test="plan-features-toggle"]';
+
+    it('shows every feature and no button when it is not set', () => {
+        const wrapper = mount(KinetixPlanCard, {
+            props: { plan: longPlan(12), featureLabels },
+        });
+
+        expect(rows(wrapper)).toHaveLength(14);
+        expect(wrapper.find(toggle).exists()).toBe(false);
+    });
+
+    it('opens and closes the rest, counting both kinds of row', async () => {
+        const wrapper = mount(KinetixPlanCard, {
+            props: { plan: longPlan(4), featureLabels, visibleFeatures: 3 },
+        });
+        const button = wrapper.get(toggle);
+
+        expect(rows(wrapper)).toEqual(['Feature 1', 'Feature 2', 'Feature 3']);
+        expect(button.text()).toBe('See all 6 features');
+        expect(button.attributes('aria-expanded')).toBe('false');
+        expect(wrapper.find('ul').attributes('id')).toBe(
+            button.attributes('aria-controls'),
+        );
+
+        await button.trigger('click');
+        expect(rows(wrapper)).toHaveLength(6);
+        expect(rows(wrapper).at(-1)).toBe('SSO');
+        expect(button.text()).toBe('Show fewer');
+        expect(button.attributes('aria-expanded')).toBe('true');
+
+        await button.trigger('click');
+        expect(rows(wrapper)).toHaveLength(3);
+        expect(wrapper.emitted('subscribe')).toBeUndefined();
+    });
+
+    it('cuts inside the capability rows too', () => {
+        const wrapper = mount(KinetixPlanCard, {
+            props: {
+                plan: longPlan(1),
+                featureLabels: { ...featureLabels, a: 'A', b: 'B' },
+                visibleFeatures: 2,
+            },
+        });
+
+        expect(rows(wrapper)).toEqual(['Feature 1', 'API access']);
+    });
+
+    it('shows a single leftover row instead of a button', () => {
+        const wrapper = mount(KinetixPlanCard, {
+            props: { plan: longPlan(6), visibleFeatures: 5 },
+        });
+
+        expect(rows(wrapper)).toHaveLength(6);
+        expect(wrapper.find(toggle).exists()).toBe(false);
+    });
+
+    it('opens every plan of the table at once', async () => {
+        const wrapper = mount(KinetixPricingTable, {
+            props: {
+                plans: [
+                    longPlan(2, { slug: 'small' }),
+                    longPlan(8, { slug: 'medium' }),
+                    longPlan(10, { slug: 'large' }),
+                ],
+                visibleFeatures: 4,
+            },
+        });
+
+        expect(rows(wrapper)).toHaveLength(2 + 4 + 4);
+        // The short plan has nothing to open.
+        expect(wrapper.findAll(toggle)).toHaveLength(2);
+
+        await wrapper.findAll(toggle)[0].trigger('click');
+        expect(rows(wrapper)).toHaveLength(2 + 8 + 10);
+
+        await wrapper.findAll(toggle)[1].trigger('click');
+        expect(rows(wrapper)).toHaveLength(2 + 4 + 4);
     });
 });
 

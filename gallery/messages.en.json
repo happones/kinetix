@@ -253,6 +253,8 @@
         "billing_payment_method_trial_desc": "Your trial doesn't need a card. Add one when you want to subscribe.",
         "billing_cycle": "Billing cycle",
         "billing_yearly_save": "Save {percent}%",
+        "billing_show_all_features": "See all {count} features",
+        "billing_show_fewer_features": "Show fewer",
         "billing_status_active": "Active",
         "billing_status_trialing": "Trial",
         "billing_status_past_due": "Past due",

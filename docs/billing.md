@@ -266,6 +266,20 @@ In PHP, `BillingManager::genericTrialAvailable()` answers for the billable and
 `BillingManager::startsGenericTrial($slug)` for one plan. Hiding the form is
 presentation: `subscribe()` decides on the server whether a card is needed.
 
+#### Long feature lists
+
+By default a plan card lists everything: `highlighted_features`, then the rows of `featureLabels`. To keep the page compact, say how many rows show at first:
+
+```vue
+<KinetixPricingTable :plans="plans" :visible-features="5" />
+```
+
+* The rest opens with **See all 12 features** and closes with **Show fewer**. The number counts the rows of the card, including the capabilities the plan doesn't have.
+* Every plan opens at once, so they can be compared side by side. On a phone, where the cards are stacked, the one that was pressed stays in place.
+* A plan whose rows fit has no button. A single row left over is shown instead of a button.
+
+The first rows are the ones that show, so put what sells the plan first in `highlighted_features`. `<KinetixPlanCard :visible-features="5">` does the same for one card, and `v-model:expanded` opens or closes it from your code.
+
 ---
 
 ## 3. Configuration
@@ -1142,7 +1156,7 @@ All components are token-only (shadcn semantic tokens) and take labels via props
 
 | Component | Purpose |
 |---|---|
-| `KinetixPricingTable` | Responsive grid of plan cards + optional monthly/yearly toggle. `canSubscribe` (a boolean, or a function of the plan) disables the buttons; `disabledReason` says why, above the plans. `selectedSlug` rings a plan, `recommendedSlug` marks one **Recommended for you**, `trialAvailable` offers the no-card trial |
+| `KinetixPricingTable` | Responsive grid of plan cards + optional monthly/yearly toggle. `visibleFeatures` keeps [long feature lists](#long-feature-lists) closed at first. `canSubscribe` (a boolean, or a function of the plan) disables the buttons; `disabledReason` says why, above the plans. `selectedSlug` rings a plan, `recommendedSlug` marks one **Recommended for you**, `trialAvailable` offers the no-card trial |
 | `KinetixPlanCard` | Single plan: price, highlighted features, capability rows via `featureLabels`. `recommended` and `trialAvailable` as above |
 | `KinetixPaymentMethods` | Saved cards + add-card via Stripe Elements. `canManage` (default `true`): when `false`, add/remove are hidden and `kinetix.billing_manage_forbidden` is shown as a note |
 | `KinetixSubscriptionStatus` | Status badge + cancel/resume (only for a Stripe subscription; a no-card trial has none). `canManage` (default `true`): when `false`, cancel/resume are hidden |

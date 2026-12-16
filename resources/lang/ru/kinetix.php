@@ -256,6 +256,8 @@ return [
     'billing_payment_method_trial_desc'       => 'Для пробного периода карта не нужна. Добавьте её, когда захотите оформить подписку.',
     'billing_cycle'                           => 'Период оплаты',
     'billing_yearly_save'                     => 'Скидка :percent%',
+    'billing_show_all_features'               => 'Показать все функции (:count)',
+    'billing_show_fewer_features'             => 'Свернуть',
     'billing_status_active'                   => 'Активна',
     'billing_status_trialing'                 => 'Пробный период',
     'billing_status_past_due'                 => 'Просрочена',

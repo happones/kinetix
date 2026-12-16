@@ -260,6 +260,8 @@ return [
     'billing_payment_method_trial_desc'       => 'Tu prueba no necesita tarjeta. Agrega una cuando quieras suscribirte.',
     'billing_cycle'                           => 'Periodo de facturación',
     'billing_yearly_save'                     => 'Ahorra :percent%',
+    'billing_show_all_features'               => 'Ver las :count características',
+    'billing_show_fewer_features'             => 'Ver menos',
     'billing_status_active'                   => 'Activa',
     'billing_status_trialing'                 => 'Prueba',
     'billing_status_past_due'                 => 'Pago vencido',

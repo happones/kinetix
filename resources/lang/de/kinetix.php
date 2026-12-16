@@ -256,6 +256,8 @@ return [
     'billing_payment_method_trial_desc'              => 'Für Ihre Testphase ist keine Karte nötig. Fügen Sie eine hinzu, wenn Sie ein Abonnement abschließen möchten.',
     'billing_cycle'                                  => 'Abrechnungszeitraum',
     'billing_yearly_save'                            => ':percent% sparen',
+    'billing_show_all_features'                      => 'Alle :count Funktionen anzeigen',
+    'billing_show_fewer_features'                    => 'Weniger anzeigen',
     'billing_status_active'                          => 'Aktiv',
     'billing_status_trialing'                        => 'Testphase',
     'billing_status_past_due'                        => 'Überfällig',

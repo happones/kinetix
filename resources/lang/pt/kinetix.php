@@ -260,6 +260,8 @@ return [
     'billing_payment_method_trial_desc'       => 'Sua avaliação não precisa de cartão. Adicione um quando quiser assinar.',
     'billing_cycle'                           => 'Ciclo de cobrança',
     'billing_yearly_save'                     => 'Economize :percent%',
+    'billing_show_all_features'               => 'Ver os :count recursos',
+    'billing_show_fewer_features'             => 'Ver menos',
     'billing_status_active'                   => 'Ativa',
     'billing_status_trialing'                 => 'Teste',
     'billing_status_past_due'                 => 'Pagamento atrasado',

@@ -2948,6 +2948,35 @@ export const specimens: Specimen[] = [
         },
     },
     {
+        name: 'pricing-table-compact',
+        title: 'Pricing table — long feature lists, closed at first',
+        component: KinetixPricingTable,
+        width: 880,
+        props: {
+            plans: plans.map((plan, index) => ({
+                ...plan,
+                features: { sso: index > 0, audit: index > 1, api: true },
+                highlightedFeatures: [
+                    'Unlimited projects',
+                    'Priority support',
+                    'Custom reports',
+                    'Two-factor sign-in',
+                    'Saved views',
+                    'Import and export',
+                    'Webhooks',
+                ].slice(0, index === 0 ? 3 : 7),
+            })),
+            featureLabels: {
+                api: 'API access',
+                sso: 'SSO',
+                audit: 'Audit log',
+            },
+            currentPlanSlug: 'starter',
+            visibleFeatures: 4,
+            currencySymbol: '$',
+        },
+    },
+    {
         name: 'trial-notice',
         title: 'Trial notice — days and no card',
         component: KinetixTrialNotice,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Check, Loader2, Sparkles, X } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { Check, ChevronDown, Loader2, Sparkles, X } from '@lucide/vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { startsNoCardTrial } from '@/composables/kinetixBillingTrial';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
@@ -57,6 +57,11 @@ const props = withDefaults(
          * is outlined, so the page has one main button instead of several.
          */
         secondary?: boolean;
+        /**
+         * How many feature rows show at first (highlighted features, then
+         * capabilities); the rest open with a button. Unset shows them all.
+         */
+        visibleFeatures?: number | null;
     }>(),
     {
         isActive: false,
@@ -72,12 +77,16 @@ const props = withDefaults(
         trialAvailable: false,
         recommended: false,
         secondary: false,
+        visibleFeatures: null,
     },
 );
 
 const emit = defineEmits<{
     (e: 'subscribe', plan: KinetixPlanData): void;
 }>();
+
+/** Whether the rows past `visibleFeatures` are open. */
+const expanded = defineModel<boolean>('expanded', { default: false });
 
 const { t, locale } = useI18n();
 
@@ -98,6 +107,87 @@ const capabilities = computed(() =>
         granted: hasFeature(path),
     })),
 );
+
+const featureCount = computed(
+    () => props.plan.highlightedFeatures.length + capabilities.value.length,
+);
+
+/**
+ * How many rows the closed card shows, or null when they all fit. A single row
+ * left over is shown too: the button would take the same space.
+ */
+const closedCount = computed(() => {
+    if (props.visibleFeatures == null) {
+        return null;
+    }
+
+    const limit = Math.max(0, Math.floor(props.visibleFeatures));
+
+    return featureCount.value - limit > 1 ? limit : null;
+});
+
+const shownCount = computed(() =>
+    closedCount.value === null || expanded.value
+        ? featureCount.value
+        : closedCount.value,
+);
+
+const shownHighlights = computed(() =>
+    props.plan.highlightedFeatures.slice(0, shownCount.value),
+);
+
+const shownCapabilities = computed(() =>
+    capabilities.value.slice(
+        0,
+        Math.max(0, shownCount.value - props.plan.highlightedFeatures.length),
+    ),
+);
+
+const id = useId();
+const nameId = `kinetix-plan-${id}-name`;
+const listId = `kinetix-plan-${id}-features`;
+const planName = ref<HTMLElement | null>(null);
+
+/**
+ * In a pricing table every card opens and closes together. Stacked on a phone,
+ * the cards above change height too and would push this one away, so it is held
+ * where the reader had it: its name when opening, the button when closing.
+ */
+async function toggleFeatures(event: MouseEvent): Promise<void> {
+    const button = event.currentTarget as HTMLElement;
+    const held = expanded.value ? button : planName.value;
+    const before = held?.getBoundingClientRect().top ?? 0;
+
+    expanded.value = !expanded.value;
+    await nextTick();
+
+    // A frame later, past the browser's own scroll anchoring (not all have it).
+    requestAnimationFrame(() => {
+        const moved = (held?.getBoundingClientRect().top ?? 0) - before;
+
+        if (held?.isConnected && Math.abs(moved) >= 1) {
+            scrollContainer(held).scrollTop += moved;
+        }
+    });
+}
+
+/** What scrolls this card: a layout's own scroll area, else the page. */
+function scrollContainer(element: HTMLElement): Element {
+    for (
+        let parent = element.parentElement;
+        parent && parent !== document.body;
+        parent = parent.parentElement
+    ) {
+        if (
+            parent.scrollHeight > parent.clientHeight &&
+            /auto|scroll/.test(getComputedStyle(parent).overflowY)
+        ) {
+            return parent;
+        }
+    }
+
+    return document.scrollingElement ?? document.documentElement;
+}
 
 function hasFeature(path: string): boolean {
     const value = path
@@ -204,7 +294,12 @@ function confirmFree(): void {
     >
         <CardHeader>
             <CardTitle class="flex items-center justify-between">
-                <span class="text-lg tracking-tight">{{ plan.name }}</span>
+                <span
+                    :id="nameId"
+                    ref="planName"
+                    class="text-lg tracking-tight"
+                    >{{ plan.name }}</span
+                >
                 <span
                     v-if="isActive"
                     class="px-2 py-0.5 font-medium inline-flex w-fit items-center rounded-full border border-transparent bg-primary text-[10px] text-primary-foreground uppercase"
@@ -260,10 +355,11 @@ function confirmFree(): void {
                 }}
             </KinetixBadge>
 
-            <ul class="mt-6 space-y-2.5 text-sm">
+            <ul :id="listId" class="mt-6 space-y-2.5 text-sm">
                 <li
-                    v-for="feature in plan.highlightedFeatures"
+                    v-for="feature in shownHighlights"
                     :key="feature"
+                    data-feature
                     class="gap-2 flex items-start"
                 >
                     <Check class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -273,15 +369,15 @@ function confirmFree(): void {
                 </li>
 
                 <li
-                    v-if="
-                        capabilities.length && plan.highlightedFeatures.length
-                    "
+                    v-if="shownCapabilities.length && shownHighlights.length"
                     class="my-3 border-t border-border/60"
+                    aria-hidden="true"
                 ></li>
 
                 <li
-                    v-for="cap in capabilities"
+                    v-for="cap in shownCapabilities"
                     :key="cap.path"
+                    data-feature
                     class="gap-2 flex items-start"
                 >
                     <Check
@@ -303,6 +399,30 @@ function confirmFree(): void {
                     </span>
                 </li>
             </ul>
+
+            <button
+                v-if="closedCount !== null"
+                type="button"
+                class="mt-3 gap-1 py-1 text-sm font-medium rounded-sm inline-flex items-center text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                :aria-expanded="expanded"
+                :aria-controls="listId"
+                :aria-describedby="nameId"
+                data-test="plan-features-toggle"
+                @click="toggleFeatures"
+            >
+                {{
+                    expanded
+                        ? t('kinetix.billing_show_fewer_features')
+                        : t('kinetix.billing_show_all_features', {
+                              count: featureCount,
+                          })
+                }}
+                <ChevronDown
+                    class="size-4 shrink-0 transition-transform motion-reduce:transition-none"
+                    :class="{ 'rotate-180': expanded }"
+                    aria-hidden="true"
+                />
+            </button>
         </CardContent>
 
         <CardFooter>

@@ -256,6 +256,8 @@ return [
     'billing_payment_method_trial_desc'       => 'トライアルにカードは不要です。登録したいときに追加してください。',
     'billing_cycle'                           => '請求サイクル',
     'billing_yearly_save'                     => ':percent% お得',
+    'billing_show_all_features'               => ':count 件の機能をすべて表示',
+    'billing_show_fewer_features'             => '表示を減らす',
     'billing_status_active'                   => '有効',
     'billing_status_trialing'                 => 'トライアル',
     'billing_status_past_due'                 => '支払い期限切れ',

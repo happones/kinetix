@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { KinetixPlanData } from '@/types/kinetix';
 import KinetixAlert from './KinetixAlert.vue';
@@ -34,6 +34,12 @@ const props = withDefaults(
          * `trialAvailable`): plans with trial days then offer the trial.
          */
         trialAvailable?: boolean;
+        /**
+         * How many feature rows each plan shows at first, for a compact page.
+         * A button opens the rest, in every plan at once so they can be
+         * compared. Unset shows them all.
+         */
+        visibleFeatures?: number | null;
     }>(),
     {
         plans: () => [],
@@ -49,6 +55,7 @@ const props = withDefaults(
         disabledReason: null,
         recommendedSlug: null,
         trialAvailable: false,
+        visibleFeatures: null,
     },
 );
 
@@ -56,6 +63,9 @@ const emit = defineEmits<{
     (e: 'subscribe', plan: KinetixPlanData): void;
     (e: 'update:cycle', cycle: 'monthly' | 'yearly'): void;
 }>();
+
+/** Open or closed for every card: they are read side by side. */
+const featuresExpanded = ref(false);
 
 const allowed = (plan: KinetixPlanData): boolean =>
     typeof props.canSubscribe === 'function'
@@ -192,6 +202,7 @@ const columns = computed(() => {
             <KinetixPlanCard
                 v-for="plan in plans"
                 :key="plan.slug"
+                v-model:expanded="featuresExpanded"
                 :plan="plan"
                 :cycle="cycle"
                 :currency-symbol="currencySymbol"
@@ -215,6 +226,7 @@ const columns = computed(() => {
                         : null
                 "
                 :show-trial="showPlanTrials"
+                :visible-features="visibleFeatures"
                 @subscribe="emit('subscribe', $event)"
             />
         </div>

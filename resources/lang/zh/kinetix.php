@@ -256,6 +256,8 @@ return [
     'billing_payment_method_trial_desc'       => '试用无需银行卡。想订阅时再添加即可。',
     'billing_cycle'                           => '计费周期',
     'billing_yearly_save'                     => '节省 :percent%',
+    'billing_show_all_features'               => '查看全部 :count 项功能',
+    'billing_show_fewer_features'             => '收起',
     'billing_status_active'                   => '有效',
     'billing_status_trialing'                 => '试用',
     'billing_status_past_due'                 => '逾期',

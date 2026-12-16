@@ -260,6 +260,8 @@ return [
     'billing_payment_method_trial_desc'       => 'Votre essai ne nécessite pas de carte. Ajoutez-en une quand vous voudrez vous abonner.',
     'billing_cycle'                           => 'Période de facturation',
     'billing_yearly_save'                     => 'Économisez :percent%',
+    'billing_show_all_features'               => 'Voir les :count fonctionnalités',
+    'billing_show_fewer_features'             => 'Voir moins',
     'billing_status_active'                   => 'Actif',
     'billing_status_trialing'                 => 'Essai',
     'billing_status_past_due'                 => 'En retard',
