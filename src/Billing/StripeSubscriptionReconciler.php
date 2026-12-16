@@ -32,7 +32,7 @@ final class StripeSubscriptionReconciler
      *
      * @var list<string>
      */
-    private const NOT_LIVE = ['canceled', 'incomplete', 'incomplete_expired'];
+    public const NOT_LIVE = ['canceled', 'incomplete', 'incomplete_expired'];
 
     public function __construct(private readonly Model $billable, private readonly string $type) {}
 

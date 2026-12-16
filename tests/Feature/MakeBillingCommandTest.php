@@ -36,7 +36,9 @@ class MakeBillingCommandTest extends TestCase
         // A member without billing.manage sees the page but none of its writes.
         $this->assertStringContainsString('KinetixBillingAbilities', $contents);
         $this->assertStringContainsString('can: KinetixBillingAbilities;', $contents);
-        $this->assertStringContainsString(':can-subscribe="!plansLocked && can.manage"', $contents);
+        $this->assertStringContainsString(':can-subscribe="canSubscribe"', $contents);
+        $this->assertStringContainsString('props.can.manage && (!props.plansLocked || plan.slug === props.subscription?.trialPlan)', $contents);
+        $this->assertStringContainsString(':trial-plan-slug="subscription?.trialPlan ?? null"', $contents);
         $this->assertStringContainsString("t('kinetix.billing_manage_forbidden')", $contents);
         $this->assertSame(2, substr_count($contents, ':can-manage="can.manage"'));
 

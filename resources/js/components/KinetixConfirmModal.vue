@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { AlertTriangle } from '@lucide/vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { resolveIcon } from '@/composables/useKinetixIcons';
 import { actionButtonVariant } from '@/composables/useKinetixShadcnVariants';
 import { statusSoftClass } from '@/composables/useKinetixStatusColor';
 import KinetixButton from './KinetixButton.vue';
@@ -46,6 +48,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
+/** The action's `modalIcon()`; the warning triangle when it sets none. */
+const chipIcon = computed(() => resolveIcon(props.icon) ?? AlertTriangle);
+
 const cancel = () => {
     if (props.processing) {
         return; // can't dismiss while the action is running
@@ -77,7 +82,11 @@ const confirm = () => {
                     class="h-10 w-10 flex shrink-0 items-center justify-center rounded-full"
                     :class="statusSoftClass(color)"
                 >
-                    <AlertTriangle class="h-5 w-5" />
+                    <component
+                        :is="chipIcon"
+                        class="h-5 w-5"
+                        aria-hidden="true"
+                    />
                 </span>
 
                 <div class="pt-1 min-w-0 flex-1">

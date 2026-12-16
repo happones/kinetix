@@ -234,6 +234,33 @@ class BillingStripeReconcileTest extends TestCase
         $this->assertSame([['customer' => 'cus_team', 'limit' => 100]], ReconcileTeam::$client->subscriptions->calls);
     }
 
+    public function test_an_overdue_subscription_is_paid_up_or_refused_but_never_replaced_by_a_trial(): void
+    {
+        config(['kinetix.billing.trial_generic' => true]);
+        Plan::query()->where('slug', 'team')->update(['trial_days' => 14]);
+
+        $team = $this->team();
+        $this->localRow($team, 'sub_live', 'past_due');
+        $this->stripeHolds([$this->stripeSubscription('sub_live', 'past_due')]);
+
+        try {
+            BillingManager::for($team)->subscribe('team');
+            $this->fail('An overdue subscription must be paid first.');
+        } catch (BillingActionException $e) {
+            $this->assertSame((string) __('kinetix.billing_subscription_needs_attention'), $e->getMessage());
+        }
+
+        $this->assertNull($team->fresh()->trial_ends_at);
+
+        // Paid since, with the webhook lost: a change of plan.
+        $this->stripeHolds([$this->stripeSubscription('sub_live', 'active')]);
+        BillingManager::for($team->fresh())->subscribe('team');
+
+        $this->assertSame(['swap:sub_live:price_team_m'], ReconcileSubscription::$calls);
+        $this->assertNull($team->fresh()->trial_taken_at);
+        $this->assertSame([], ReconcileTeam::$created);
+    }
+
     public function test_a_subscription_canceled_locally_but_live_in_stripe_is_mirrored_back(): void
     {
         $team = $this->team();

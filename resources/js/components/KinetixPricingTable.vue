@@ -35,6 +35,11 @@ const props = withDefaults(
          */
         trialAvailable?: boolean;
         /**
+         * The plan a no-card trial is running on (`subscription.trialPlan`).
+         * Its card offers to subscribe instead of only saying it is current.
+         */
+        trialPlanSlug?: string | null;
+        /**
          * How many feature rows each plan shows at first, for a compact page.
          * A button opens the rest, in every plan at once so they can be
          * compared. Unset shows them all.
@@ -55,6 +60,7 @@ const props = withDefaults(
         disabledReason: null,
         recommendedSlug: null,
         trialAvailable: false,
+        trialPlanSlug: null,
         visibleFeatures: null,
     },
 );
@@ -105,12 +111,14 @@ const yearlySaving = computed(() => {
 
 /**
  * The plan the page points at: the recommended one, else the one the visitor
- * came to choose, else the featured one. The others get an outlined button.
- * None when it is the plan the billable is already on.
+ * came to choose, else the one being tried, else the featured one. The others
+ * get an outlined button. The plan the billable already pays for never counts.
  */
 const highlightedSlug = computed(() => {
     const offered = props.plans.filter(
-        (plan) => plan.slug !== props.currentPlanSlug,
+        (plan) =>
+            plan.slug !== props.currentPlanSlug ||
+            plan.slug === props.trialPlanSlug,
     );
     const bySlug = (slug: string | null) =>
         offered.find((plan) => slug !== null && plan.slug === slug);
@@ -118,6 +126,7 @@ const highlightedSlug = computed(() => {
     return (
         bySlug(props.recommendedSlug) ??
         bySlug(props.selectedSlug) ??
+        bySlug(props.trialPlanSlug) ??
         offered.find((plan) => plan.isFeatured)
     )?.slug;
 });
@@ -218,6 +227,9 @@ const columns = computed(() => {
                     plan.slug !== highlightedSlug
                 "
                 :trial-available="trialAvailable"
+                :trialing="
+                    trialPlanSlug !== null && plan.slug === trialPlanSlug
+                "
                 :loading="loading"
                 :can-subscribe="!loading && allowed(plan)"
                 :disabled-reason-id="

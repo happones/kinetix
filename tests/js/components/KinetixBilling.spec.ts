@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { i18n } from './i18n';
 
 config.global.plugins = [i18n];
+import KinetixConfirmModal from '@/components/KinetixConfirmModal.vue';
 import KinetixInvoicesTable from '@/components/KinetixInvoicesTable.vue';
 import KinetixPaymentMethods from '@/components/KinetixPaymentMethods.vue';
 import KinetixPlanCard from '@/components/KinetixPlanCard.vue';
@@ -97,6 +98,67 @@ describe('KinetixPlanCard', () => {
         });
 
         expect(wrapper.text()).not.toContain('14-day trial');
+    });
+});
+
+describe('the plan being tried', () => {
+    const otherPlan = { ...proPlan, slug: 'other', name: 'Other' };
+    const mountTable = (props = {}) =>
+        mount(KinetixPricingTable, {
+            props: {
+                plans: [otherPlan, proPlan],
+                currentPlanSlug: proPlan.slug,
+                trialPlanSlug: proPlan.slug,
+                ...props,
+            },
+        });
+    const trialCard = (wrapper: VueWrapper) =>
+        wrapper.findAllComponents(KinetixPlanCard)[1];
+
+    it('offers to subscribe, once confirmed', async () => {
+        const wrapper = mountTable();
+        const card = trialCard(wrapper);
+
+        expect(card.text()).toContain('Trial');
+        expect(card.text()).not.toContain('Current plan');
+        // The main button of the page when nothing else is suggested.
+        expect(card.props('secondary')).toBe(false);
+
+        const button = card.get('button');
+        expect(button.text()).toBe('Subscribe');
+        await button.trigger('click');
+        expect(wrapper.emitted('subscribe')).toBeUndefined();
+
+        const modal = card.findComponent(KinetixConfirmModal);
+        expect(modal.props('open')).toBe(true);
+        expect(modal.props('heading')).toBe(
+            `Subscribe to the ${proPlan.name} plan now?`,
+        );
+
+        modal.vm.$emit('confirm');
+        expect(wrapper.emitted('subscribe')).toEqual([[proPlan]]);
+    });
+
+    it('is the only one that can be chosen while plans are locked', () => {
+        const wrapper = mountTable({
+            canSubscribe: (plan: { slug: string }) =>
+                plan.slug === proPlan.slug,
+            disabledReason: 'Locked.',
+        });
+        const [other, tried] = wrapper.findAllComponents(KinetixPlanCard);
+
+        expect(other.get('button').attributes('disabled')).toBeDefined();
+        expect(tried.get('button').attributes('disabled')).toBeUndefined();
+        expect(
+            tried.get('button').attributes('aria-describedby'),
+        ).toBeUndefined();
+    });
+
+    it('stays the current plan, with no button, without a trial', () => {
+        const card = trialCard(mountTable({ trialPlanSlug: null }));
+
+        expect(card.text()).toContain('Current plan');
+        expect(card.find('button').exists()).toBe(false);
     });
 });
 

@@ -48,6 +48,11 @@ const props = withDefaults(
          */
         trialAvailable?: boolean;
         /**
+         * A no-card trial of this plan is running: the card says so and offers
+         * to subscribe, after a confirmation, instead of "Current plan".
+         */
+        trialing?: boolean;
+        /**
          * The plan suggested for this billable: it says "Recommended for you"
          * in place of the featured badge.
          */
@@ -75,6 +80,7 @@ const props = withDefaults(
         featureLabels: () => ({}),
         currentPrice: null,
         trialAvailable: false,
+        trialing: false,
         recommended: false,
         secondary: false,
         visibleFeatures: null,
@@ -232,17 +238,52 @@ const ctaLabel = computed(() => {
         return t('kinetix.billing_start_trial');
     }
 
+    if (convertsTrial.value) {
+        return t('kinetix.billing_subscribe');
+    }
+
     return (props.plan.monthlyPrice ?? 0) > (props.currentPrice ?? 0)
         ? t('kinetix.billing_upgrade')
         : t('kinetix.billing_switch_plan');
 });
 
+/** The plan is being tried without a card, and can be paid for from here. */
+const convertsTrial = computed(() => props.trialing && !props.plan.isFree);
+
 /**
- * Moving to a free plan cancels the paid subscription at once, so it asks
- * first. A free plan that is not the active one only shows to a paying
- * billable; every other choice goes through checkout and needs no extra step.
+ * Two choices cost something at once, so they ask first: a free plan cancels
+ * the paid subscription, and subscribing to the plan being tried ends the
+ * trial and charges. A free plan that is not the active one only shows to a
+ * paying billable; every other choice needs no extra step.
  */
-const confirmingFree = ref(false);
+const confirming = ref(false);
+
+const confirmation = computed(() => {
+    const plan = { plan: props.plan.name };
+
+    if (convertsTrial.value) {
+        return {
+            color: 'primary',
+            icon: 'credit-card',
+            heading: t('kinetix.billing_trial_subscribe_confirm_title', plan),
+            description: t(
+                'kinetix.billing_trial_subscribe_confirm_description',
+                plan,
+            ),
+            submitLabel: t('kinetix.billing_subscribe'),
+            cancelLabel: t('kinetix.billing_keep_trial'),
+        };
+    }
+
+    return {
+        color: 'warning',
+        icon: null,
+        heading: t('kinetix.billing_switch_free_confirm_title', plan),
+        description: t('kinetix.billing_switch_free_confirm_description', plan),
+        submitLabel: t('kinetix.billing_switch_plan'),
+        cancelLabel: t('kinetix.billing_keep_subscription'),
+    };
+});
 
 /** This card's button was the one pressed: only it shows the spinner. */
 const chosen = ref(false);
@@ -262,8 +303,8 @@ function subscribe(): void {
 }
 
 function choose(): void {
-    if (props.plan.isFree) {
-        confirmingFree.value = true;
+    if (props.plan.isFree || convertsTrial.value) {
+        confirming.value = true;
 
         return;
     }
@@ -271,8 +312,8 @@ function choose(): void {
     subscribe();
 }
 
-function confirmFree(): void {
-    confirmingFree.value = false;
+function confirm(): void {
+    confirming.value = false;
     subscribe();
 }
 </script>
@@ -304,7 +345,11 @@ function confirmFree(): void {
                     v-if="isActive"
                     class="px-2 py-0.5 font-medium inline-flex w-fit items-center rounded-full border border-transparent bg-primary text-[10px] text-primary-foreground uppercase"
                 >
-                    {{ t('kinetix.billing_current_plan') }}
+                    {{
+                        convertsTrial
+                            ? t('kinetix.billing_trial')
+                            : t('kinetix.billing_current_plan')
+                    }}
                 </span>
                 <span
                     v-else-if="recommended"
@@ -427,7 +472,7 @@ function confirmFree(): void {
 
         <CardFooter>
             <div
-                v-if="isActive"
+                v-if="isActive && !convertsTrial"
                 class="min-h-10 px-4 py-2 text-sm font-medium flex w-full items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-center text-primary"
             >
                 {{ t('kinetix.billing_current_plan') }}
@@ -457,22 +502,10 @@ function confirmFree(): void {
         </CardFooter>
 
         <KinetixConfirmModal
-            :open="confirmingFree"
-            color="warning"
-            :heading="
-                t('kinetix.billing_switch_free_confirm_title', {
-                    plan: plan.name,
-                })
-            "
-            :description="
-                t('kinetix.billing_switch_free_confirm_description', {
-                    plan: plan.name,
-                })
-            "
-            :submit-label="t('kinetix.billing_switch_plan')"
-            :cancel-label="t('kinetix.billing_keep_subscription')"
-            @update:open="confirmingFree = $event"
-            @confirm="confirmFree"
+            v-bind="confirmation"
+            :open="confirming"
+            @update:open="confirming = $event"
+            @confirm="confirm"
         />
     </Card>
 </template>

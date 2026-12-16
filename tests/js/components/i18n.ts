@@ -77,6 +77,12 @@ export const i18n = createI18n({
                 billing_monthly: 'Monthly',
                 billing_yearly: 'Yearly',
                 billing_yearly_save: 'Save {percent}%',
+                billing_subscribe: 'Subscribe',
+                billing_keep_trial: 'Keep the trial',
+                billing_trial_subscribe_confirm_title:
+                    'Subscribe to the {plan} plan now?',
+                billing_trial_subscribe_confirm_description:
+                    'Your free trial ends and the {plan} plan is charged from today.',
                 billing_show_all_features: 'See all {count} features',
                 billing_show_fewer_features: 'Show fewer',
                 billing_subscription_status: 'Subscription status',

@@ -470,14 +470,14 @@ class BillingManager
     /**
      * Whether the billable can still start a generic (card-less) trial: the
      * mode is on, some paid plan offers trial days, the trial is unused and
-     * there is no subscription. A free plan never starts one, whatever its
-     * trial days. What the billing page's "no payment method
-     * required" notice needs; the mode flag alone showed it to every team,
+     * there is no subscription, not even one with a payment overdue. A free
+     * plan never starts one, whatever its trial days. What the billing page's
+     * "no payment method required" notice needs; the mode flag alone showed it to every team,
      * including ones with no plan to trial.
      */
     public function genericTrialAvailable(): bool
     {
-        if (! $this->isTrialGenericEnabled() || $this->subscribed() || $this->hasAlreadyUsedTrial()) {
+        if (! $this->isTrialGenericEnabled() || $this->holdsSubscription() || $this->hasAlreadyUsedTrial()) {
             return false;
         }
 
@@ -830,6 +830,21 @@ class BillingManager
         return is_object($subscription) && method_exists($subscription, 'valid') && $subscription->valid();
     }
 
+    /**
+     * Whether there is a subscription a trial must not replace: one the
+     * billable is on, or one Stripe still holds with a payment overdue.
+     */
+    protected function holdsSubscription(): bool
+    {
+        if ($this->subscribed()) {
+            return true;
+        }
+
+        $subscription = $this->subscription();
+
+        return is_object($subscription) && CurrentSubscription::open($subscription);
+    }
+
     protected function hasDefaultPaymentMethod(): bool
     {
         return method_exists($this->billable, 'hasDefaultPaymentMethod')
@@ -946,6 +961,11 @@ class BillingManager
         return $plan;
     }
 
+    /**
+     * A trial is for a billable with no subscription. One that pays and never
+     * took a trial changes plan like any other: starting the trial cancelled
+     * the subscription it was paying for.
+     */
     protected function shouldUseGenericTrial(Plan $plan): bool
     {
         if (! $this->isTrialGenericEnabled()) {
@@ -956,7 +976,7 @@ class BillingManager
             return false;
         }
 
-        return ! $this->hasAlreadyUsedTrial();
+        return ! $this->hasAlreadyUsedTrial() && ! $this->holdsSubscription();
     }
 
     protected function cancelActiveSubscription(): void
@@ -970,7 +990,6 @@ class BillingManager
 
     protected function startGenericTrial(string $planSlug, Plan $plan): void
     {
-        $this->cancelActiveSubscription();
         $this->setGenericTrialData($plan->trial_days, $planSlug);
     }
 
@@ -984,6 +1003,12 @@ class BillingManager
 
         if ($this->subscribed()) {
             $this->swapExistingSubscription($priceId);
+
+            // In this mode the plan is read from a running trial first, so one
+            // left on would hide the plan just paid for.
+            if ($this->isTrialGenericEnabled()) {
+                $this->clearGenericTrialIfActive();
+            }
 
             return;
         }
@@ -1255,7 +1280,7 @@ class BillingManager
             return;
         }
 
-        if ($this->hasAlreadyUsedTrial()) {
+        if ($this->hasAlreadyUsedTrial() && ! $this->isOnGenericTrial()) {
             throw BillingActionException::trialAlreadyUsed();
         }
 

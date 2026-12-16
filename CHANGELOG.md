@@ -13,6 +13,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.328.0] - 2026-12-16
+
+### Added
+
+- **Billing:** during a no-card trial, the plan being tried has a **Subscribe** button, so the customer can pay for it without waiting for the trial to end. It asks first: the trial ends and the plan is charged from that day. `<KinetixPricingTable :trial-plan-slug>` and `<KinetixPlanCard :trialing>` **(published)**; `kinetix:make-billing` generates a page that passes it. With `lock_plans_during_trial`, that plan is the only one that can be chosen.
+- `kinetix.billing_subscribe`, `billing_keep_trial`, `billing_trial_subscribe_confirm_title` and `billing_trial_subscribe_confirm_description` in the 8 locales **(published)**.
+
+### Fixed
+
+- **Billing:** with `billing.trial_generic` on, a paying customer that had never taken a trial had its subscription **canceled** and a free trial started when it picked a plan with `trial_days`. It now changes plan like any other, and its trial stays unused. A subscription with a payment overdue (`past_due`, `unpaid`, `paused`) is not replaced by a trial either: `trialAvailable` is false and the customer is asked to settle it.
+- **Billing:** changing plan on an existing subscription ends a no-card trial still running. The plan is read from the trial first, so the one just paid for did not show until the trial ended.
+- **Billing:** subscribing without a card during the trial said the trial was already used. It now asks for a payment method.
+- **Actions:** `->modalIcon()` had no effect: the confirmation always showed the warning triangle. It shows the icon set, and the triangle when there is none **(published)**.
+- The notice shown while plans are locked says "You can choose **another** plan once it ends" **(published)**.
+
+### Upgrade notes
+
+- Re-publish the components and the translations together. The billing page belongs to your app: to get the button, add `:trial-plan-slug="subscription?.trialPlan ?? null"` to its `<KinetixPricingTable>`. If you lock plans during the trial, also change `can-subscribe` to `(plan) => can.manage && (!plansLocked || plan.slug === subscription?.trialPlan)`.
+- To find customers affected by the canceled subscriptions, look for billables with `trial_taken_at` set and a subscription whose `ends_at` was set about the same time. One still in its grace period can be resumed from the billing page, or by subscribing again.
+- If you extend `BillingManager`, the new protected method is `holdsSubscription()`.
+
 ## [0.327.0] - 2026-12-16
 
 ### Added

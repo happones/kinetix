@@ -132,6 +132,10 @@ const billing = useKinetixBilling({
   downloadInvoice: (id: string) => `/billing/invoices/${id}/download`,
 });
 
+// With plans locked, the plan being tried can still be subscribed to.
+const canSubscribe = (plan: KinetixPlanData) =>
+  props.can.manage && (!props.plansLocked || plan.slug === props.subscription?.trialPlan);
+
 const subscribe = (plan: KinetixPlanData) => {
   billing.subscribe(
     plan.slug,
@@ -161,7 +165,8 @@ const subscribe = (plan: KinetixPlanData) => {
       :loading="billing.processing.value"
       :trial-available="trialAvailable"
       :show-plan-trials="!trialGeneric || trialAvailable"
-      :can-subscribe="!plansLocked && can.manage"
+      :trial-plan-slug="subscription?.trialPlan ?? null"
+      :can-subscribe="canSubscribe"
       :disabled-reason="!can.manage
         ? t('kinetix.billing_manage_forbidden')
         : plansLocked ? t('kinetix.billing_plans_locked_during_trial') : null"

@@ -36,6 +36,17 @@ describe('KinetixConfirmModal', () => {
         document.body.innerHTML = '';
     });
 
+    it('shows the icon it is given, else the warning triangle', async () => {
+        const w = mountModal({ icon: 'credit-card' });
+        await w.vm.$nextTick();
+        const chip = () => document.body.querySelector('svg.h-5');
+
+        expect(chip()?.outerHTML).toContain('credit-card');
+
+        await w.setProps({ icon: null });
+        expect(chip()?.outerHTML).toContain('triangle-alert');
+    });
+
     it('emits confirm WITHOUT self-closing — the parent controls `open`', async () => {
         const w = mountModal();
         await w.vm.$nextTick();

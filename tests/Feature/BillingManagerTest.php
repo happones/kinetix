@@ -146,6 +146,12 @@ class FakeBillable extends Model
         return $this->trial_ends_at instanceof Carbon && $this->trial_ends_at->isFuture();
     }
 
+    public function trialEndsIn(int $days, string $plan = 'pro'): void
+    {
+        $this->isGenericTrial = true;
+        $this->forceFill(['trial_plan' => $plan, 'trial_ends_at' => now()->addDays($days), 'trial_taken_at' => now()->subDay()])->save();
+    }
+
     public function trialEndsAt(string $type = 'default'): ?Carbon
     {
         return $this->trial_ends_at ?? $this->getAttribute('trial_ends_at');
@@ -800,27 +806,108 @@ class BillingManagerTest extends TestCase
         BillingManager::for($billable)->subscribe('paid-plan-2', null);
     }
 
-    public function test_generic_trial_subscribe_cancels_existing_stripe_subscription(): void
+    public function test_a_paying_billable_changes_plan_instead_of_starting_a_trial(): void
     {
         config(['kinetix.billing.trial_generic' => true]);
 
         $billable               = FakeBillable::create();
         $billable->isSubscribed = true;
         $billable->sub          = new FakeStripeSubscription;
+        $this->trialPlan();
 
-        $plan = Plan::create([
+        $manager = BillingManager::for($billable);
+        $this->assertFalse($manager->startsGenericTrial('pro-trial'));
+        $this->assertFalse($manager->genericTrialAvailable());
+
+        $manager->subscribe('pro-trial');
+
+        // Not cancelled, and the trial stays unused.
+        $this->assertSame(['swap:price_pro_trial'], $billable->sub->calls);
+        $this->assertNull($billable->getAttribute('trial_ends_at'));
+        $this->assertNull($billable->getAttribute('trial_taken_at'));
+    }
+
+    public function test_an_overdue_subscription_does_not_start_a_trial(): void
+    {
+        config(['kinetix.billing.trial_generic' => true]);
+        $this->trialPlan();
+
+        foreach (['past_due' => false, 'unpaid' => false, 'paused' => false, 'canceled' => true, 'incomplete' => true] as $status => $trial) {
+            $billable                     = new FakeBillable;
+            $billable->sub                = new FakeStripeSubscription;
+            $billable->sub->stripe_status = $status;
+
+            $manager = BillingManager::for($billable);
+            $this->assertSame($trial, $manager->startsGenericTrial('pro-trial'), $status);
+            $this->assertSame($trial, $manager->genericTrialAvailable(), $status);
+        }
+    }
+
+    public function test_paying_for_a_plan_ends_a_trial_running_next_to_a_subscription(): void
+    {
+        config(['kinetix.billing.trial_generic' => true]);
+
+        // What starting a trial used to leave: the subscription cancelled at
+        // the end of its period, and the trial running.
+        $billable               = FakeBillable::create();
+        $billable->isSubscribed = true;
+        $billable->sub          = new FakeStripeSubscription(grace: true);
+        $billable->trialEndsIn(10);
+
+        BillingManager::for($billable)->subscribe('pro');
+
+        $this->assertSame(['resume', 'swap:price_pro_m'], $billable->sub->calls);
+        $this->assertNull($billable->getAttribute('trial_ends_at'));
+        $this->assertNull($billable->getAttribute('trial_plan'));
+        $this->assertNotNull($billable->getAttribute('trial_taken_at'));
+    }
+
+    public function test_changing_plan_leaves_the_trial_columns_alone_without_no_card_trials(): void
+    {
+        $billable               = FakeBillable::create();
+        $billable->isSubscribed = true;
+        $billable->sub          = new FakeStripeSubscription;
+        $billable->trialEndsIn(10);
+
+        BillingManager::for($billable)->subscribe('pro');
+
+        $this->assertSame(['swap:price_pro_m'], $billable->sub->calls);
+        $this->assertNotNull($billable->fresh()?->getAttribute('trial_ends_at'));
+    }
+
+    public function test_subscribing_without_a_card_during_the_trial_asks_for_one(): void
+    {
+        config(['kinetix.billing.trial_generic' => true]);
+
+        $billable = new class extends FakeBillable
+        {
+            public function hasDefaultPaymentMethod(): bool
+            {
+                return false;
+            }
+        };
+        $billable->trialEndsIn(10);
+
+        try {
+            BillingManager::for($billable)->subscribe('pro');
+            $this->fail('A card is needed to subscribe.');
+        } catch (BillingActionException $e) {
+            $this->assertSame((string) __('kinetix.billing_payment_required'), $e->getMessage());
+        }
+
+        $this->assertNotNull($billable->getAttribute('trial_ends_at'));
+        $this->assertSame([], $billable->calls);
+    }
+
+    private function trialPlan(): Plan
+    {
+        return Plan::create([
             'name'                    => 'Pro Trial',
             'slug'                    => 'pro-trial',
             'monthly_price'           => 29,
             'stripe_monthly_price_id' => 'price_pro_trial',
             'trial_days'              => 14,
         ]);
-
-        BillingManager::for($billable)->subscribe('pro-trial');
-
-        $this->assertContains('cancel', $billable->sub->calls);
-        $this->assertSame('pro-trial', $billable->getAttribute('trial_plan'));
-        $this->assertTrue($billable->getAttribute('trial_ends_at')->isFuture());
     }
 
     public function test_subscription_data_includes_trial_plan(): void

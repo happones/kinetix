@@ -2998,6 +2998,19 @@ export const specimens: Specimen[] = [
         },
     },
     {
+        name: 'pricing-table-trialing',
+        title: 'Pricing table — during the no-card trial',
+        component: KinetixPricingTable,
+        width: 880,
+        props: {
+            plans,
+            currentPlanSlug: 'pro',
+            trialPlanSlug: 'pro',
+            cycle: 'monthly',
+            currencySymbol: '$',
+        },
+    },
+    {
         name: 'stats-widget',
         title: 'Stats overview widget',
         component: KinetixStatsOverviewWidget,

@@ -207,13 +207,14 @@ Users get trial access immediately upon registration without providing their pay
     * While the generic trial is active, `HasPlan::currentPlan()` returns the trial plan; once expired, it falls back to the Stripe subscription.
     * `BillingManager::subscriptionData()` includes the `trialPlan` key with the current trial plan slug (or `null`).
     * Plans without `trial_days` create normal Stripe subscriptions as usual (payment method required).
+    * **Only without a subscription**: a billable that already pays changes plan as usual, even if it never took a trial. One with a payment overdue doesn't start a trial either.
     * **One trial per user**: Once `trial_taken_at` is set, the user cannot start another generic trial. Any subsequent subscription attempt will require a payment method and go directly to a paid subscription.
     * **Cancelling doesn't end it**: a generic trial has no Stripe subscription, so `cancel()` leaves it running and the status card offers no **Cancel** (ending it would close the trial for good, with no period paid).
     * **The page says so**: see [The billing page while a trial is on offer](#the-billing-page-while-a-trial-is-on-offer).
 7. **Lock plans during the trial (optional)**: set `KINETIX_BILLING_LOCK_PLANS_DURING_TRIAL=true` to keep the team on its trial until it ends.
     * `subscribe()` refuses any plan with a `BillingActionException` the page shows as a message, so it holds on the server too, not only on screen.
-    * The billing page gets `plansLocked: true`. The scaffolded page passes it to `<KinetixPricingTable :can-subscribe="!plansLocked" :disabled-reason="…">`, which disables the buttons and says why.
-    * A trial **of a plan** (`trial_plan` set) can still subscribe to that plan, since that's how it converts. Leave the option off if your trials are meant to convert at any time.
+    * The billing page gets `plansLocked: true`. The scaffolded page passes it to `<KinetixPricingTable :can-subscribe="…" :disabled-reason="…">`, which disables the buttons and says why.
+    * A trial **of a plan** (`trial_plan` set) can still subscribe to that plan, since that's how it converts, and its card keeps the button. Leave the option off if your trials are meant to convert at any time.
 
 #### The billing page while a trial is on offer
 
@@ -225,7 +226,12 @@ is true, the scaffolded page:
 * Shows **15 days free, no card** on each plan that starts a trial, and its button reads **Start free trial** instead of **Upgrade**.
 * Leaves out the card form, the secure payments note and the empty invoice list, when **every** paid plan starts a trial. If one of them doesn't, the form stays, since that plan is paid for up front. A saved card always shows.
 
-Choosing a plan then answers "Your free trial has started" (`kinetix.billing_trial_started`). During the trial the card form is back, saying that the trial needs no card and one is only added to subscribe. Once the trial is used, the plans stop advertising it.
+Choosing a plan then answers "Your free trial has started" (`kinetix.billing_trial_started`). During the trial:
+
+* The card form is back, saying that the trial needs no card and one is only added to subscribe.
+* The plan being tried says **Trial** and has a **Subscribe** button. It asks first, because the trial ends and the plan is charged from that day.
+
+Once the trial is used, the plans stop advertising it.
 
 Your own page can do the same:
 
@@ -247,6 +253,7 @@ const showPayments = computed(
     <KinetixPricingTable
         :plans="plans"
         :trial-available="trialAvailable"
+        :trial-plan-slug="subscription?.trialPlan ?? null"
         :show-plan-trials="!trialGeneric || trialAvailable"
         @subscribe="subscribe"
     />
@@ -1109,7 +1116,7 @@ $manager->usage();                               // array<UsageMetricData> — s
 $manager->reportUsage(1, $meteredPriceId);        // report to Stripe
 ```
 
-`subscribe()` is smart: a **free** plan cancels the current subscription (downgrade); when `trial_generic` is enabled and the plan has `trial_days`, it sets a generic trial on the billable without creating a Stripe subscription; otherwise a paid plan **swaps** an existing subscription (resuming first if on a grace period) or **creates** a new one (requires a payment method).
+`subscribe()` is smart: a **free** plan cancels the current subscription (downgrade); when `trial_generic` is enabled, the plan has `trial_days` and the billable has neither a subscription nor a used trial, it sets a generic trial on the billable without creating a Stripe subscription; otherwise a paid plan **swaps** an existing subscription (resuming first if on a grace period) or **creates** a new one (requires a payment method).
 
 ### Full method reference
 

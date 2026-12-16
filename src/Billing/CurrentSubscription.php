@@ -55,4 +55,20 @@ final class CurrentSubscription
     {
         return ! method_exists($subscription, 'valid') || $subscription->valid();
     }
+
+    /**
+     * Whether Stripe still holds the subscription though it gives no access:
+     * a payment is overdue (`past_due`, `unpaid`) or it is paused. It is not
+     * over, so nothing may start next to it.
+     */
+    public static function open(object $subscription): bool
+    {
+        $status = $subscription->stripe_status ?? null;
+
+        if (blank($status) || in_array($status, StripeSubscriptionReconciler::NOT_LIVE, true)) {
+            return false;
+        }
+
+        return ($subscription->ends_at ?? null) === null;
+    }
 }
