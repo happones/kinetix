@@ -483,6 +483,26 @@ class BillingHttpTest extends TestCase
         $this->assertSame(['type' => 'error', 'message' => (string) __('kinetix.billing_payment_required')], $this->flashedToast());
     }
 
+    public function test_starting_the_no_card_trial_says_so(): void
+    {
+        config(['kinetix.billing.trial_generic' => true]);
+        Schema::table('http_billables', function (Blueprint $table): void {
+            $table->timestamp('trial_ends_at')->nullable();
+            $table->string('trial_plan')->nullable();
+            $table->timestamp('trial_taken_at')->nullable();
+        });
+        Plan::query()->where('slug', 'pro')->firstOrFail()->update(['trial_days' => 15]);
+        $billable = $this->billable();
+
+        $this->actingAs($billable)
+            ->post(route('billing.subscribe'), ['plan_slug' => 'pro'])
+            ->assertRedirect();
+
+        $this->assertSame(['type' => 'success', 'message' => (string) __('kinetix.billing_trial_started')], $this->flashedToast());
+        $this->assertSame('pro', $billable->fresh()?->getAttribute('trial_plan'));
+        $this->assertSame([], $billable->calls);
+    }
+
     public function test_plans_locked_during_a_trial_are_said_on_the_page_and_refused(): void
     {
         config(['kinetix.billing.trial_generic' => true, 'kinetix.billing.lock_plans_during_trial' => true]);

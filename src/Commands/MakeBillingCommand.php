@@ -57,7 +57,7 @@ class MakeBillingCommand extends Command
 
         $template = <<<'VUE'
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import KinetixPricingTable from '@/components/kinetix/KinetixPricingTable.vue';
 import KinetixPaymentMethods from '@/components/kinetix/KinetixPaymentMethods.vue';
@@ -66,6 +66,7 @@ import KinetixUsageMeters from '@/components/kinetix/KinetixUsageMeters.vue';
 import KinetixInvoicesTable from '@/components/kinetix/KinetixInvoicesTable.vue';
 import KinetixSecurePayments from '@/components/kinetix/KinetixSecurePayments.vue';
 import KinetixTrialNotice from '@/components/kinetix/KinetixTrialNotice.vue';
+import { plansNeedPaymentMethod } from '@/composables/kinetixBillingTrial';
 import { useKinetixBilling } from '@/composables/useKinetixBilling';
 import type {
   KinetixBillingAbilities,
@@ -114,6 +115,13 @@ const selectedPaymentMethodId = ref<string>(
     ?? (props.paymentMethods[0]?.id ?? 'new'),
 );
 
+// Nothing to pay with while every paid plan starts a no-card trial: the card
+// form waits until a plan needs one. A saved card always shows.
+const showPayments = computed(
+  () => props.paymentMethods.length > 0 || plansNeedPaymentMethod(props.plans, props.trialAvailable),
+);
+const showInvoices = computed(() => showPayments.value || props.invoices.length > 0);
+
 // Resolve these with Ziggy `route()` / Wayfinder if you prefer named routes.
 const billing = useKinetixBilling({
   subscribe: '/billing/subscribe',
@@ -134,11 +142,13 @@ const subscribe = (plan: KinetixPlanData) => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-7xl space-y-10 p-8">
+  <div class="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:p-8">
     <header class="space-y-1">
       <h1 class="text-2xl font-bold tracking-tight">{{ t('kinetix.billing_page_title') }}</h1>
       <p class="text-sm text-muted-foreground">{{ t('kinetix.billing_page_description') }}</p>
     </header>
+
+    <KinetixTrialNotice v-if="trialAvailable && can.manage" :plans="plans" />
 
     <KinetixPricingTable
       :plans="plans"
@@ -150,6 +160,7 @@ const subscribe = (plan: KinetixPlanData) => {
       :feature-labels="featureLabels"
       :loading="billing.processing.value"
       :trial-available="trialAvailable"
+      :show-plan-trials="!trialGeneric || trialAvailable"
       :can-subscribe="!plansLocked && can.manage"
       :disabled-reason="!can.manage
         ? t('kinetix.billing_manage_forbidden')
@@ -158,11 +169,10 @@ const subscribe = (plan: KinetixPlanData) => {
       @update:cycle="cycle = $event"
     />
 
-    <KinetixTrialNotice v-if="trialAvailable" />
-
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
-      <div class="lg:col-span-2 space-y-6">
+    <div class="grid grid-cols-1 gap-8" :class="{ 'lg:grid-cols-3': showInvoices }">
+      <div v-if="showInvoices" class="space-y-6 lg:col-span-2">
         <KinetixPaymentMethods
+          v-if="showPayments"
           :payment-methods="paymentMethods"
           :selected-id="selectedPaymentMethodId"
           :default-id="defaultPaymentMethodId ?? undefined"
@@ -170,6 +180,7 @@ const subscribe = (plan: KinetixPlanData) => {
           :setup-client-secret="intent?.client_secret"
           :loading="billing.processing.value"
           :can-manage="can.manage"
+          :description="subscription?.onGenericTrial ? t('kinetix.billing_payment_method_trial_desc') : null"
           @select="selectedPaymentMethodId = $event"
           @remove="billing.removePaymentMethod"
           @added="billing.addPaymentMethod"
@@ -182,8 +193,9 @@ const subscribe = (plan: KinetixPlanData) => {
         />
       </div>
 
-      <div class="space-y-6">
+      <div :class="showInvoices ? 'space-y-6' : 'grid grid-cols-1 items-start gap-6 md:grid-cols-2'">
         <KinetixSubscriptionStatus
+          v-if="subscription || currentPlan || showPayments"
           :subscription="subscription"
           :current-plan-name="currentPlan?.name ?? null"
           :can-manage="can.manage"
@@ -194,7 +206,7 @@ const subscribe = (plan: KinetixPlanData) => {
         <!-- Only renders when a metered plan reports usage (see meteredUsage() on your billable) -->
         <KinetixUsageMeters :metrics="usage" />
 
-        <KinetixSecurePayments />
+        <KinetixSecurePayments v-if="showPayments" />
       </div>
     </div>
   </div>

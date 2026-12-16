@@ -209,11 +209,62 @@ Users get trial access immediately upon registration without providing their pay
     * Plans without `trial_days` create normal Stripe subscriptions as usual (payment method required).
     * **One trial per user**: Once `trial_taken_at` is set, the user cannot start another generic trial. Any subsequent subscription attempt will require a payment method and go directly to a paid subscription.
     * **Cancelling doesn't end it**: a generic trial has no Stripe subscription, so `cancel()` leaves it running and the status card offers no **Cancel** (ending it would close the trial for good, with no period paid).
-    * **The button says so**: the billing page gets `trialAvailable` (generic trials on, no subscription, no trial taken yet, and at least one plan with `trial_days`). Pass it to `<KinetixPricingTable :trial-available="trialAvailable">`, as the scaffolded page does, and each plan with `trial_days` reads **Start a 14-day free trial** instead of **Upgrade**.
+    * **The page says so**: see [The billing page while a trial is on offer](#the-billing-page-while-a-trial-is-on-offer).
 7. **Lock plans during the trial (optional)**: set `KINETIX_BILLING_LOCK_PLANS_DURING_TRIAL=true` to keep the team on its trial until it ends.
     * `subscribe()` refuses any plan with a `BillingActionException` the page shows as a message, so it holds on the server too, not only on screen.
     * The billing page gets `plansLocked: true`. The scaffolded page passes it to `<KinetixPricingTable :can-subscribe="!plansLocked" :disabled-reason="…">`, which disables the buttons and says why.
     * A trial **of a plan** (`trial_plan` set) can still subscribe to that plan, since that's how it converts. Leave the option off if your trials are meant to convert at any time.
+
+#### The billing page while a trial is on offer
+
+The page gets `trialAvailable`: generic trials are on, there is no subscription,
+no trial was taken yet, and at least one **paid** plan has `trial_days`. While it
+is true, the scaffolded page:
+
+* Opens with `<KinetixTrialNotice>`, above the plans: how many days are free and that no card is required. The days come from the plans ("up to 30 days" when they differ).
+* Shows **15 days free, no card** on each plan that starts a trial, and its button reads **Start free trial** instead of **Upgrade**.
+* Leaves out the card form, the secure payments note and the empty invoice list, when **every** paid plan starts a trial. If one of them doesn't, the form stays, since that plan is paid for up front. A saved card always shows.
+
+Choosing a plan then answers "Your free trial has started" (`kinetix.billing_trial_started`). During the trial the card form is back, saying that the trial needs no card and one is only added to subscribe. Once the trial is used, the plans stop advertising it.
+
+Your own page can do the same:
+
+```vue
+<script setup lang="ts">
+import { plansNeedPaymentMethod } from '@/composables/kinetixBillingTrial';
+
+// False only while every paid plan starts a no-card trial.
+const showPayments = computed(
+    () =>
+        props.paymentMethods.length > 0 ||
+        plansNeedPaymentMethod(props.plans, props.trialAvailable),
+);
+</script>
+
+<template>
+    <KinetixTrialNotice v-if="trialAvailable && can.manage" :plans="plans" />
+
+    <KinetixPricingTable
+        :plans="plans"
+        :trial-available="trialAvailable"
+        :show-plan-trials="!trialGeneric || trialAvailable"
+        @subscribe="subscribe"
+    />
+
+    <KinetixPaymentMethods
+        v-if="showPayments"
+        :description="
+            subscription?.onGenericTrial
+                ? t('kinetix.billing_payment_method_trial_desc')
+                : null
+        "
+    />
+</template>
+```
+
+In PHP, `BillingManager::genericTrialAvailable()` answers for the billable and
+`BillingManager::startsGenericTrial($slug)` for one plan. Hiding the form is
+presentation: `subscribe()` decides on the server whether a card is needed.
 
 ---
 

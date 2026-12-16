@@ -20,6 +20,14 @@ class MakeBillingCommandTest extends TestCase
         $contents = File::get($pagePath);
         $this->assertStringContainsString('KinetixPricingTable', $contents);
         $this->assertStringContainsString(':trial-available="trialAvailable"', $contents);
+        // The trial and its days come before the plans, and no card is asked for
+        // while every paid plan starts one.
+        $this->assertStringContainsString('<KinetixTrialNotice v-if="trialAvailable && can.manage" :plans="plans" />', $contents);
+        $this->assertLessThan(strpos($contents, '<KinetixPricingTable'), strpos($contents, '<KinetixTrialNotice'));
+        $this->assertStringContainsString('plansNeedPaymentMethod(props.plans, props.trialAvailable)', $contents);
+        $this->assertStringContainsString('v-if="showPayments"', $contents);
+        // A used-up no-card trial is not advertised again.
+        $this->assertStringContainsString(':show-plan-trials="!trialGeneric || trialAvailable"', $contents);
         $this->assertStringContainsString('KinetixPaymentMethods', $contents);
         $this->assertStringContainsString('KinetixUsageMeters', $contents);
         $this->assertStringContainsString('useKinetixBilling', $contents);

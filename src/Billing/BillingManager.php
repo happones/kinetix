@@ -469,8 +469,9 @@ class BillingManager
 
     /**
      * Whether the billable can still start a generic (card-less) trial: the
-     * mode is on, some active plan offers trial days, the trial is unused and
-     * there is no subscription. What the billing page's "no payment method
+     * mode is on, some paid plan offers trial days, the trial is unused and
+     * there is no subscription. A free plan never starts one, whatever its
+     * trial days. What the billing page's "no payment method
      * required" notice needs; the mode flag alone showed it to every team,
      * including ones with no plan to trial.
      */
@@ -480,7 +481,18 @@ class BillingManager
             return false;
         }
 
-        return $this->plans()->contains(static fn (PlanData $plan): bool => ($plan->trialDays ?? 0) > 0);
+        return $this->plans()->contains(static fn (PlanData $plan): bool => ! $plan->isFree && ($plan->trialDays ?? 0) > 0);
+    }
+
+    /**
+     * Whether {@see subscribe()} to this plan starts its no-card trial instead
+     * of a subscription.
+     */
+    public function startsGenericTrial(string $planSlug): bool
+    {
+        $plan = PlanCatalog::bySlug($planSlug);
+
+        return $plan !== null && ! $plan->isFree() && $this->shouldUseGenericTrial($plan);
     }
 
     /**

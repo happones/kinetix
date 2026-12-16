@@ -7,6 +7,7 @@ namespace Happones\Kinetix\Tests\Feature;
 use Happones\Kinetix\Billing\BillingManager;
 use Happones\Kinetix\Billing\Exceptions\BillingActionException;
 use Happones\Kinetix\Billing\Plan;
+use Happones\Kinetix\Billing\PlanCatalog;
 use Happones\Kinetix\Data\PlanData;
 use Happones\Kinetix\Tests\TestCase;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -665,6 +666,29 @@ class BillingManagerTest extends TestCase
         BillingManager::for($billable)->subscribe('trial-plan', 'pm_card');
 
         $this->assertContains('create:price_trial_m:pm_card:trial-14', $billable->calls);
+    }
+
+    public function test_a_free_plan_never_offers_the_generic_trial(): void
+    {
+        config(['kinetix.billing.trial_generic' => true]);
+        Plan::query()->update(['trial_days' => null]);
+        Plan::query()->where('slug', 'free')->update(['trial_days' => 15]);
+        PlanCatalog::flush();
+
+        $manager = BillingManager::for(FakeBillable::create());
+
+        $this->assertFalse($manager->genericTrialAvailable());
+        $this->assertFalse($manager->startsGenericTrial('free'));
+
+        Plan::query()->where('slug', 'pro')->update(['trial_days' => 15]);
+        PlanCatalog::flush();
+
+        $this->assertTrue($manager->genericTrialAvailable());
+        $this->assertTrue($manager->startsGenericTrial('pro'));
+        $this->assertFalse($manager->startsGenericTrial('unknown'));
+
+        config(['kinetix.billing.trial_generic' => false]);
+        $this->assertFalse($manager->startsGenericTrial('pro'));
     }
 
     public function test_subscribe_with_generic_trial_sets_trial_plan_on_billable(): void

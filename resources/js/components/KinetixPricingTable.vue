@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import type { KinetixPlanData } from '@/types/kinetix';
 import KinetixAlert from './KinetixAlert.vue';
 import KinetixPlanCard from './KinetixPlanCard.vue';
+import KinetixBadge from './primitives/KinetixBadge.vue';
 
 const { t } = useI18n();
 
@@ -72,13 +73,53 @@ const hasYearly = computed(() =>
     props.plans.some((plan) => plan.yearlyPrice != null),
 );
 
+/**
+ * What paying yearly saves on every paid plan: the smallest saving, rounded
+ * down, so the figure holds for all of them. 0 (not shown) when a plan saves
+ * nothing or has no yearly price.
+ */
+const yearlySaving = computed(() => {
+    const savings = props.plans
+        .filter((plan) => !plan.isFree && (plan.monthlyPrice ?? 0) > 0)
+        .map((plan) => {
+            const full = (plan.monthlyPrice ?? 0) * 12;
+
+            return ((full - (plan.yearlyPrice ?? full)) * 100) / full;
+        });
+
+    return savings.length === 0
+        ? 0
+        : // The margin keeps an exact 20% from reading 19 (19.999…).
+          Math.max(0, Math.floor(Math.min(...savings) + 1e-6));
+});
+
+/**
+ * The plan the page points at: the recommended one, else the one the visitor
+ * came to choose, else the featured one. The others get an outlined button.
+ * None when it is the plan the billable is already on.
+ */
+const highlightedSlug = computed(() => {
+    const offered = props.plans.filter(
+        (plan) => plan.slug !== props.currentPlanSlug,
+    );
+    const bySlug = (slug: string | null) =>
+        offered.find((plan) => slug !== null && plan.slug === slug);
+
+    return (
+        bySlug(props.recommendedSlug) ??
+        bySlug(props.selectedSlug) ??
+        offered.find((plan) => plan.isFeatured)
+    )?.slug;
+});
+
 const columns = computed(() => {
     const count = Math.min(props.plans.length, 4);
 
     return (
         {
-            1: 'sm:grid-cols-1',
-            2: 'sm:grid-cols-2',
+            // One or two cards stretched over a wide page read as banners.
+            1: 'mx-auto w-full max-w-md',
+            2: 'mx-auto w-full max-w-4xl sm:grid-cols-2',
             3: 'sm:grid-cols-2 lg:grid-cols-3',
             4: 'sm:grid-cols-2 lg:grid-cols-4',
         }[count] ?? 'sm:grid-cols-3'
@@ -93,6 +134,8 @@ const columns = computed(() => {
             class="flex items-center justify-center"
         >
             <div
+                role="group"
+                :aria-label="t('kinetix.billing_cycle')"
                 class="rounded-lg p-1 inline-flex border border-border bg-muted"
             >
                 <button
@@ -103,21 +146,35 @@ const columns = computed(() => {
                             ? 'shadow-sm bg-background text-foreground'
                             : 'text-muted-foreground hover:text-foreground'
                     "
+                    :aria-pressed="cycle === 'monthly'"
                     @click="emit('update:cycle', 'monthly')"
                 >
                     {{ t('kinetix.billing_monthly') }}
                 </button>
                 <button
                     type="button"
-                    class="px-4 py-1.5 text-sm font-medium rounded-md transition-colors"
+                    class="gap-2 px-4 py-1.5 text-sm font-medium inline-flex items-center rounded-md transition-colors"
                     :class="
                         cycle === 'yearly'
                             ? 'shadow-sm bg-background text-foreground'
                             : 'text-muted-foreground hover:text-foreground'
                     "
+                    :aria-pressed="cycle === 'yearly'"
                     @click="emit('update:cycle', 'yearly')"
                 >
                     {{ t('kinetix.billing_yearly') }}
+                    <KinetixBadge
+                        v-if="yearlySaving > 0"
+                        color="success"
+                        size="sm"
+                        data-test="yearly-saving"
+                    >
+                        {{
+                            t('kinetix.billing_yearly_save', {
+                                percent: yearlySaving,
+                            })
+                        }}
+                    </KinetixBadge>
                 </button>
             </div>
         </div>
@@ -144,6 +201,10 @@ const columns = computed(() => {
                 :is-selected="plan.slug === selectedSlug"
                 :recommended="
                     recommendedSlug !== null && plan.slug === recommendedSlug
+                "
+                :secondary="
+                    highlightedSlug !== undefined &&
+                    plan.slug !== highlightedSlug
                 "
                 :trial-available="trialAvailable"
                 :loading="loading"

@@ -32,6 +32,11 @@ const props = withDefaults(
          * buttons are gone. Presentation only: the server enforces it.
          */
         canManage?: boolean;
+        /**
+         * What the section says under its title. Unset = "Choose an existing
+         * card or add a new one".
+         */
+        description?: string | null;
     }>(),
     {
         paymentMethods: () => [],
@@ -40,6 +45,7 @@ const props = withDefaults(
         setupClientSecret: undefined,
         loading: false,
         canManage: true,
+        description: null,
     },
 );
 
@@ -148,7 +154,7 @@ async function handleAdd(): Promise<void> {
         <CardHeader>
             <CardTitle>{{ t('kinetix.billing_payment_method') }}</CardTitle>
             <CardDescription>{{
-                t('kinetix.billing_payment_method_desc')
+                description ?? t('kinetix.billing_payment_method_desc')
             }}</CardDescription>
         </CardHeader>
 

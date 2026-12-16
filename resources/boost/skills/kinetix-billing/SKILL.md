@@ -183,9 +183,9 @@ php artisan kinetix:make-billing --seeder
 - `src/Billing/Plan.php` · `Concerns/HasPlan.php` · `BillingManager.php` · `BillingController.php` · `BillingRoutes.php` · `Middleware/PlanFeatureMiddleware.php`
 - `src/Billing/UsageMetric.php` · `Contracts/ProvidesUsageMetrics.php`
 - `src/Data/PlanData.php` · `UsageMetricData.php` · `BillingAbilitiesData.php`
-- `resources/js/components/KinetixPricingTable|KinetixPlanCard|KinetixPaymentMethods|KinetixSubscriptionStatus|KinetixInvoicesTable|KinetixUsageMeters.vue`
+- `resources/js/components/KinetixPricingTable|KinetixPlanCard|KinetixPaymentMethods|KinetixSubscriptionStatus|KinetixInvoicesTable|KinetixUsageMeters|KinetixTrialNotice.vue`
 - `resources/js/components/KinetixPlanFeature|KinetixPlanGate|KinetixPlanLock|KinetixUpgradeModal.vue` · `components/Billing/PlanLockPanel|PlanLockCta.vue`
-- `resources/js/composables/useKinetixBilling.ts` · `useKinetixStripe.ts` · `useKinetixPlan.ts`
+- `resources/js/composables/useKinetixBilling.ts` · `useKinetixStripe.ts` · `useKinetixPlan.ts` · `kinetixBillingTrial.ts`
 - `database/migrations/*_create_kinetix_plans_table.php`
 - `src/Commands/MakeBillingCommand.php`
 
@@ -194,7 +194,10 @@ php artisan kinetix:make-billing --seeder
 - `cancel()` only cancels the Stripe subscription. A no-card (generic) trial keeps running, and `KinetixSubscriptionStatus` shows no Cancel/Resume without a Stripe `status`. Never clear `trial_ends_at` to "cancel": `trial_taken_at` stays, so the trial can't be reopened.
 - `billing.lock_plans_during_trial` (env `KINETIX_BILLING_LOCK_PLANS_DURING_TRIAL`, default false): while a generic trial runs, `subscribe()` throws `BillingActionException::plansLockedDuringTrial()` for any plan except the trial's own `trial_plan`. The page gets `plansLocked`.
 - `<KinetixPricingTable :can-subscribe="bool | (plan) => bool" :disabled-reason="string|null">`: the buttons are disabled (with `aria-describedby` pointing at the reason) and the reason shows above the plans.
-- `<KinetixPricingTable :trial-available="trialAvailable">` (the page prop; the scaffold passes it): plans with `trial_days` read "Start a N-day free trial" (`kinetix.billing_start_trial`) instead of "Upgrade" while the no-card trial can be started. Default `false`.
+- `<KinetixPricingTable :trial-available="trialAvailable">` (the page prop; the scaffold passes it): plans with `trial_days` show "N days free, no card" and their button reads "Start free trial" (`kinetix.billing_start_trial`) instead of "Upgrade" while the no-card trial can be started. Default `false`. Pass `:show-plan-trials="!trialGeneric || trialAvailable"` too, or a used-up trial is still advertised.
+- `<KinetixTrialNotice :plans="plans">` goes ABOVE the plans with `v-if="trialAvailable && can.manage"`: days (from the plans) + "No card required".
+- Don't ask for a card while every paid plan starts a no-card trial: `v-if="paymentMethods.length > 0 || plansNeedPaymentMethod(plans, trialAvailable)"` on `KinetixPaymentMethods` (from `@/composables/kinetixBillingTrial`, which owns the rule: also `startsNoCardTrial(plan, trialAvailable)` and `noCardTrialOffer(plans, trialAvailable)`). Server side: `BillingManager::startsGenericTrial($slug)`.
+- `KinetixPricingTable` highlights one plan (recommended, else selected, else featured) with the solid button; the others are outlined.
 - `<KinetixPricingTable :recommended-slug="slug|null">`: that card says "Recommended for you" (`kinetix.billing_recommended`) instead of the featured badge; "Current plan" still wins. The app decides the recommendation; `selectedSlug` only draws the ring.
 
 ## One subscription per billable

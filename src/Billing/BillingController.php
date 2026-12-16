@@ -104,11 +104,16 @@ class BillingController
             'cycle'          => ['nullable', 'in:monthly,yearly'],
         ]);
 
+        // Read before subscribing: starting the trial is what uses it up.
+        $successKey = $manager->startsGenericTrial($validated['plan_slug'])
+            ? 'kinetix.billing_trial_started'
+            : 'kinetix.billing_subscription_updated';
+
         return $this->attempt(fn () => $manager->subscribe(
             $validated['plan_slug'],
             $validated['payment_method'] ?? null,
             $validated['cycle']          ?? 'monthly',
-        ), 'kinetix.billing_subscription_updated');
+        ), $successKey);
     }
 
     public function addPaymentMethod(Request $request): HttpResponse

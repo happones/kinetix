@@ -76,6 +76,7 @@ export const i18n = createI18n({
                 billing_per_year: '/ year',
                 billing_monthly: 'Monthly',
                 billing_yearly: 'Yearly',
+                billing_yearly_save: 'Save {percent}%',
                 billing_subscription_status: 'Subscription status',
                 billing_status: 'Status',
                 billing_expires_on: 'Expires on',
@@ -86,6 +87,14 @@ export const i18n = createI18n({
                 billing_trial_ends_on: 'Trial ends on',
                 billing_trial_active: 'You are on a free trial until {date}.',
                 billing_trial_badge: '{days}-day trial',
+                billing_no_card_required: 'No card required',
+                billing_trial_notice_title: 'No payment method required',
+                billing_trial_offer_title: 'Start your {days}-day free trial',
+                billing_trial_offer_title_up_to:
+                    'Start a free trial of up to {days} days',
+                billing_trial_offer_description: 'Pick a plan to begin.',
+                billing_trial_offer_description_some:
+                    'The other plans need a payment method.',
                 billing_invoices: 'Invoices',
                 billing_date: 'Date',
                 billing_total: 'Total',

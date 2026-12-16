@@ -8,6 +8,7 @@ import KinetixPaymentMethods from '@/components/KinetixPaymentMethods.vue';
 import KinetixPlanCard from '@/components/KinetixPlanCard.vue';
 import KinetixPricingTable from '@/components/KinetixPricingTable.vue';
 import KinetixSubscriptionStatus from '@/components/KinetixSubscriptionStatus.vue';
+import KinetixTrialNotice from '@/components/KinetixTrialNotice.vue';
 
 const proPlan = {
     id: 1,
@@ -98,6 +99,40 @@ describe('KinetixPlanCard', () => {
     });
 });
 
+describe('KinetixTrialNotice', () => {
+    const notice = (trials: (number | null)[]) =>
+        mount(KinetixTrialNotice, {
+            props: {
+                plans: trials.map((trialDays, index) => ({
+                    ...proPlan,
+                    slug: `plan-${index}`,
+                    trialDays,
+                })),
+            },
+        });
+
+    it('says how many days the plans offer and that no card is needed', () => {
+        const text = notice([15, 15]).text();
+
+        expect(text).toContain('Start your 15-day free trial');
+        expect(text).toContain('No card required');
+        expect(text).not.toContain('need a payment method');
+    });
+
+    it('says up to, and that the rest need a card, when plans differ', () => {
+        const text = notice([14, 30, null]).text();
+
+        expect(text).toContain('Start a free trial of up to 30 days');
+        expect(text).toContain('The other plans need a payment method.');
+    });
+
+    it('keeps its first wording without plans', () => {
+        expect(mount(KinetixTrialNotice).text()).toContain(
+            'No payment method required',
+        );
+    });
+});
+
 describe('KinetixPricingTable', () => {
     const freePlan = {
         ...proPlan,
@@ -128,10 +163,84 @@ describe('KinetixPricingTable', () => {
 
         const yearly = wrapper
             .findAll('button')
-            .find((button) => button.text() === 'Yearly');
+            .find((button) => button.text().startsWith('Yearly'));
+        expect(yearly!.attributes('aria-pressed')).toBe('false');
         await yearly!.trigger('click');
 
         expect(wrapper.emitted('update:cycle')?.[0]).toEqual(['yearly']);
+    });
+
+    it('shows the yearly saving that holds for every paid plan', () => {
+        const saving = (plans: unknown[]) =>
+            mount(KinetixPricingTable, {
+                props: { plans: plans as never, showCycleToggle: true },
+            }).find('[data-test="yearly-saving"]');
+
+        // 290 a year against 348 is 16.7%; the other plan saves 25%.
+        expect(
+            saving([
+                freePlan,
+                proPlan,
+                {
+                    ...proPlan,
+                    slug: 'big',
+                    monthlyPrice: 100,
+                    yearlyPrice: 900,
+                },
+            ]).text(),
+        ).toBe('Save 16%');
+        // Exact figures survive the decimals: 19.99 a month, 20% off.
+        expect(
+            saving([
+                { ...proPlan, monthlyPrice: 19.99, yearlyPrice: 191.904 },
+            ]).text(),
+        ).toBe('Save 20%');
+        expect(
+            saving([
+                { ...proPlan, monthlyPrice: 100, yearlyPrice: 960 },
+            ]).text(),
+        ).toBe('Save 20%');
+        expect(
+            saving([
+                proPlan,
+                {
+                    ...proPlan,
+                    slug: 'flat',
+                    monthlyPrice: 10,
+                    yearlyPrice: 120,
+                },
+            ]).exists(),
+        ).toBe(false);
+        expect(
+            saving([
+                proPlan,
+                { ...proPlan, slug: 'monthly', yearlyPrice: null },
+            ]).exists(),
+        ).toBe(false);
+    });
+
+    it('has one main button: recommended, then selected, then featured', () => {
+        const basic = { ...proPlan, slug: 'basic', isFeatured: false };
+        const big = { ...proPlan, slug: 'big', isFeatured: false };
+        const main = (props: Record<string, unknown>) =>
+            mount(KinetixPricingTable, {
+                props: { plans: [basic, proPlan, big], ...props },
+            })
+                .findAllComponents(KinetixPlanCard)
+                .filter((card) => !card.props('secondary'))
+                .map((card) => card.props('plan').slug);
+
+        expect(main({})).toEqual(['pro']);
+        expect(main({ selectedSlug: 'basic' })).toEqual(['basic']);
+        expect(main({ selectedSlug: 'basic', recommendedSlug: 'big' })).toEqual(
+            ['big'],
+        );
+        // On the featured plan already: nothing stands out.
+        expect(main({ currentPlanSlug: 'pro' })).toEqual([
+            'basic',
+            'pro',
+            'big',
+        ]);
     });
 
     it('passes the recommendation and the trial to the cards', () => {
@@ -368,6 +477,17 @@ describe('billing controls for a viewer who cannot manage billing', () => {
         expMonth: 12,
         expYear: 2030,
     };
+
+    it('says what the page passes as the payment description', () => {
+        const wrapper = mount(KinetixPaymentMethods, {
+            props: {
+                publishableKey: '',
+                description: 'Your trial needs no card.',
+            },
+        });
+
+        expect(wrapper.text()).toContain('Your trial needs no card.');
+    });
 
     it('offers add and remove on payment methods by default', () => {
         const wrapper = mount(KinetixPaymentMethods, {

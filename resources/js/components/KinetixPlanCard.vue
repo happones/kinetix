@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Check, Loader2, Sparkles, X } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { startsNoCardTrial } from '@/composables/kinetixBillingTrial';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixPlanData } from '@/types/kinetix';
 import KinetixConfirmModal from './KinetixConfirmModal.vue';
@@ -41,9 +42,9 @@ const props = withDefaults(
         currentPrice?: number | null;
         /**
          * Whether the billable may still start the plan's no-card trial (the
-         * billing page's `trialAvailable`). A plan with trial days then reads
-         * "Start a N-day free trial": choosing it starts the trial, it charges
-         * nothing.
+         * billing page's `trialAvailable`). A plan with trial days then says
+         * how many are free and that no card is needed, and its button reads
+         * "Start free trial": choosing it charges nothing.
          */
         trialAvailable?: boolean;
         /**
@@ -51,6 +52,11 @@ const props = withDefaults(
          * in place of the featured badge.
          */
         recommended?: boolean;
+        /**
+         * Another plan on the page is the highlighted one: this card's button
+         * is outlined, so the page has one main button instead of several.
+         */
+        secondary?: boolean;
     }>(),
     {
         isActive: false,
@@ -65,6 +71,7 @@ const props = withDefaults(
         currentPrice: null,
         trialAvailable: false,
         recommended: false,
+        secondary: false,
     },
 );
 
@@ -126,16 +133,13 @@ const formattedPrice = computed(() => {
 });
 
 /** Choosing this plan starts its no-card trial instead of a payment. */
-const startsTrial = computed(
-    () =>
-        props.trialAvailable &&
-        !props.plan.isFree &&
-        (props.plan.trialDays ?? 0) > 0,
+const startsTrial = computed(() =>
+    startsNoCardTrial(props.plan, props.trialAvailable),
 );
 
 const ctaLabel = computed(() => {
     if (startsTrial.value) {
-        return t('kinetix.billing_start_trial', { days: props.plan.trialDays });
+        return t('kinetix.billing_start_trial');
     }
 
     return (props.plan.monthlyPrice ?? 0) > (props.currentPrice ?? 0)
@@ -150,6 +154,23 @@ const ctaLabel = computed(() => {
  */
 const confirmingFree = ref(false);
 
+/** This card's button was the one pressed: only it shows the spinner. */
+const chosen = ref(false);
+
+watch(
+    () => props.loading,
+    (loading) => {
+        if (!loading) {
+            chosen.value = false;
+        }
+    },
+);
+
+function subscribe(): void {
+    chosen.value = true;
+    emit('subscribe', props.plan);
+}
+
 function choose(): void {
     if (props.plan.isFree) {
         confirmingFree.value = true;
@@ -157,12 +178,12 @@ function choose(): void {
         return;
     }
 
-    emit('subscribe', props.plan);
+    subscribe();
 }
 
 function confirmFree(): void {
     confirmingFree.value = false;
-    emit('subscribe', props.plan);
+    subscribe();
 }
 </script>
 
@@ -224,11 +245,19 @@ function confirmFree(): void {
 
             <KinetixBadge
                 v-if="showTrial && plan.trialDays && plan.trialDays > 0"
-                color="warning"
+                color="success"
                 size="sm"
                 class="mt-2"
+                data-test="plan-trial"
             >
-                {{ t('kinetix.billing_trial_badge', { days: plan.trialDays }) }}
+                {{
+                    t(
+                        startsTrial
+                            ? 'kinetix.billing_trial_badge_no_card'
+                            : 'kinetix.billing_trial_badge',
+                        { days: plan.trialDays },
+                    )
+                }}
             </KinetixBadge>
 
             <ul class="mt-6 space-y-2.5 text-sm">
@@ -279,21 +308,29 @@ function confirmFree(): void {
         <CardFooter>
             <div
                 v-if="isActive"
-                class="px-4 py-2 text-sm font-medium w-full rounded-md border border-primary/20 bg-primary/10 text-center text-primary"
+                class="min-h-10 px-4 py-2 text-sm font-medium flex w-full items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-center text-primary"
             >
                 {{ t('kinetix.billing_current_plan') }}
             </div>
             <button
                 v-else
                 type="button"
-                :class="cn(buttonVariants(), 'w-full')"
+                :class="
+                    cn(
+                        buttonVariants({
+                            variant: secondary ? 'outline' : 'default',
+                        }),
+                        'min-h-10 h-auto! w-full whitespace-normal!',
+                    )
+                "
                 :disabled="loading || !canSubscribe"
                 :aria-describedby="disabledReasonId ?? undefined"
                 @click="choose"
             >
                 <Loader2
-                    v-if="loading && isSelected"
+                    v-if="loading && chosen"
                     class="mr-2 h-4 w-4 animate-spin"
+                    aria-hidden="true"
                 />
                 {{ ctaLabel }}
             </button>

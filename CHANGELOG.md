@@ -13,6 +13,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.326.0] - 2026-12-16
+
+### Added
+
+- **Billing:** the billing page says what the no-card trial offers and stops asking for a card. `<KinetixTrialNotice :plans="plans">` **(published)** shows the days the plans give ("up to 30 days" when they differ) and **No card required**; without `plans` it keeps its first wording.
+- **Billing:** the `kinetix:make-billing` page puts that notice above the plans, and leaves out the card form, the secure payments note and the empty invoice list while every paid plan starts a no-card trial. With a plan that is paid for up front, or a saved card, the form stays. During the trial the form says that the trial needs no card.
+- **Billing:** `kinetixBillingTrial` **(published)**: `plansNeedPaymentMethod()`, `noCardTrialOffer()` and `startsNoCardTrial()`, the one rule the cards, the notice and the page share. In PHP, `BillingManager::startsGenericTrial($slug)`.
+- **Billing:** starting the trial answers "Your free trial has started" instead of "Subscription updated successfully".
+- **Billing:** `KinetixPricingTable` **(published)** shows what paying yearly saves next to **Yearly**: the smallest saving among the paid plans, rounded down, so it holds for all of them. Nothing shows when a paid plan saves nothing or has no yearly price.
+- **Billing:** `<KinetixPaymentMethods :description>` **(published)** replaces the line under its title.
+- Ten `kinetix.billing_*` strings in the 8 locales **(published)**.
+
+### Changed
+
+- **Billing:** a plan that starts the no-card trial reads **Start free trial** (it was "Start a 14-day free trial") and its badge **14 days free, no card**. The trial badge is green, not amber: it is a benefit, not a warning. `KinetixPlanCard.vue` **(published)**.
+- **Billing:** the pricing table has one solid button: the recommended plan's, else the selected one's, else the featured one's. The others are outlined. With none of those, every button stays solid. One or two plans no longer stretch over the whole page. `KinetixPricingTable.vue` **(published)**.
+
+### Fixed
+
+- **Billing:** the page went on advertising "14-day trial" on every plan after the no-card trial was used. The scaffolded page now passes `show-plan-trials`.
+- **Billing:** `genericTrialAvailable()` was true when only a free plan had `trial_days`, and a free plan never starts a trial.
+- **Billing:** choosing a plan shows the spinner on the pressed card; it only showed on the preselected one. `KinetixPlanCard.vue` **(published)**.
+- **Accessibility:** the monthly/yearly toggle says which one is on. `KinetixPricingTable.vue` **(published)**.
+- **Billing:** the secure payments card has the same border as the rest. `KinetixSecurePayments.vue` **(published)**.
+
+### Upgrade notes
+
+- Re-publish components, composables and translations together: the cards import the new `kinetixBillingTrial`.
+- `pages/Billing/Index.vue` is yours and does not change by itself. Run `kinetix:make-billing` again if you never edited it (it overwrites the page), or copy the three changes from [The billing page while a trial is on offer](docs/billing.md#the-billing-page-while-a-trial-is-on-offer).
+- `kinetix.billing_start_trial` no longer uses `days`. A test that looks for "Start a 14-day free trial", or for a button named exactly "Yearly", needs the new text.
+- A host class that extends `BillingManager` and already has a `startsGenericTrial()` method must rename it.
+
 ## [0.325.0] - 2026-12-15
 
 ### Added

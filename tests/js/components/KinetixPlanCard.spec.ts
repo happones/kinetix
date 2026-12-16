@@ -19,7 +19,9 @@ const i18n = createI18n({
                 billing_per_month: '/ month',
                 billing_current_plan: 'Current plan',
                 billing_recommended: 'Recommended for you',
-                billing_start_trial: 'Start a {days}-day free trial',
+                billing_start_trial: 'Start free trial',
+                billing_trial_badge: '{days}-day trial',
+                billing_trial_badge_no_card: '{days} days free, no card',
             },
         },
     },
@@ -71,7 +73,10 @@ describe('KinetixPlanCard', () => {
         const trial = plan({ trialDays: 15 });
         const w = card({ plan: trial, trialAvailable: true });
 
-        expect(w.find('button').text()).toBe('Start a 15-day free trial');
+        expect(w.find('button').text()).toBe('Start free trial');
+        expect(w.get('[data-test="plan-trial"]').text()).toBe(
+            '15 days free, no card',
+        );
 
         await w.find('button').trigger('click');
         expect(w.emitted('subscribe')?.[0]).toEqual([trial]);
@@ -88,6 +93,31 @@ describe('KinetixPlanCard', () => {
                 .find('button')
                 .text(),
         ).toBe('Upgrade');
+    });
+
+    it('never offers the trial on a free plan', () => {
+        const w = card({
+            plan: plan({ isFree: true, monthlyPrice: 0, trialDays: 15 }),
+            trialAvailable: true,
+        });
+
+        expect(w.find('button').text()).toBe('Switch plan');
+    });
+
+    it('spins only on the card that was pressed, until it is done', async () => {
+        const w = card({});
+        const other = card({ isSelected: true });
+
+        await w.find('button').trigger('click');
+        await w.setProps({ loading: true });
+        await other.setProps({ loading: true });
+
+        expect(w.find('button svg').exists()).toBe(true);
+        expect(other.find('button svg').exists()).toBe(false);
+
+        await w.setProps({ loading: false });
+        await w.setProps({ loading: true });
+        expect(w.find('button svg').exists()).toBe(false);
     });
 
     it('says recommended in place of the featured badge', () => {

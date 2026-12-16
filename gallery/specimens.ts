@@ -387,6 +387,7 @@ import KinetixHelpArticle from '@/components/KinetixHelpArticle.vue';
 import KinetixChartWidget from '@/components/KinetixChartWidget.vue';
 import KinetixCustomWidget from '@/components/KinetixCustomWidget.vue';
 import KinetixTableWidget from '@/components/KinetixTableWidget.vue';
+import KinetixTrialNotice from '@/components/KinetixTrialNotice.vue';
 import KinetixWidgetsGrid from '@/components/KinetixWidgetsGrid.vue';
 import KinetixKanban from '@/components/KinetixKanban.vue';
 import KinetixEventCalendar from '@/components/KinetixEventCalendar.vue';
@@ -2947,6 +2948,13 @@ export const specimens: Specimen[] = [
         },
     },
     {
+        name: 'trial-notice',
+        title: 'Trial notice — days and no card',
+        component: KinetixTrialNotice,
+        width: 880,
+        props: { plans: plans.map((plan) => ({ ...plan, trialDays: 15 })) },
+    },
+    {
         name: 'pricing-table-trial',
         title: 'Pricing table — recommended plan, no-card trial',
         component: KinetixPricingTable,
@@ -2955,6 +2963,7 @@ export const specimens: Specimen[] = [
             plans: plans.map((plan) => ({ ...plan, trialDays: 15 })),
             recommendedSlug: 'business',
             trialAvailable: true,
+            showCycleToggle: true,
             cycle: 'monthly',
             currencySymbol: '$',
         },
