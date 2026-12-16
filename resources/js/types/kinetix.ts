@@ -930,6 +930,8 @@ export interface KinetixApiLog {
     requestBody: Record<string, unknown> | null;
     responseBody: string | null;
     createdAt: string | null;
+    /** Null when the client sent none, or it isn't being stored. */
+    userAgent?: string | null;
 }
 
 /** A step shown in the <KinetixWizard> indicator. */

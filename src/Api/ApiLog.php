@@ -7,6 +7,8 @@ namespace Happones\Kinetix\Api;
 use Happones\Kinetix\Support\Concerns\ScopedToTeam;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 /**
  * One logged API request (see the `kinetix.api-log` middleware). Append-only:
@@ -22,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int                       $status
  * @property int|null                  $duration_ms
  * @property string|null               $ip
+ * @property string|null               $user_agent
  * @property array<string, mixed>|null $request_body
  * @property string|null               $response_body
  * @property Carbon|null               $created_at
@@ -45,4 +48,36 @@ class ApiLog extends Model
         'request_body' => 'array',
         'created_at'   => 'datetime',
     ];
+
+    /** Whether the table has its `user_agent` column, once it was found. */
+    private static bool $hasUserAgent = false;
+
+    /**
+     * Whether `user_agent` can be written and searched. An app can upgrade
+     * before it migrates: naming the missing column would fail every insert,
+     * and the logger swallows its errors, so the log would stop in silence.
+     * Only a "yes" is remembered: a long-lived worker sees the column as soon
+     * as the migration has run.
+     */
+    public static function storesUserAgent(): bool
+    {
+        if (self::$hasUserAgent) {
+            return true;
+        }
+
+        try {
+            $log = new self;
+
+            return self::$hasUserAgent = Schema::connection($log->getConnectionName())
+                ->hasColumn($log->getTable(), 'user_agent');
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** Forget the memoized column check (tests). */
+    public static function flush(): void
+    {
+        self::$hasUserAgent = false;
+    }
 }

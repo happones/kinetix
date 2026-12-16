@@ -31,7 +31,11 @@ class ApiLogController
         }
 
         if (($search = SearchTerm::from($request->query('search'))) !== '') {
-            KinetixQuery::search($query, $search, ['path', 'token_name']);
+            KinetixQuery::search($query, $search, [
+                'path',
+                'token_name',
+                ...(ApiLog::storesUserAgent() ? ['user_agent'] : []),
+            ]);
         }
 
         $paginator = $query->paginate(15);

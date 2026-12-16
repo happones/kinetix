@@ -137,6 +137,12 @@ const formatTime = useKinetixLogTime();
                 <span class="text-muted-foreground">IP</span>
                 <span class="font-mono text-xs">{{ api.ip ?? '—' }}</span>
                 <span class="text-muted-foreground">{{
+                    t('kinetix.logs_user_agent')
+                }}</span>
+                <span class="font-mono text-xs break-all">
+                    {{ api.userAgent ?? '—' }}
+                </span>
+                <span class="text-muted-foreground">{{
                     t('kinetix.logs_time')
                 }}</span>
                 <span>{{ formatTime(api.createdAt) }}</span>

@@ -114,6 +114,7 @@ class DoctorCommand extends Command
         $this->checkConfigCallbacks();
         $this->checkTenantColumns();
         $this->checkExportHistory();
+        $this->checkApiLogUserAgent();
         $this->checkSchedule();
         $this->checkIndexes();
         $this->checkWebhookSecrets();
@@ -1723,6 +1724,26 @@ class DoctorCommand extends Command
 
         $this->error_('Exports', 'export history is on but the kinetix_export_runs table is missing',
             'Every export fails until it exists. Run: php artisan vendor:publish --tag=kinetix-exports-migrations && php artisan migrate');
+    }
+
+    /** The API log leaves the client out until its column is there. */
+    protected function checkApiLogUserAgent(): void
+    {
+        if (! config('kinetix.api_logs.enabled', false) || ! config('kinetix.api_logs.log_user_agent', true)) {
+            return;
+        }
+
+        try {
+            if (! Schema::hasTable('kinetix_api_logs') || Schema::hasColumn('kinetix_api_logs', 'user_agent')) {
+                return;
+            }
+        } catch (QueryException) {
+            return;
+        }
+
+        $this->warn_('API logs', 'kinetix_api_logs has no `user_agent` column, so requests are logged without their client',
+            'Run: php artisan vendor:publish --tag=kinetix-api-logs-migrations && php artisan migrate. '
+            .'To leave it out on purpose, set api_logs.log_user_agent to false.');
     }
 
     /**

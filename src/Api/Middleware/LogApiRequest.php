@@ -32,6 +32,9 @@ class LogApiRequest
     /** What such a response is stored as: no raw prefix is kept. */
     private const TOO_LARGE = '[omitted: too large to redact]';
 
+    /** The width of the `user_agent` column, in characters. */
+    private const MAX_USER_AGENT = 512;
+
     public function handle(Request $request, Closure $next): Response
     {
         // Stored on the request: Laravel resolves a FRESH middleware instance
@@ -59,7 +62,8 @@ class LogApiRequest
                 'duration_ms' => is_float($startedAt = $request->attributes->get('kinetix_api_log_started_at'))
                     ? (int) round((microtime(true) - $startedAt) * 1000)
                     : null,
-                'ip'            => $request->ip(),
+                'ip' => $request->ip(),
+                ...$this->userAgentAttributes($request),
                 'request_body'  => $this->requestBody($request),
                 'response_body' => $this->responseBody($response),
                 'created_at'    => now(),
@@ -89,6 +93,24 @@ class LogApiRequest
         $team  = $token instanceof Model ? KinetixTokens::teamOf($token) : null;
 
         return $team === null ? ApiLog::teamAttributes() : ['team_id' => $team];
+    }
+
+    /**
+     * The client's User-Agent. A header is whatever the client sends, so bytes
+     * that aren't UTF-8 are replaced: a strict database would refuse the row,
+     * and a caller could keep its requests out of the log that way.
+     *
+     * @return array<string, string|null>
+     */
+    protected function userAgentAttributes(Request $request): array
+    {
+        if (! config('kinetix.api_logs.log_user_agent', true) || ! ApiLog::storesUserAgent()) {
+            return [];
+        }
+
+        $agent = trim(str_replace("\0", '', mb_scrub((string) $request->userAgent(), 'UTF-8')));
+
+        return ['user_agent' => $agent === '' ? null : mb_substr($agent, 0, self::MAX_USER_AGENT, 'UTF-8')];
     }
 
     protected function tokenId(Request $request): int|string|null

@@ -714,6 +714,7 @@ return [
     'logs_time'                             => '日時',
     'logs_request'                          => 'リクエスト',
     'logs_token'                            => 'トークン',
+    'logs_user_agent'                       => 'クライアント (User-Agent)',
     'logs_duration'                         => '所要時間',
     'logs_empty'                            => 'ログはまだありません。',
     'logs_total'                            => '{total} 件',

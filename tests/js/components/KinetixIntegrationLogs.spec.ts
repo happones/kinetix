@@ -51,6 +51,7 @@ const API_PAGE = {
             requestBody: { sku: 'A-1' },
             responseBody: '{"message":"invalid"}',
             createdAt: '2026-07-10T10:05:00Z',
+            userAgent: 'Acme-CLI/2.1.0',
         },
     ],
     pagination: { current_page: 1, last_page: 1, total: 1 },
@@ -131,6 +132,17 @@ describe('KinetixIntegrationLogs', () => {
         const body = document.body.textContent ?? '';
         expect(body).toContain('"order_id": 7');
         expect(body).toContain('https://example.com/hook');
+        w.unmount();
+    });
+
+    it('shows the client of an API request in its detail', async () => {
+        const w = mountLogs({ only: 'api' });
+        await flushPromises();
+
+        await w.get('tbody tr').trigger('click');
+        await flushPromises();
+
+        expect(document.body.textContent).toContain('Acme-CLI/2.1.0');
         w.unmount();
     });
 

@@ -124,6 +124,21 @@ class ApiLogTeamScopingTest extends TestCase
         $this->assertSame(['/api/v1/ours'], $paths);
     }
 
+    public function test_searching_by_client_stays_inside_the_team(): void
+    {
+        (require __DIR__.'/../../database/migrations/2026_01_01_000057_add_user_agent_to_kinetix_api_logs_table.php')->up();
+        $this->log(7, '/api/v1/ours')->update(['user_agent' => 'Acme-CLI/2.1.0']);
+        $this->log(8, '/api/v1/theirs')->update(['user_agent' => 'Acme-CLI/1.0.0']);
+
+        $clients = array_column(
+            $this->getJson('/7/_kinetix/api-logs?search=acme-cli')->assertOk()->json('data'),
+            'userAgent',
+        );
+        ApiLog::flush();
+
+        $this->assertSame(['Acme-CLI/2.1.0'], $clients);
+    }
+
     public function test_unattributed_rows_are_not_shared_across_teams(): void
     {
         // Written before the migration: they must not surface inside a tenant.

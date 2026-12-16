@@ -73,7 +73,7 @@ KinetixTokens::scopes(['posts.read' => 'Read posts']); // provider boot (merges 
 ## API request logging (audit what each token calls)
 
 Compose the `kinetix.api-log` middleware into the same group to log every
-request — method, path, status, duration (ms), ip and the Sanctum **token
+request — method, path, status, duration (ms), ip, the client's `User-Agent` and the Sanctum **token
 id/name** (`currentAccessToken()`), so you can answer "what is this
 integration's token actually doing?":
 
@@ -84,6 +84,7 @@ Route::middleware(['auth:sanctum', 'kinetix.api-log'])
 ```
 
 - Opt-in via `kinetix.api_logs.enabled`; publish `--tag=kinetix-api-logs-migrations` and migrate.
+- `user_agent` (512 chars, on by default; `api_logs.log_user_agent` = false stops it) needs the tag's newest migration: without the column rows are logged without it and `kinetix:doctor` warns. Client-supplied: use it for statistics (which CLI versions call), never for access.
 - The row is written in `terminate()` (zero request latency) and logging never throws into the response path.
 - Request/response bodies are opt-in (`log_request_body`/`log_response_body`), size-capped (`body_limit`) and sensitive keys (`redact`) become `[redacted]`.
 - View per-token activity with `<KinetixIntegrationLogs only="api" />` (feed `GET {prefix}/api-logs`, gate `viewKinetixApiLogs` — local-only until the host sets `api_logs.authorize` (a permission or callback) or defines the gate). Retention: Kinetix schedules `kinetix:api-logs:prune` daily while the module is on (`kinetix.schedule.enabled`).

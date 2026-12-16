@@ -40,6 +40,7 @@ Opt-in module for logging requests to your token-authenticated API:
 // config/kinetix.php
 'api_logs' => [
     'enabled'           => true,
+    'log_user_agent'    => true,   // the client: an SDK, a CLI and its version
     'log_request_body'  => false,  // opt-in, redacted + size-capped
     'log_response_body' => false,
     'body_limit'        => 10240,  // bytes
@@ -52,6 +53,12 @@ Opt-in module for logging requests to your token-authenticated API:
 php artisan vendor:publish --tag=kinetix-api-logs-migrations
 php artisan migrate
 ```
+
+::: tip Upgrading: the client column
+Since 0.324 the tag also ships the `user_agent` column. Publish it again and
+migrate. Until then requests keep being logged without their client, and
+`kinetix:doctor` warns about it.
+:::
 
 ::: tip Upgrading: the listing index
 The tag also ships an index on `kinetix_api_logs` `(team_id, created_at)`, which the logs viewer reads newest-first on every
@@ -71,14 +78,41 @@ Route::middleware(['auth:sanctum', 'kinetix.api-log'])
     ->group(function () { /* … */ });
 ```
 
-Each row records the method, path, status, **duration (ms)**, ip, the Sanctum
-**token id/name** (via `currentAccessToken()`), and — only when enabled — the
+Each row records the method, path, status, **duration (ms)**, ip, the client's
+**`User-Agent`** (cut to 512 characters), the Sanctum **token id/name** (via
+`currentAccessToken()`), and — only when enabled — the
 request body (sensitive keys replaced with `[redacted]`, oversized payloads
 stored as a truncation marker) and the response body (truncated at
 `body_limit`).
 
-The feed (`GET {prefix}/api-logs`, filters `?result=` / `?search=`) is gated by
-**`viewKinetixApiLogs`**.
+The feed (`GET {prefix}/api-logs`, filters `?result=` / `?search=`, which looks
+in the path, the token name and the client) is gated by **`viewKinetixApiLogs`**.
+
+### Which clients call your API
+
+Give your own clients a `User-Agent` with their version (`Acme-CLI/2.1.0`),
+and the log tells them apart from a script or an automation tool. To see which
+versions are still in use before you drop one:
+
+```php
+use Happones\Kinetix\Api\ApiLog;
+
+ApiLog::query()
+    ->where('user_agent', 'like', 'Acme-CLI/%')
+    ->where('created_at', '>=', now()->subDays(30))
+    ->selectRaw('user_agent, count(*) as calls, max(created_at) as last_call')
+    ->groupBy('user_agent')
+    ->orderByDesc('calls')
+    ->get();
+```
+
+That counts every team's calls, for a platform screen. Add `->forCurrentTeam()`
+on a screen a team sees. The window can't be longer than `retention_days`.
+
+A client can send any `User-Agent` it likes, so use it for statistics, never to
+decide what a request may do. Set `log_user_agent` to `false`
+(`KINETIX_API_LOGS_USER_AGENT=false`) to stop storing it; rows already stored
+keep it until they are pruned.
 
 ### Who may open it
 
@@ -150,7 +184,7 @@ import KinetixIntegrationLogs from '@/components/kinetix/KinetixIntegrationLogs.
 - **Tabs**: Webhook deliveries · API requests (hide one with `only`).
 - **Filters**: success/failed band + debounced search; paginated (15/page).
 - **Detail modal**: pretty-printed payload/request body, the response, status,
-  attempt/duration — and one-click **redeliver** for webhook entries.
+  attempt/duration, the client of an API request — and one-click **redeliver** for webhook entries.
 - **Times** show with seconds in the reader's zone
   (`kinetix.formats.display_timezone`, shared as
   `kinetix_config.display_timezone`, else the browser's) and Kinetix's
@@ -175,4 +209,5 @@ contains `password`, `passwd`, `passphrase`, `secret`, `token`,
 rule. Some non-secret keys (`token_count`, `key_results`) are redacted too.
 
 A JSON response over 1 MiB is stored as `[omitted: too large to redact]`;
-a non-JSON response is stored as it is (truncated). Headers are not logged.
+a non-JSON response is stored as it is (truncated). The only header logged is
+`User-Agent`.

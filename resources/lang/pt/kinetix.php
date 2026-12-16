@@ -757,6 +757,7 @@ return [
     'logs_time'            => 'Data',
     'logs_request'         => 'Requisição',
     'logs_token'           => 'Token',
+    'logs_user_agent'      => 'Cliente (User-Agent)',
     'logs_duration'        => 'Duração',
     'logs_empty'           => 'Nenhum registro ainda.',
     'logs_total'           => '{total} registros',

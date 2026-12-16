@@ -710,6 +710,7 @@ return [
     'logs_time'                                      => 'Zeit',
     'logs_request'                                   => 'Request',
     'logs_token'                                     => 'Token',
+    'logs_user_agent'                                => 'Client (User-Agent)',
     'logs_duration'                                  => 'Dauer',
     'logs_empty'                                     => 'Noch keine Protokolle.',
     'logs_total'                                     => '{total} Einträge',

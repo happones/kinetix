@@ -704,7 +704,10 @@ return [
         // a permission name, or [Class::class, 'method'].
         'authorize' => null,
 
-        'teams'             => env('KINETIX_API_LOGS_TEAMS'),
+        'teams' => env('KINETIX_API_LOGS_TEAMS'),
+
+        // The client's User-Agent (an SDK, a CLI and its version).
+        'log_user_agent'    => env('KINETIX_API_LOGS_USER_AGENT', true),
         'log_request_body'  => env('KINETIX_API_LOGS_REQUEST_BODY', false),
         'log_response_body' => env('KINETIX_API_LOGS_RESPONSE_BODY', false),
         'body_limit'        => env('KINETIX_API_LOGS_BODY_LIMIT', 10240),

@@ -757,6 +757,7 @@ return [
     'logs_time'            => 'Date',
     'logs_request'         => 'Requête',
     'logs_token'           => 'Jeton',
+    'logs_user_agent'      => 'Client (User-Agent)',
     'logs_duration'        => 'Durée',
     'logs_empty'           => 'Aucun journal pour le moment.',
     'logs_total'           => '{total} entrées',

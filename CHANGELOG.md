@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.324.0] - 2026-12-15
+
+### Added
+
+- **API logs:** each request logged by `kinetix.api-log` stores the client's `User-Agent` in a new `user_agent` column (512 characters, longer ones are cut), so an SDK, an automation tool or an old version of your CLI can be told apart. It is in `ApiLogData` / `KinetixApiLog.userAgent`, in the viewer's detail (**published**: `LogDetailModal.vue`, `types/kinetix.ts`, translations) and in the feed's `?search=`. On by default; `kinetix.api_logs.log_user_agent` (`KINETIX_API_LOGS_USER_AGENT`) turns it off.
+- **Doctor:** `kinetix:doctor` warns when the API log is on and the table has no `user_agent` column.
+
+### Upgrade notes
+
+- `php artisan vendor:publish --tag=kinetix-api-logs-migrations && php artisan migrate` adds the column. Until it runs, requests keep being logged, without their client.
+
 ## [0.323.0] - 2026-12-15
 
 ### Added

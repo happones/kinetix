@@ -714,6 +714,7 @@ return [
     'logs_time'                             => '时间',
     'logs_request'                          => '请求',
     'logs_token'                            => '令牌',
+    'logs_user_agent'                       => '客户端 (User-Agent)',
     'logs_duration'                         => '耗时',
     'logs_empty'                            => '暂无日志。',
     'logs_total'                            => '{total} 条记录',

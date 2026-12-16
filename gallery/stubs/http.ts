@@ -1392,6 +1392,7 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
                     requestBody: null,
                     responseBody: null,
                     createdAt: '2026-07-10T10:05:00Z',
+                    userAgent: 'Zapier',
                 },
                 {
                     id: 12,
@@ -1404,6 +1405,7 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
                     requestBody: { sku: 'A-1', qty: 2 },
                     responseBody: '{"message":"The sku is invalid."}',
                     createdAt: '2026-07-10T10:02:00Z',
+                    userAgent: 'Acme-CLI/2.1.0',
                 },
                 {
                     id: 13,
@@ -1416,6 +1418,7 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
                     requestBody: null,
                     responseBody: null,
                     createdAt: '2026-07-10T09:47:00Z',
+                    userAgent: 'Zapier',
                 },
             ],
             pagination: { current_page: 1, last_page: 2, total: 23 },

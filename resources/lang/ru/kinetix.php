@@ -714,6 +714,7 @@ return [
     'logs_time'                             => 'Время',
     'logs_request'                          => 'Запрос',
     'logs_token'                            => 'Токен',
+    'logs_user_agent'                       => 'Клиент (User-Agent)',
     'logs_duration'                         => 'Длительность',
     'logs_empty'                            => 'Записей пока нет.',
     'logs_total'                            => 'Записей: {total}',
