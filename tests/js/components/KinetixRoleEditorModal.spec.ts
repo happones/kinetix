@@ -1,5 +1,5 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import KinetixRoleEditorModal from '@/components/Roles/KinetixRoleEditorModal.vue';
 import type { KinetixPermissionFeature, KinetixRole } from '@/types/kinetix';
 import { i18n } from './i18n';
@@ -177,6 +177,39 @@ async function submitDraft(
 }
 
 describe('KinetixRoleEditorModal — layout and bulk selection', () => {
+    it('keeps a focused checkbox out from under the pinned row and column', async () => {
+        let measure: () => void = () => {};
+        let observed: HTMLElement | null = null;
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(callback: () => void) {
+                    measure = callback;
+                }
+                observe(element: HTMLElement) {
+                    observed = element;
+                }
+                disconnect() {}
+            },
+        );
+
+        const wrapper = await mountModal();
+        const corner = document.querySelector('thead th') as HTMLElement;
+        expect(observed).toBe(corner);
+
+        Object.defineProperty(corner, 'offsetHeight', { value: 60 });
+        Object.defineProperty(corner, 'offsetWidth', { value: 150 });
+        measure();
+        await wrapper.vm.$nextTick();
+
+        const matrix = document.querySelector(
+            '[data-test="role-editor-matrix"]',
+        ) as HTMLElement;
+        expect(matrix.getAttribute('style')).toContain('66px 6px 6px 156px');
+
+        vi.unstubAllGlobals();
+    });
+
     const editing: KinetixRole = {
         id: 1,
         name: 'editor',

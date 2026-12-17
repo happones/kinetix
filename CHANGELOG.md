@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.328.2] - 2026-12-16
+
+### Fixed
+
+- **Role editor:** on a phone, the pinned module column could take more than half of the permission matrix, and all of it with a long module name, which left the permissions out of reach. It is now at most 160px wide there, and a long name wraps **(published)**.
+- **Role editor:** moving through the permissions with the keyboard left many of the focused checkboxes hidden under the pinned column or the header row, on a computer too. The matrix now scrolls far enough to show them **(published)**.
+- **Role editor:** the count of selected permissions ran past the edge of the form on a phone. It goes to the next line **(published)**.
+
+To get it, re-publish the components: `php artisan vendor:publish --tag=kinetix-components --force`.
+
 ## [0.328.1] - 2026-12-16
 
 ### Fixed

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight, Search } from '@lucide/vue';
-import { computed, ref, useId, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     buttonVariants,
@@ -336,6 +336,41 @@ function submit(): void {
             : {}),
     });
 }
+
+/**
+ * The corner cell is as wide as the pinned module column and as tall as the
+ * pinned header row. Both float over the cells, so the scroller keeps that
+ * much free when the browser brings a focused checkbox into view; without it,
+ * the checkbox stops underneath them.
+ */
+const cornerEl = ref<HTMLElement | null>(null);
+const pinned = ref({ top: 0, left: 0 });
+// The checkbox's touch area and focus ring reach past its box.
+const FOCUS_ROOM = 6;
+const scrollPadding = computed(
+    () =>
+        `${pinned.value.top + FOCUS_ROOM}px ${FOCUS_ROOM}px ${FOCUS_ROOM}px ${pinned.value.left + FOCUS_ROOM}px`,
+);
+let cornerObserver: ResizeObserver | null = null;
+
+watch(cornerEl, (element) => {
+    cornerObserver?.disconnect();
+    cornerObserver = null;
+
+    if (!element || typeof ResizeObserver === 'undefined') {
+        return;
+    }
+
+    cornerObserver = new ResizeObserver(() => {
+        pinned.value = {
+            top: element.offsetHeight,
+            left: element.offsetWidth,
+        };
+    });
+    cornerObserver.observe(element);
+});
+
+onBeforeUnmount(() => cornerObserver?.disconnect());
 </script>
 
 <template>
@@ -411,7 +446,7 @@ function submit(): void {
                         @keydown.enter.prevent
                     />
                 </div>
-                <div class="gap-3 flex items-center">
+                <div class="gap-x-3 gap-y-1 flex flex-wrap items-center">
                     <label
                         class="gap-2 text-sm font-medium flex cursor-pointer items-center whitespace-nowrap text-foreground"
                     >
@@ -457,11 +492,14 @@ function submit(): void {
                  while granting. -->
             <div
                 class="rounded-lg min-h-0 flex-1 overflow-auto overscroll-contain border border-border"
+                :style="{ scrollPadding }"
+                data-test="role-editor-matrix"
             >
                 <table class="text-sm w-full">
                     <thead>
                         <tr>
                             <th
+                                ref="cornerEl"
                                 class="px-3 py-2 font-medium top-0 left-0 sticky z-30 border-b border-border bg-card text-left"
                             >
                                 {{ t('kinetix.role_matrix_module') }}
@@ -562,11 +600,18 @@ function submit(): void {
                                     <td
                                         class="p-0 left-0 sticky z-10 bg-card group-hover:bg-muted"
                                     >
-                                        <span class="flex items-center">
+                                        <!-- Capped on a phone, where a long
+                                             module name would leave no room
+                                             for the abilities: it wraps, and
+                                             its custom-abilities button goes
+                                             below when both don't fit. -->
+                                        <span
+                                            class="max-w-40 sm:max-w-none sm:flex-nowrap flex flex-wrap items-center"
+                                        >
                                             <!-- The whole row: every ability,
                                                  custom ones included. -->
                                             <label
-                                                class="gap-2.5 px-3 py-2 font-medium text-sm min-w-0 flex flex-1 cursor-pointer items-center text-foreground select-none"
+                                                class="gap-2.5 px-3 py-2 font-medium text-sm min-w-0 flex flex-auto cursor-pointer items-center text-foreground select-none"
                                             >
                                                 <KinetixCheckbox
                                                     v-bind="
@@ -586,7 +631,9 @@ function submit(): void {
                                                             )
                                                     "
                                                 />
-                                                <span class="whitespace-nowrap">
+                                                <span
+                                                    class="min-w-0 sm:whitespace-nowrap break-words"
+                                                >
                                                     {{ feature.label }}
                                                 </span>
                                             </label>
@@ -599,7 +646,7 @@ function submit(): void {
                                                         .length > 0
                                                 "
                                                 type="button"
-                                                class="gap-0.5 mr-2 px-1.5 py-0.5 rounded font-medium inline-flex shrink-0 items-center bg-secondary text-[11px] text-secondary-foreground transition-colors hover:bg-secondary/80"
+                                                class="gap-0.5 mr-2 px-1.5 py-0.5 rounded font-medium min-h-6 ml-auto inline-flex shrink-0 items-center bg-secondary text-[11px] text-secondary-foreground transition-colors hover:bg-secondary/80"
                                                 :aria-expanded="
                                                     expanded.has(feature.name)
                                                 "
