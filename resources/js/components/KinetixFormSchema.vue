@@ -11,6 +11,7 @@ import { kinetixComponentOf } from '@/composables/kinetixLazy';
 import { isKinetixClearValue } from '@/composables/kinetixWriteOnly';
 import { useKinetixFieldConditions } from '@/composables/useKinetixFieldConditions';
 import { useKinetixFieldId } from '@/composables/useKinetixFieldId';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import { useKinetixRepeater } from '@/composables/useKinetixRepeaterField';
 import './kinetix-grid.css';
 import {
@@ -46,6 +47,7 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
+const { formatLocale } = useKinetixRegion();
 const fieldId = useKinetixFieldId();
 
 // The wizard layout downloads on first use. Read once per instance: the
@@ -112,7 +114,7 @@ const requirementsOf = (comp: any): Requirement[] => {
 
     const list = fieldRequirements(constraints, t, fieldLabel, {
         counter: comp.type === 'text-input' || comp.type === 'textarea',
-        locale: locale.value,
+        locale: formatLocale.value,
     });
     requirementCache.set(constraints, { locale: locale.value, list });
 

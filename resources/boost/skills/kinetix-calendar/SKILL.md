@@ -143,7 +143,7 @@ midnight).
   directly in that view, or clicking "Today" while already there) auto-scrolls
   the hourly grid so the current time stays in view — a no-op when "now" falls
   outside `start-hour`/`end-hour`.
-- `week-starts-on` 0–6 (default Monday); `locale` drives month/weekday/hour
+- `week-starts-on` 0–6 (default Monday); `locale` (default: the app's language in its `kinetix.locale.regions` region) drives month/weekday/hour
   labels; `start-hour`/`end-hour` restrict the week/day hourly range (e.g.
   business hours `8`/`18`). i18n `calendar_*` (en/es/fr/pt/zh/ja/ru).
 

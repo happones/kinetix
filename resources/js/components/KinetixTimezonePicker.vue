@@ -16,6 +16,7 @@ import {
 } from 'reka-ui';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import type { KinetixTimezoneDisplay } from '@/types/kinetix';
 import {
     kinetixTimezoneBucket,
@@ -47,7 +48,7 @@ const props = withDefaults(
          * `['America', 'Europe']`). `null` (default) allows every region.
          */
         regions?: string[] | null;
-        /** BCP-47 locale for the current-time preview. Defaults to the browser locale. */
+        /** BCP-47 locale for the current time and the place names. Defaults to the app's language in its region. */
         locale?: string | null;
         /** What each option (and the trigger) shows. Default `both`. */
         display?: KinetixTimezoneDisplay;
@@ -77,10 +78,8 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: string | null): void;
 }>();
 
-const { t, locale: appLocale } = useI18n();
-const localeValue = computed(() => props.locale ?? undefined);
-// Country and zone names follow the app's language unless `locale` is set.
-const detailLocale = computed(() => props.locale ?? appLocale.value);
+const { t } = useI18n();
+const { formatLocale } = useKinetixRegion({ locale: () => props.locale });
 const open = ref(false);
 
 interface TimezoneOption extends KinetixZoneEntry {
@@ -123,7 +122,7 @@ const allZones = computed<TimezoneOption[]>(() => {
         .map((zone) => ({
             ...zone,
             display: renderLabel(zone.name, zone.offset),
-            detail: kinetixTimezoneDetail(zone.value, detailLocale.value),
+            detail: kinetixTimezoneDetail(zone.value, formatLocale.value),
         }));
 });
 
@@ -202,7 +201,7 @@ const currentTimeLabel = computed(() => {
         return null;
     }
 
-    return new Intl.DateTimeFormat(localeValue.value, {
+    return new Intl.DateTimeFormat(formatLocale.value, {
         timeZone: selected.value.value,
         hour: 'numeric',
         minute: '2-digit',

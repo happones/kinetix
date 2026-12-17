@@ -70,7 +70,7 @@ defineProps<{ calendar: object }>();
 | ------------------- | -------------------------------------- | --------- | ----- |
 | `calendar`           | `KinetixCalendarData`                 | —         | From `Calendar::toData()` |
 | `weekStartsOn`       | `number`                              | `1`       | 0=Sunday … 6=Saturday |
-| `locale`             | `string \| null`                       | `null`    | BCP-47 locale for month/weekday/hour labels |
+| `locale`             | `string \| null`                       | `null`    | BCP-47 locale for month/weekday/hour labels. Defaults to the app's language in its [region](/locale#formatting-region-es-vs-es-mx) |
 | `timezone`           | `string \| null`                       | `null`    | Overrides `calendar.timezone` (e.g. the viewer's own browser zone) |
 | `views`              | `('month'\|'week'\|'day')[]`          | `['month']` | Opts into the view switcher — see [§4](#_4-month-week-day-views) |
 | `view`               | `'month'\|'week'\|'day'`              | `views[0]`| Controlled active view (`v-model:view`) |

@@ -10,6 +10,7 @@ import {
     formatHolds,
 } from '@/composables/kinetixFieldConstraints';
 import { useKinetixFieldId } from '@/composables/useKinetixFieldId';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import { inputClass } from '@/composables/useKinetixShadcnVariants';
 import KinetixCopyableInput from '../../KinetixCopyableInput.vue';
 import KinetixPasswordInput from '../../KinetixPasswordInput.vue';
@@ -33,7 +34,8 @@ const codeHolds = computed(
         formatHolds(props.comp.constraints?.format, props.value) === true,
 );
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const { formatLocale } = useKinetixRegion();
 const fieldLabel = inject<(name: string) => string>(
     'kinetixFieldLabel',
     (name) => name,
@@ -49,7 +51,7 @@ const isPassword = computed(
 const passwordRequirements = computed(() =>
     isPassword.value && props.comp.constraints?.password
         ? fieldRequirements(props.comp.constraints, t, fieldLabel, {
-              locale: locale.value,
+              locale: formatLocale.value,
           })
         : [],
 );

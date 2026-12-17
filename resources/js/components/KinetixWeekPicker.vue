@@ -8,6 +8,7 @@ import {
 } from 'reka-ui';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import {
     buttonVariants,
     inputClass,
@@ -70,6 +71,8 @@ const props = withDefaults(
         timezone: null,
     },
 );
+
+const { formatLocale } = useKinetixRegion({ locale: () => props.locale });
 
 const emit = defineEmits<{ (e: 'update:value', value: string | null): void }>();
 
@@ -214,7 +217,7 @@ const apply = () => {
                     :value="calendarValue"
                     :timezone="timezone"
                     :highlight-current="highlightCurrent"
-                    :locale="locale"
+                    :locale="formatLocale"
                     :week-starts-on="weekStartsOn"
                     @update:value="onDaySelect"
                 />

@@ -8,6 +8,7 @@ import {
 } from 'reka-ui';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import {
     buttonVariants,
     inputClass,
@@ -86,6 +87,8 @@ const props = withDefaults(
     },
 );
 
+const { formatLocale } = useKinetixRegion({ locale: () => props.locale });
+
 const emit = defineEmits<{
     (e: 'update:value', value: string | null): void;
 }>();
@@ -120,14 +123,11 @@ const formatted = computed(() => {
     try {
         const [y, m, d] = props.value.slice(0, 10).split('-').map(Number);
 
-        return new Date(y, m - 1, d).toLocaleDateString(
-            props.locale || undefined,
-            {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-            },
-        );
+        return new Date(y, m - 1, d).toLocaleDateString(formatLocale.value, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+        });
     } catch {
         return props.value;
     }
@@ -188,7 +188,7 @@ const apply = () => {
             kind="date"
             :value="value"
             :format="inputFormat"
-            :locale="locale"
+            :locale="formatLocale"
             :disabled="disabled"
             :min-value="minValue"
             :max-value="maxValue"
@@ -223,7 +223,7 @@ const apply = () => {
                     :value="calendarValue"
                     :timezone="timezone"
                     :highlight-current="highlightCurrent"
-                    :locale="locale"
+                    :locale="formatLocale"
                     :weekday-format="weekdayFormat"
                     :number-of-months="numberOfMonths"
                     :fixed-weeks="fixedWeeks"

@@ -612,6 +612,11 @@ export interface KinetixLocaleState {
     enabled: boolean;
     current: string | null;
     locales: KinetixLocaleOption[];
+    /**
+     * The region each language writes numbers and dates in (`es` → `es-MX`),
+     * from `kinetix.locale.regions`. Read it through `useKinetixRegion()`.
+     */
+    regions?: Record<string, string>;
 }
 
 /** The authenticated user's resolved permissions, shared via Inertia. */

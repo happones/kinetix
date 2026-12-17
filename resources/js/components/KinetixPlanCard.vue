@@ -3,6 +3,7 @@ import { Check, ChevronDown, Loader2, Sparkles, X } from '@lucide/vue';
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { startsNoCardTrial } from '@/composables/kinetixBillingTrial';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixPlanData } from '@/types/kinetix';
 import KinetixConfirmModal from './KinetixConfirmModal.vue';
@@ -94,7 +95,8 @@ const emit = defineEmits<{
 /** Whether the rows past `visibleFeatures` are open. */
 const expanded = defineModel<boolean>('expanded', { default: false });
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const { formatNumber } = useKinetixRegion();
 
 const price = computed(() =>
     props.cycle === 'yearly' ? props.plan.yearlyPrice : props.plan.monthlyPrice,
@@ -216,16 +218,16 @@ function hasFeature(path: string): boolean {
 }
 
 /**
- * The price in the visitor's number format, cents kept when it has them:
+ * The price in the app region's number format, cents kept when it has them:
  * `Math.floor()` showed a 14.99 plan as 14.
  */
 const formattedPrice = computed(() => {
     const value = price.value ?? 0;
 
-    return new Intl.NumberFormat(locale.value, {
+    return formatNumber(value, {
         minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
         maximumFractionDigits: 2,
-    }).format(value);
+    });
 });
 
 /** Choosing this plan starts its no-card trial instead of a payment. */
@@ -334,7 +336,11 @@ function confirm(): void {
         "
     >
         <CardHeader>
-            <CardTitle class="flex items-center justify-between">
+            <!-- Four plans across a laptop leave no room for a long name and
+                 its badge on one line: the badge goes below the name. -->
+            <CardTitle
+                class="gap-x-2 gap-y-1 flex flex-wrap items-center justify-between"
+            >
                 <span
                     :id="nameId"
                     ref="planName"

@@ -10,6 +10,7 @@ import {
     useKinetixImporter,
 } from '@/composables/useKinetixImporter';
 import type { KinetixImporterStep } from '@/composables/useKinetixImporter';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import type {
     KinetixImportPreview,
     KinetixImportSettings,
@@ -87,6 +88,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { formatNumber } = useKinetixRegion();
 const page = usePage();
 const { announce } = useKinetixAnnounce();
 
@@ -229,7 +231,7 @@ const summaryRows = computed(() => {
         },
         {
             label: t('kinetix.import_summary_rows'),
-            value: preview.value.totalRows.toLocaleString(),
+            value: formatNumber(preview.value.totalRows),
         },
         {
             label: t('kinetix.import_summary_mapped'),

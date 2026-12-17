@@ -10,6 +10,7 @@ import { useKinetixCalendarEventMove } from '@/composables/useKinetixCalendarEve
 import { useKinetixCalendarEventResize } from '@/composables/useKinetixCalendarEventResize';
 import { useKinetixCalendarGrids } from '@/composables/useKinetixCalendarGrids';
 import { useKinetixCalendarNavigation } from '@/composables/useKinetixCalendarNavigation';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type {
     KinetixCalendarData,
@@ -104,7 +105,10 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const locale = computed(() => props.locale ?? undefined);
+// The app's language in its region, unless the host names a locale.
+const { formatLocale: locale } = useKinetixRegion({
+    locale: () => props.locale,
+});
 const tz = computed(
     () => props.timezone || props.calendar.timezone || getLocalTimeZone(),
 );

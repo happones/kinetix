@@ -9,6 +9,7 @@ import {
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { localeUsesTwelveHourClock } from '@/composables/kinetixZonedTime';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import {
     buttonVariants,
     inputClass,
@@ -86,6 +87,8 @@ const props = withDefaults(
     },
 );
 
+const { formatLocale } = useKinetixRegion({ locale: () => props.locale });
+
 const emit = defineEmits<{ (e: 'update:value', value: string | null): void }>();
 
 // The field's wiring (`aria-describedby`, `aria-invalid`) goes on the control
@@ -112,7 +115,7 @@ const seedFromValue = () => {
 };
 
 const clock12 = computed(
-    () => props.hour12 ?? localeUsesTwelveHourClock(props.locale),
+    () => props.hour12 ?? localeUsesTwelveHourClock(formatLocale.value),
 );
 
 const accessibleName = computed(() =>
@@ -229,7 +232,7 @@ watch(open, (isOpen) => {
             :aria-label="ariaLabel ?? undefined"
             :value="value"
             :format="inputFormat"
-            :locale="locale"
+            :locale="formatLocale"
             :hour12="clock12"
             :disabled="disabled"
             :icon="Clock"

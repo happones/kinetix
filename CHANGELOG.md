@@ -13,6 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.329.0] - 2026-12-16
+
+### Added
+
+- **Locale:** `useKinetixRegion()` gives your Vue code the region `kinetix.locale.regions` maps the page's language to: `formatNumber(12999)` writes `12,999` with `'es' => 'es-MX'`, and `formatLocale` goes to any other `Intl` API. The regions are shared in `kinetix_locale.regions`, with the language switcher on or off **(published)**.
+
+### Changed
+
+- **Locale:** the components that format in the browser now use that region, as tables, forms and usage meters already did: dates and times written by `useKinetixZonedTime()` (activity log, comments, notifications, members, tokens, subscriptions…), the event calendar, business hours, the timezone picker, the limits a form field announces, rating counts and the importer's row count **(published)**. **If you map a region, its clock shows too:** `15:05` becomes `3:05 p.m.` with `'es' => 'es-MX'`.
+- **Locale:** the event calendar, and the date, time, month, week and range pickers you mount yourself without a `locale`, follow the app's language and region. They followed the browser's, so a page in Spanish could show an English calendar **(published)**. Pass `locale` to keep another one.
+
+### Fixed
+
+- **Billing:** the price of a plan ignored the region: with `'es' => 'es-MX'`, 12,999 was written `$12.999`, as in Spain **(published)**.
+- **Billing:** with four plans on a laptop, the "Recommended for you" badge ran past the edge of its card. It goes below the plan's name when both don't fit on one line **(published)**.
+- **Locale:** a region or app locale written with an underscore (`es_MX`) no longer breaks the components that format in the browser, and a region `Intl` doesn't know is skipped there **(published)**.
+
+To get it, re-publish the components, composables and types: `php artisan vendor:publish --tag=kinetix-components --force`. No migrations, config or translations change.
+
 ## [0.328.2] - 2026-12-16
 
 ### Fixed

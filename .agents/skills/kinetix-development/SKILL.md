@@ -296,7 +296,9 @@ to the published Vue/TS alike. The 2026-12-11 audit of the timezone arc
    render the same structure (a stat card, a date cell) share a component.
 5. **One formatter per kind of value.** Instants shown to a person go through
    `useKinetixZonedTime()` (reader's zone, Kinetix locale), never
-   `new Date(x).toLocaleString()`. Cookies go through one cookie helper,
+   `new Date(x).toLocaleString()`. Numbers and any other `Intl` call go
+   through `useKinetixRegion()` (`kinetix.locale.regions`), never the bare
+   vue-i18n locale nor the browser's (`useKinetixRegion.spec.ts` scans). Cookies go through one cookie helper,
    never a hand-built `document.cookie` string per component.
 
 **SOLID, for a Laravel package.**

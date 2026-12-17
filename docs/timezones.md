@@ -90,7 +90,7 @@ composable keeps no state of its own.
 | `toLocal(value, { seconds? })` | `string \| null`      | A stored value as the user's wall time, `Y-m-dTH:i` (`Y-m-dTH:i:s` with `seconds: true`), the date-time pickers' format.                                                            |
 | `toStorage(value)`             | `string \| null`      | The user's wall time (or a `Date`) as `Y-m-d H:i:s` in `app.timezone`, ready for an Eloquent `datetime` column.                                                                     |
 | `toUtc(value)`                 | `string \| null`      | Any value as an ISO 8601 UTC string (`2026-12-11T19:00:00.000Z`), for an API that takes instants.                                                                                   |
-| `format(value, options?)`      | `string`              | A stored value for reading, in the user's zone and Kinetix's current locale. `options` are `Intl.DateTimeFormat` options; the default is `dateStyle: 'medium', timeStyle: 'short'`. |
+| `format(value, options?)`      | `string`              | A stored value for reading, in the user's zone and Kinetix's current locale, in its [region](/locale#formatting-region-es-vs-es-mx). `options` are `Intl.DateTimeFormat` options; the default is `dateStyle: 'medium', timeStyle: 'short'`. |
 
 Options: `timezone` and `locale` take a value, a ref or a getter.
 
@@ -149,7 +149,7 @@ value a day old or more reads, default `{ dateStyle: 'medium' }`).
 Every date Kinetix shows reads this way: the activity log, comments, sessions,
 notifications, API tokens, members, subscriptions, announcements, docs pages
 and the inbox (its "Today" and "Yesterday" dividers included) use the display
-timezone and Kinetix's locale, not the browser's guesses. Without a display
+timezone and Kinetix's locale in its region, not the browser's guesses. Without a display
 timezone they use the browser's zone, as before.
 
 ## Kinetix forms: `->userTimezone()`

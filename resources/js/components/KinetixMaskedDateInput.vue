@@ -10,6 +10,7 @@ import {
     parseDateFormat,
 } from '@/composables/kinetixDateMask';
 import type { KinetixDateKind } from '@/composables/kinetixDateMask';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import { inputClass } from '@/composables/useKinetixShadcnVariants';
 import { cn } from './primitives/cn';
 
@@ -56,16 +57,13 @@ const emit = defineEmits<{ (e: 'update:value', value: string | null): void }>();
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 
-const { t, locale: appLocale } = useI18n();
+const { t } = useI18n();
+const { formatLocale } = useKinetixRegion({ locale: () => props.locale });
 
 const segments = computed(() =>
     parseDateFormat(
         props.format ||
-            defaultDateFormat(
-                props.kind,
-                props.locale ?? appLocale.value,
-                props.hour12,
-            ),
+            defaultDateFormat(props.kind, formatLocale.value, props.hour12),
     ),
 );
 const placeholder = computed(() => maskPlaceholder(segments.value));

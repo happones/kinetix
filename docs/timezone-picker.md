@@ -31,7 +31,7 @@ const timezone = ref<string | null>('America/Mexico_City');
 | `display`          | `'name' \| 'offset' \| 'both'`     | `'both'`  | What each option (and the trigger) shows — see [§ Display modes](#display-modes) |
 | `groupByRegion`    | `boolean`                         | `true`    | Group options under a region heading in the dropdown |
 | `showCurrentTime`  | `boolean`                         | `false`   | Show a live-updating current time next to the selected zone |
-| `locale`           | `string \| null`                   | `null`    | BCP-47 locale for the current-time preview. Defaults to the browser locale |
+| `locale`           | `string \| null`                   | `null`    | BCP-47 locale for the current time and the place names. Defaults to the app's language in its [region](/locale#formatting-region-es-vs-es-mx) |
 | `placeholder`      | `string \| null`                   | `null`    | Overrides the default "Select a timezone…" |
 | `disabled`         | `boolean`                         | `false`   | |
 | `clearable`        | `boolean`                         | `false`   | Show a clear (×) affordance once a zone is selected |
@@ -100,7 +100,7 @@ identifier (`Mexico City`, `Buenos Aires`): browsers have no translation for
 it. Under it, each option shows the zone's **country and generic name in the
 app's language** (`México · hora estándar central`), from the browser's
 `Intl.DisplayNames` and `Intl.DateTimeFormat`, and the search matches them, so
-typing "México" finds Mexico City. They follow the app's vue-i18n locale, or
-the `locale` prop when set. The zone → country table ships with the picker
+typing "México" finds Mexico City. They follow the app's vue-i18n locale in
+its region, or the `locale` prop when set. The zone → country table ships with the picker
 (tzdata `zone.tab`, about 4.4 KB gzipped); regenerate it with
 `node scripts/gen-timezone-countries.mjs` after a tzdata release.

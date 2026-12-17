@@ -2,6 +2,7 @@
 import { Copy, Plus, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import KinetixButton from './KinetixButton.vue';
 import KinetixTimePicker from './KinetixTimePicker.vue';
 import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
@@ -51,11 +52,12 @@ const DAYS = [
 
 const SEED_RANGE: TimeRange = { start: '09:00', end: '17:00' };
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const { formatLocale } = useKinetixRegion();
 
 // 2024-01-01 was a Monday — anchor for locale weekday names via Intl.
 const dayLabel = (index: number): string =>
-    new Intl.DateTimeFormat(locale.value, { weekday: 'long' }).format(
+    new Intl.DateTimeFormat(formatLocale.value, { weekday: 'long' }).format(
         new Date(Date.UTC(2024, 0, 1 + index, 12)),
     );
 

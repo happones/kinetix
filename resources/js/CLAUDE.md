@@ -10,7 +10,7 @@ Also binding: the REQUIRED "Design Principles: DRY, SOLID, KISS", "Accessibility
 - UI in the shadcn style on reka-ui, designed deliberately rather than assembled from defaults.
 - Reuse the Kinetix primitives (KinetixButton, KinetixModal, KinetixBadge, KinetixSwitch, KinetixAlert, KinetixCopyable…) instead of re-implementing them. DRY is required: search `components/` before adding one.
 - No state library unless a real need exists; computed over watchers; no duplicated state.
-- One formatter per kind of value: instants shown to a person go through `useKinetixZonedTime()` (reader's zone, Kinetix locale), wall-time and zone math through `kinetixZonedTime.ts`, never `new Date(x).toLocaleString()` or a local `Intl` parts loop. Pure logic lives in a `kinetixX.ts` module; the `useKinetixX()` composable only adds reactivity.
+- One formatter per kind of value: instants shown to a person go through `useKinetixZonedTime()` (reader's zone, Kinetix locale), wall-time and zone math through `kinetixZonedTime.ts`, never `new Date(x).toLocaleString()` or a local `Intl` parts loop; numbers and any other `Intl` call go through `useKinetixRegion()` (the app's region), never the bare vue-i18n locale. Pure logic lives in a `kinetixX.ts` module; the `useKinetixX()` composable only adds reactivity.
 - Two components that render the same structure (a stat card, a date cell) share one component; a fix to one copy is a fix to all of them.
 - Published comments never name other admin frameworks (see the root `CLAUDE.md`).
 

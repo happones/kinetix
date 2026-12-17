@@ -30,7 +30,7 @@ const zoned = useKinetixZonedTime();                      // or { timezone: () =
 form.starts_at = zoned.toLocal(event.starts_at);          // stored → 'Y-m-dTH:i' in the user's zone (picker format)
 zoned.toStorage(form.starts_at);                          // user's wall time → 'Y-m-d H:i:s' in app.timezone
 zoned.toUtc(event.starts_at);                             // → '2026-12-11T19:00:00.000Z'
-zoned.format(event.starts_at);                            // 'Dec 11, 2026, 1:00 PM' in the user's zone + Kinetix locale
+zoned.format(event.starts_at);                            // 'Dec 11, 2026, 1:00 PM' in the user's zone + Kinetix locale (its `kinetix.locale.regions` region)
 zoned.format(event.starts_at, { timeStyle: 'short' });    // Intl.DateTimeFormat options
 zoned.timezone.value;                                     // the zone in use
 ```

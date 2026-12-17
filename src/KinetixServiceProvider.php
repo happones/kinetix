@@ -190,6 +190,7 @@ use Happones\Kinetix\Support\ConfigCallback;
 use Happones\Kinetix\Support\CookieConsent;
 use Happones\Kinetix\Support\DisplayTimezone;
 use Happones\Kinetix\Support\KinetixConfig;
+use Happones\Kinetix\Support\KinetixLocale;
 use Happones\Kinetix\Support\KinetixLookupSlots;
 use Happones\Kinetix\Support\KinetixSchedule;
 use Happones\Kinetix\Support\KinetixSharedProps;
@@ -3116,7 +3117,7 @@ class KinetixServiceProvider extends ServiceProvider
         // Supported locales + the active one, for <KinetixLanguageSwitcher>.
         Inertia::share('kinetix_locale', fn () => KinetixSharedProps::once('kinetix_locale', ['locale'], function () {
             if (! config('kinetix.locale.enabled', false)) {
-                return ['enabled' => false, 'current' => null, 'locales' => []];
+                return ['enabled' => false, 'current' => null, 'locales' => [], 'regions' => KinetixLocale::regions()];
             }
 
             $manager = app(LocaleManager::class);
@@ -3125,6 +3126,7 @@ class KinetixServiceProvider extends ServiceProvider
                 'enabled' => true,
                 'current' => $manager->current(),
                 'locales' => $manager->options(),
+                'regions' => KinetixLocale::regions(),
             ];
         }));
 

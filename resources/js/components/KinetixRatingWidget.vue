@@ -2,6 +2,7 @@
 import { Star } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import type { KinetixRatingLevel, KinetixWidget } from '@/types/kinetix';
 import Card from './primitives/Card.vue';
 import CardContent from './primitives/CardContent.vue';
@@ -16,6 +17,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const { formatNumber } = useKinetixRegion();
 
 const average = computed<number>(() => props.widget.data?.average ?? 0);
 const total = computed<number>(() => props.widget.data?.total ?? 0);
@@ -45,8 +47,6 @@ function barColor(level: number): string {
 
     return 'bg-red-500';
 }
-
-const formatCount = (value: number): string => value.toLocaleString();
 </script>
 
 <template>
@@ -127,14 +127,16 @@ const formatCount = (value: number): string => value.toLocaleString();
                         </span>
                         <span
                             class="w-12 shrink-0 text-right text-muted-foreground tabular-nums"
-                            >{{ formatCount(row.count) }}</span
+                            >{{ formatNumber(row.count) }}</span
                         >
                     </div>
                 </div>
             </div>
 
             <p v-if="total" class="text-xs text-muted-foreground">
-                {{ t('kinetix.rating_reviews', { total: formatCount(total) }) }}
+                {{
+                    t('kinetix.rating_reviews', { total: formatNumber(total) })
+                }}
             </p>
         </CardContent>
     </Card>

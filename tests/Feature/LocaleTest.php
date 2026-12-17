@@ -11,7 +11,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Inertia;
 
 class LocaleUser extends Authenticatable
 {
@@ -54,6 +56,31 @@ class LocaleTest extends TestCase
     private function user(): LocaleUser
     {
         return LocaleUser::create(['name' => 'Ada']);
+    }
+
+    public function test_the_browser_gets_the_region_each_language_formats_in(): void
+    {
+        config(['kinetix.locale.regions' => ['es' => 'es_MX', 'fr' => '', 'pt' => null]]);
+
+        $this->assertSame(['es' => 'es-MX'], $this->sharedLocale()['regions']);
+
+        // Formatting follows the region without the language switcher too.
+        config(['kinetix.locale.enabled' => false]);
+
+        $this->assertSame(
+            ['enabled' => false, 'current' => null, 'locales' => [], 'regions' => ['es' => 'es-MX']],
+            $this->sharedLocale(),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function sharedLocale(): array
+    {
+        Route::middleware('web')->get('locale-page', static fn () => Inertia::render('Page'));
+
+        return $this->withHeaders(['X-Inertia' => 'true'])->get('locale-page')->assertOk()->json('props.kinetix_locale');
     }
 
     public function test_switching_locale_persists_on_the_session_and_applies_it(): void

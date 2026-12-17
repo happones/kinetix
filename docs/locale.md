@@ -416,6 +416,44 @@ and the locale Kinetix hands date/number pickers (`KinetixLocale::bcp47()`).
 Translations still come from the language (`lang/es`). A column's own
 `->locale()` or `->money(locale: …)` always wins.
 
+The browser gets the same mapping in `kinetix_locale.regions`, with the language
+switcher on or off, and the components that format there follow it: plan prices,
+the event calendar, business hours, the date and time pickers you mount
+yourself, the timezone picker, rating counts, and every date
+[`useKinetixZonedTime()`](/timezones) writes. The region brings its clock too:
+`15:05` in `es` is `3:05 p.m.` in `es-MX`. A component's `locale` prop always
+wins.
+
+`KinetixNumberField` is the exception when you mount it yourself: it keeps its
+own default unless its config has a `locale`, because the locale also decides
+how what a person types is read (`12.5` is 125 in `es`). The `NumberField` form
+field gets the region from the server.
+
+### In your own pages
+
+`useKinetixRegion()` gives your Vue code the same locale:
+
+```ts
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
+
+const { formatLocale, formatNumber } = useKinetixRegion();
+
+formatNumber(12999); // '12,999' with 'es' => 'es-MX'
+formatNumber(1199.5, { style: 'currency', currency: 'MXN' }); // '$1,199.50'
+
+// Any other Intl API
+new Intl.ListFormat(formatLocale.value).format(names);
+```
+
+| Member | Type | What it does |
+| --- | --- | --- |
+| `formatLocale` | `ComputedRef<string \| undefined>` | The page's language in its region, as a BCP-47 tag. It follows the language switcher. A tag `Intl` doesn't know is skipped: the language is used instead |
+| `formatNumber(value, options?)` | `string` | A number written in that region. `options` are `Intl.NumberFormat` options |
+
+`useKinetixRegion({ locale })` takes a value, a ref or a getter that wins when it
+isn't empty. For stored dates and times use
+[`useKinetixZonedTime()`](/timezones), which converts the timezone as well.
+
 ## Translating labels you declare in PHP (schemas)
 
 Switching the locale only changes what a **translatable** string resolves to. Kinetix

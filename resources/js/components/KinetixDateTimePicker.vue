@@ -9,6 +9,7 @@ import {
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { localeUsesTwelveHourClock } from '@/composables/kinetixZonedTime';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import {
     useKinetixTimezone,
@@ -89,6 +90,8 @@ const props = withDefaults(
     },
 );
 
+const { formatLocale } = useKinetixRegion({ locale: () => props.locale });
+
 const emit = defineEmits<{
     (e: 'update:value', value: string | null): void;
 }>();
@@ -114,7 +117,7 @@ const seedFromValue = () => {
 };
 
 const clock12 = computed(
-    () => props.hour12 ?? localeUsesTwelveHourClock(props.locale),
+    () => props.hour12 ?? localeUsesTwelveHourClock(formatLocale.value),
 );
 
 const formatted = computed(() => {
@@ -126,17 +129,14 @@ const formatted = computed(() => {
     const h = Number(props.value.slice(11, 13)) || 0;
     const min = Number(props.value.slice(14, 16)) || 0;
 
-    return new Date(y, m - 1, d, h, min).toLocaleString(
-        props.locale || undefined,
-        {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: clock12.value,
-        },
-    );
+    return new Date(y, m - 1, d, h, min).toLocaleString(formatLocale.value, {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: clock12.value,
+    });
 });
 
 const todayIso = () => zonedTodayIso(effectiveTimezone.value);
@@ -255,7 +255,7 @@ watch(open, (isOpen) => {
             kind="datetime"
             :value="value"
             :format="inputFormat"
-            :locale="locale"
+            :locale="formatLocale"
             :hour12="clock12"
             :disabled="disabled"
             :min-value="minValue"
@@ -301,7 +301,7 @@ watch(open, (isOpen) => {
                             class="border-0"
                             :value="selDate"
                             :timezone="timezone"
-                            :locale="locale"
+                            :locale="formatLocale"
                             :highlight-current="highlightCurrent"
                             :min-value="minValue?.slice(0, 10) ?? null"
                             :max-value="maxValue?.slice(0, 10) ?? null"

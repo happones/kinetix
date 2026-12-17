@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/vue3';
 import { computed, toValue } from 'vue';
 import type { ComputedRef, MaybeRefOrGetter } from 'vue';
 import type { KinetixSharedProps } from '@/types/kinetix';
+import { kinetixRegionalLocale } from './kinetixRegion';
 import {
     browserTimezone,
     formatWallTime,
@@ -21,7 +22,7 @@ export interface UseKinetixZonedTimeOptions {
      * timezone Kinetix shares, then the browser's.
      */
     timezone?: MaybeRefOrGetter<string | null | undefined>;
-    /** Locale for `format()`; defaults to Kinetix's current locale. */
+    /** Locale for `format()`; defaults to Kinetix's current locale in its region. */
     locale?: MaybeRefOrGetter<string | null | undefined>;
 }
 
@@ -122,8 +123,10 @@ export function useKinetixZonedTime(
     const locale = computed(
         () =>
             toValue(options.locale) ||
-            page?.props?.kinetix_locale?.current ||
-            documentLocale(),
+            kinetixRegionalLocale(
+                page?.props?.kinetix_locale?.current || documentLocale(),
+                page?.props?.kinetix_locale?.regions,
+            ),
     );
 
     /** The instant a value means: naive values are read in `zone`. */

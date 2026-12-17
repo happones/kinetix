@@ -69,8 +69,27 @@ For full details, reference `docs/locale.md` (published at https://happones.gith
     ],
     'store_on_user' => true,         // persist on the user's `locale` column when present
     'session_key'   => 'kinetix.locale',
+    'regions' => ['es' => 'es-MX'],  // region each language formats numbers and dates in
 ],
 ```
+
+## Formatting region
+
+`regions` drives server formatting (`->money()`, numeric columns, pickers, via
+`KinetixLocale::bcp47()`) and browser formatting (plan prices, calendar, pickers,
+`useKinetixZonedTime()`), switcher on or off. An explicit `locale` prop or
+`->locale()` wins. In your own Vue code never use `toLocaleString()` without a
+locale or `Intl` with the bare vue-i18n locale:
+
+```ts
+const { formatLocale, formatNumber } = useKinetixRegion(); // '@/composables/useKinetixRegion'
+formatNumber(12999);                                       // '12,999' (es => es-MX)
+new Intl.ListFormat(formatLocale.value).format(names);     // any other Intl API
+```
+
+Stored dates and times: `useKinetixZonedTime().format()` (region + timezone).
+A `KinetixNumberField` mounted by hand keeps its default unless its config has a
+`locale`: the locale also decides how typed text is read.
 
 ## Apply the locale per request
 
@@ -97,7 +116,7 @@ Without it the choice is still remembered in the session.
   `KinetixLocale::set()/current()/options()` static facade.
 - `LocaleController` `POST {prefix}/locale` — **auth-optional**, team-aware,
   validates the code (422 if unsupported).
-- Inertia share `kinetix_locale` = `{enabled, current, locales:[{code,label}]}`.
+- Inertia share `kinetix_locale` = `{enabled, current, locales:[{code,label}], regions:{es:'es-MX'}}`.
 
 ## Frontend
 

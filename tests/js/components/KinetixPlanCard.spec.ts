@@ -56,6 +56,14 @@ describe('KinetixPlanCard', () => {
         );
     });
 
+    it('lets the badge go below a name that leaves it no room', () => {
+        const badge = card({ recommended: true }).get(
+            '[data-test="plan-recommended"]',
+        );
+
+        expect(badge.element.parentElement?.className).toContain('flex-wrap');
+    });
+
     it('names the featured badge', () => {
         expect(card({ plan: plan({ isFeatured: true }) }).text()).toContain(
             'Popular',

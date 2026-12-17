@@ -8,6 +8,7 @@ import {
 } from 'reka-ui';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import {
     buttonVariants,
     inputClass,
@@ -75,6 +76,8 @@ const props = withDefaults(
     },
 );
 
+const { formatLocale } = useKinetixRegion({ locale: () => props.locale });
+
 const emit = defineEmits<{ (e: 'update:value', value: string | null): void }>();
 
 // The field's wiring (`aria-describedby`, `aria-invalid`) goes on the control
@@ -133,7 +136,7 @@ const isCurrent = (m: number) =>
 
 const monthLabels = computed(() =>
     Array.from({ length: 12 }, (_, i) =>
-        new Date(2000, i, 1).toLocaleString(props.locale || undefined, {
+        new Date(2000, i, 1).toLocaleString(formatLocale.value, {
             month: 'short',
         }),
     ),
@@ -146,7 +149,7 @@ const formatted = computed(() => {
 
     const [y, m] = props.value.split('-').map(Number);
 
-    return new Date(y, m - 1, 1).toLocaleString(props.locale || undefined, {
+    return new Date(y, m - 1, 1).toLocaleString(formatLocale.value, {
         month: 'long',
         year: 'numeric',
     });
@@ -236,7 +239,7 @@ const apply = () => {
             kind="month"
             :value="value"
             :format="inputFormat"
-            :locale="locale"
+            :locale="formatLocale"
             :disabled="disabled"
             :min-value="minValue"
             :max-value="maxValue"

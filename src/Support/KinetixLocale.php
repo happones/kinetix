@@ -20,8 +20,23 @@ class KinetixLocale
     public static function bcp47(): string
     {
         $locale = (string) app()->getLocale();
-        $region = config('kinetix.locale.regions.'.$locale);
 
-        return str_replace('_', '-', is_string($region) && $region !== '' ? $region : $locale);
+        return self::regions()[$locale] ?? str_replace('_', '-', $locale);
+    }
+
+    /**
+     * `kinetix.locale.regions` as BCP-47 tags by language, shared with the
+     * browser (`kinetix_locale.regions`) so what it formats matches.
+     *
+     * @return array<string, string>
+     */
+    public static function regions(): array
+    {
+        $regions = array_filter(
+            (array) config('kinetix.locale.regions', []),
+            static fn (mixed $region): bool => is_string($region) && $region !== '',
+        );
+
+        return array_map(static fn (string $region): string => str_replace('_', '-', $region), $regions);
     }
 }
