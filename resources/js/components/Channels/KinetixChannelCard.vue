@@ -96,25 +96,32 @@ const itemClass =
             </div>
 
             <DropdownMenuRoot>
-                <KinetixTooltip
-                    label
-                    :text="t('kinetix.channel_actions', { name: channel.name })"
-                >
-                    <DropdownMenuTrigger
-                        :class="
-                            buttonVariants({
-                                variant: 'ghost',
-                                size: 'icon-sm',
-                            })
-                        "
-                        :aria-label="
+                <DropdownMenuTrigger as-child>
+                    <KinetixTooltip
+                        label
+                        :text="
                             t('kinetix.channel_actions', { name: channel.name })
                         "
-                        data-test="channel-actions"
                     >
-                        <MoreHorizontal class="size-4" />
-                    </DropdownMenuTrigger>
-                </KinetixTooltip>
+                        <button
+                            type="button"
+                            :class="
+                                buttonVariants({
+                                    variant: 'ghost',
+                                    size: 'icon-sm',
+                                })
+                            "
+                            :aria-label="
+                                t('kinetix.channel_actions', {
+                                    name: channel.name,
+                                })
+                            "
+                            data-test="channel-actions"
+                        >
+                            <MoreHorizontal class="size-4" />
+                        </button>
+                    </KinetixTooltip>
+                </DropdownMenuTrigger>
                 <DropdownMenuPortal>
                     <DropdownMenuContent
                         align="end"

@@ -63,8 +63,8 @@ defineOptions({ inheritAttrs: false });
             @update:value="emit('update:value', $event)"
         >
             <template #button>
-                <KinetixTooltip label :text="buttonLabel">
-                    <PopoverTrigger as-child>
+                <PopoverTrigger as-child>
+                    <KinetixTooltip label :text="buttonLabel">
                         <button
                             type="button"
                             :disabled="disabled"
@@ -81,8 +81,8 @@ defineOptions({ inheritAttrs: false });
                         >
                             <component :is="icon" class="h-4 w-4" />
                         </button>
-                    </PopoverTrigger>
-                </KinetixTooltip>
+                    </KinetixTooltip>
+                </PopoverTrigger>
             </template>
         </KinetixMaskedDateInput>
     </PopoverAnchor>

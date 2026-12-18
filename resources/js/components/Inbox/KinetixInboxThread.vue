@@ -412,20 +412,23 @@ const tooltipArea = ref<HTMLElement | null>(null);
             </DropdownMenuRoot>
 
             <DropdownMenuRoot v-if="bots">
-                <KinetixTooltip label :text="t('kinetix.inbox_bots')">
-                    <DropdownMenuTrigger
-                        :class="
-                            buttonVariants({
-                                variant: bots.run ? 'secondary' : 'ghost',
-                                size: 'icon-sm',
-                            })
-                        "
-                        :aria-label="t('kinetix.inbox_bots')"
-                        data-test="inbox-bots"
-                    >
-                        <Bot class="size-4" />
-                    </DropdownMenuTrigger>
-                </KinetixTooltip>
+                <DropdownMenuTrigger as-child>
+                    <KinetixTooltip label :text="t('kinetix.inbox_bots')">
+                        <button
+                            type="button"
+                            :class="
+                                buttonVariants({
+                                    variant: bots.run ? 'secondary' : 'ghost',
+                                    size: 'icon-sm',
+                                })
+                            "
+                            :aria-label="t('kinetix.inbox_bots')"
+                            data-test="inbox-bots"
+                        >
+                            <Bot class="size-4" />
+                        </button>
+                    </KinetixTooltip>
+                </DropdownMenuTrigger>
                 <DropdownMenuPortal>
                     <DropdownMenuContent
                         align="end"

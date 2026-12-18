@@ -30,20 +30,28 @@ const options: { value: KinetixAppearance; label: string; icon: unknown }[] = [
 
 <template>
     <DropdownMenuRoot>
-        <KinetixTooltip label :text="t('kinetix.toggle_theme')">
-            <DropdownMenuTrigger
-                :class="buttonVariants({ variant: 'outline', size: 'icon-sm' })"
-                :aria-label="t('kinetix.toggle_theme')"
-            >
-                <Sun
-                    class="size-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90"
-                />
-                <Moon
-                    class="absolute size-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0"
-                />
-                <span class="sr-only">{{ t('kinetix.toggle_theme') }}</span>
-            </DropdownMenuTrigger>
-        </KinetixTooltip>
+        <!-- The menu's trigger wraps the tooltip, never the other way round:
+             a trigger inside the tooltip anchors the tooltip, and the menu
+             never gets a position. -->
+        <DropdownMenuTrigger as-child>
+            <KinetixTooltip label :text="t('kinetix.toggle_theme')">
+                <button
+                    type="button"
+                    :class="
+                        buttonVariants({ variant: 'outline', size: 'icon-sm' })
+                    "
+                    :aria-label="t('kinetix.toggle_theme')"
+                >
+                    <Sun
+                        class="size-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90"
+                    />
+                    <Moon
+                        class="absolute size-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0"
+                    />
+                    <span class="sr-only">{{ t('kinetix.toggle_theme') }}</span>
+                </button>
+            </KinetixTooltip>
+        </DropdownMenuTrigger>
 
         <DropdownMenuPortal>
             <DropdownMenuContent

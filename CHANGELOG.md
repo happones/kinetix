@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.329.1] - 2026-12-18
+
+### Fixed
+
+- **Header menus:** the Accessibility menu and the theme menu opened out of sight, off the top of the screen, so they never showed. The tooltip around their buttons (since 0.323.0) took over the position the menu is placed by. The menus of a channel card, of a flow, of the inbox's bots and of its quick replies had the same fault. In each, the menu's trigger now wraps the tooltip, and a test fails any component that nests them the other way round **(published)**.
+- **Tooltips:** `<KinetixTooltip>` passes the attributes it is given to the control inside it, so a menu trigger can wrap it **(published)**.
+
+To get it, re-publish the components: `php artisan vendor:publish --tag=kinetix-components --force`. No migrations, config, types or translations change.
+
 ## [0.329.0] - 2026-12-16
 
 ### Added

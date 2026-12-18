@@ -267,30 +267,33 @@ const itemClass =
                     </span>
 
                     <DropdownMenuRoot>
-                        <KinetixTooltip
-                            label
-                            :text="
-                                t('kinetix.channel_actions', {
-                                    name: flow.name,
-                                })
-                            "
-                        >
-                            <DropdownMenuTrigger
-                                :class="
-                                    buttonVariants({
-                                        variant: 'ghost',
-                                        size: 'icon-sm',
-                                    })
-                                "
-                                :aria-label="
+                        <DropdownMenuTrigger as-child>
+                            <KinetixTooltip
+                                label
+                                :text="
                                     t('kinetix.channel_actions', {
                                         name: flow.name,
                                     })
                                 "
                             >
-                                <MoreHorizontal class="size-4" />
-                            </DropdownMenuTrigger>
-                        </KinetixTooltip>
+                                <button
+                                    type="button"
+                                    :class="
+                                        buttonVariants({
+                                            variant: 'ghost',
+                                            size: 'icon-sm',
+                                        })
+                                    "
+                                    :aria-label="
+                                        t('kinetix.channel_actions', {
+                                            name: flow.name,
+                                        })
+                                    "
+                                >
+                                    <MoreHorizontal class="size-4" />
+                                </button>
+                            </KinetixTooltip>
+                        </DropdownMenuTrigger>
                         <DropdownMenuPortal>
                             <DropdownMenuContent
                                 align="end"

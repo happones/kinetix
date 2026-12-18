@@ -45,15 +45,22 @@ const textSizeLabel = {
 
 <template>
     <PopoverRoot>
-        <KinetixTooltip label :text="t('kinetix.a11y_title')">
-            <PopoverTrigger
-                :class="buttonVariants({ variant: 'outline', size: 'icon-sm' })"
-                :aria-label="t('kinetix.a11y_title')"
-            >
-                <Accessibility class="size-[1.2rem]" />
-                <span class="sr-only">{{ t('kinetix.a11y_title') }}</span>
-            </PopoverTrigger>
-        </KinetixTooltip>
+        <!-- The trigger wraps the tooltip: inside it, it would anchor the
+             tooltip and leave the popover without a position. -->
+        <PopoverTrigger as-child>
+            <KinetixTooltip label :text="t('kinetix.a11y_title')">
+                <button
+                    type="button"
+                    :class="
+                        buttonVariants({ variant: 'outline', size: 'icon-sm' })
+                    "
+                    :aria-label="t('kinetix.a11y_title')"
+                >
+                    <Accessibility class="size-[1.2rem]" />
+                    <span class="sr-only">{{ t('kinetix.a11y_title') }}</span>
+                </button>
+            </KinetixTooltip>
+        </PopoverTrigger>
 
         <PopoverPortal>
             <PopoverContent

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    Slot,
     TooltipArrow,
     TooltipContent,
     TooltipPortal,
@@ -23,6 +24,10 @@ import { tooltipContentClass } from '@/composables/useKinetixShadcnVariants';
  * in a focusable element that carries the hint. For a control repeated on
  * every row of a table, use one `KinetixSharedTooltip`.
  */
+// What a wrapping trigger hands down (a menu's `aria-expanded`, its
+// handlers) goes to the control, not to the tooltip.
+defineOptions({ inheritAttrs: false });
+
 withDefaults(
     defineProps<{
         text?: string | null;
@@ -49,13 +54,14 @@ function setOpen(value: boolean): void {
 </script>
 
 <template>
-    <slot v-if="!text" />
+    <Slot v-if="!text" v-bind="$attrs"><slot /></Slot>
     <!-- Only focus the person moved with the keyboard: a dialog that focuses
          its first button, or gives focus back when it closes, shows none. -->
     <TooltipProvider v-else :delay-duration="300" ignore-non-keyboard-focus>
         <TooltipRoot :open="open" @update:open="setOpen">
             <TooltipTrigger
                 as-child
+                v-bind="$attrs"
                 @focus.capture="setFocusing(true)"
                 @focusin="setFocusing(false)"
             >

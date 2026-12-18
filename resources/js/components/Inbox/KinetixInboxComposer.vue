@@ -434,20 +434,23 @@ defineExpose({ focus: () => textarea.value?.focus() });
                     v-if="replies.length || canManageReplies"
                     v-model:open="pickerOpen"
                 >
-                    <KinetixTooltip
-                        label
-                        :text="t('kinetix.inbox_quick_replies')"
-                    >
-                        <PopoverTrigger
-                            class="size-9 rounded-lg inline-flex shrink-0 items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
-                            :aria-label="t('kinetix.inbox_quick_replies')"
-                            :disabled="disabled"
-                            data-test="inbox-quick-replies"
-                            @mousedown="remember"
+                    <PopoverTrigger as-child>
+                        <KinetixTooltip
+                            label
+                            :text="t('kinetix.inbox_quick_replies')"
                         >
-                            <Zap class="size-4" />
-                        </PopoverTrigger>
-                    </KinetixTooltip>
+                            <button
+                                type="button"
+                                class="size-9 rounded-lg inline-flex shrink-0 items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
+                                :aria-label="t('kinetix.inbox_quick_replies')"
+                                :disabled="disabled"
+                                data-test="inbox-quick-replies"
+                                @mousedown="remember"
+                            >
+                                <Zap class="size-4" />
+                            </button>
+                        </KinetixTooltip>
+                    </PopoverTrigger>
                     <PopoverPortal>
                         <PopoverContent
                             side="top"
