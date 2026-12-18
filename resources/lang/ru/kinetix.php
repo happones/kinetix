@@ -832,6 +832,7 @@ return [
     'gdpr_password'                         => 'Подтвердите пароль',
     'gdpr_password_incorrect'               => 'Неверный пароль.',
     'gdpr_delete_failed'                    => 'Не удалось удалить аккаунт. Попробуйте ещё раз.',
+    'sections'                              => 'Разделы',
     'toggle_theme'                          => 'Переключить тему',
     'appearance_light'                      => 'Светлая',
     'appearance_dark'                       => 'Тёмная',

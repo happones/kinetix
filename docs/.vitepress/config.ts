@@ -101,6 +101,7 @@ export default withMermaid(
           { text: "Infolists", link: "/infolists" },
           { text: "Actions", link: "/actions" },
           { text: "Custom Pages", link: "/pages" },
+          { text: "Settings Layout", link: "/settings-layout" },
           { text: "Breadcrumbs", link: "/breadcrumbs" },
         ],
       },

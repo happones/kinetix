@@ -828,6 +828,7 @@ return [
     'gdpr_password'                                  => 'Bestätigen Sie Ihr Passwort',
     'gdpr_password_incorrect'                        => 'Das Passwort ist falsch.',
     'gdpr_delete_failed'                             => 'Ihr Konto konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.',
+    'sections'                                       => 'Bereiche',
     'toggle_theme'                                   => 'Design umschalten',
     'appearance_light'                               => 'Hell',
     'appearance_dark'                                => 'Dunkel',

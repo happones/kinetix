@@ -889,6 +889,7 @@ return [
     'gdpr_delete_failed'          => 'Could not delete your account. Please try again.',
 
     // Appearance / theme toggle
+    'sections'          => 'Sections',
     'toggle_theme'      => 'Toggle theme',
     'appearance_light'  => 'Light',
     'appearance_dark'   => 'Dark',

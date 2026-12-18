@@ -7,6 +7,7 @@ import KinetixEmptyState from '@/components/KinetixEmptyState.vue';
 import KinetixOnboardingChecklist from '@/components/KinetixOnboardingChecklist.vue';
 import KinetixTable from '@/components/KinetixTable.vue';
 import KinetixFormSchema from '@/components/KinetixFormSchema.vue';
+import KinetixSettingsLayout from '@/components/KinetixSettingsLayout.vue';
 import KinetixInfolist from '@/components/KinetixInfolist.vue';
 import KinetixMarkdownContent from '@/components/KinetixMarkdownContent.vue';
 import KinetixFilePreview from '@/components/KinetixFilePreview.vue';
@@ -2540,7 +2541,79 @@ const ImporterLauncher = defineComponent({
     },
 });
 
+// Settings layout: a business's configuration sections around its first form.
+const settingsSections = [
+    { title: 'Business', href: '/acme/settings', icon: 'store', active: true },
+    { title: 'Users', href: '/acme/settings/users', icon: 'users' },
+    { title: 'Roles', href: '/acme/settings/roles', icon: 'shield' },
+    { title: 'Branches', href: '/acme/settings/branches', icon: 'building-2' },
+    { title: 'Invoicing', href: '/acme/settings/invoicing', icon: 'receipt' },
+    { title: 'Billing', href: '/acme/settings/billing', icon: 'credit-card' },
+    { title: 'Mail templates', href: '/acme/settings/mail', icon: 'mail' },
+    { title: 'Activity', href: '/acme/settings/activity', icon: 'activity' },
+];
+
+const settingsForm = () =>
+    h(KinetixFormSchema, {
+        schema: [
+            {
+                type: 'section',
+                heading: 'Business details',
+                description: 'How your business appears to customers.',
+                columnSpan: 'full',
+                columns: 12,
+                schema: [
+                    ti('legal_name', 'Legal name', 12),
+                    ti('trade_name', 'Trade name', 6),
+                    ti('tax_id', 'Tax ID', 6),
+                    ti('email', 'Contact email', 6),
+                    ti('phone', 'Phone', 6),
+                ],
+            },
+        ],
+        values: {
+            legal_name: 'Acme Coffee Roasters LLC',
+            trade_name: 'Acme Coffee',
+            tax_id: 'ACR-201904-K3',
+            email: 'hello@acme.test',
+            phone: '+1 415 555 0134',
+        },
+        errors: {},
+    });
+
+const settingsLayout = {
+    title: 'Configuration',
+    description: 'Your business, its people and how it works.',
+    items: settingsSections,
+};
+
 export const specimens: Specimen[] = [
+    {
+        name: 'settings-layout',
+        title: 'Settings layout — sections beside the content',
+        component: KinetixSettingsLayout,
+        width: 1080,
+        props: settingsLayout,
+        slots: { default: settingsForm },
+    },
+    {
+        name: 'settings-layout-tabs',
+        title: 'Settings layout — sections as tabs',
+        component: KinetixSettingsLayout,
+        width: 1080,
+        props: { ...settingsLayout, variant: 'tabs' },
+        slots: { default: settingsForm },
+    },
+    {
+        name: 'settings-layout-phone',
+        title: 'Settings layout — on a phone',
+        component: KinetixSettingsLayout,
+        width: 375,
+        height: 760,
+        fullPage: true,
+        props: settingsLayout,
+        slots: { default: settingsForm },
+    },
     {
         name: 'page-footer',
         title: 'Page footer — action bar',

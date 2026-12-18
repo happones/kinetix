@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.330.0] - 2026-12-18
+
+### Added
+
+- **Settings layout:** `<KinetixSettingsLayout>` renders a settings-style page: a heading, the menu of its sections and the current section's content. `variant="sidebar"` (default) puts the menu beside the content from `lg` up and in one sideways-scrolling row on a phone; `variant="tabs"` puts it above the content as tabs at every width. The current section is found from the page's path (`match="prefix"` also covers the pages below it), or set with `active` **(published)**. See [Settings Layout](docs/settings-layout.md).
+- **Settings layout:** `<KinetixSectionNav>` is that menu alone, for a page that builds its own shell, and `KinetixSectionNavItem` its item type **(published)**.
+- **Translations:** `kinetix.sections`, the menu's default accessible name, in every locale.
+
+To get it, re-publish the components, types and translations: `php artisan vendor:publish --tag=kinetix-components --force` and `php artisan vendor:publish --tag=kinetix-translations --force`. No migrations or config change.
+
 ## [0.329.1] - 2026-12-18
 
 ### Fixed

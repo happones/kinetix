@@ -889,6 +889,7 @@ return [
     'gdpr_delete_failed'          => 'Impossible de supprimer votre compte. Veuillez réessayer.',
 
     // Accessibilité
+    'sections'          => 'Sections',
     'toggle_theme'      => 'Changer de thème',
     'appearance_light'  => 'Clair',
     'appearance_dark'   => 'Sombre',

@@ -283,7 +283,8 @@ import KinetixSettingsForm from '@/components/kinetix/KinetixSettingsForm.vue'
 </template>
 ```
 
-Then add a nav item to the settings layout, shown only to admins (mirroring how
+Then add a nav item to the settings layout (your own, or
+[`<KinetixSettingsLayout>`](settings-layout.md)), shown only to admins (mirroring how
 the Roles tab is gated by `can('roles.manage')`):
 
 ```ts

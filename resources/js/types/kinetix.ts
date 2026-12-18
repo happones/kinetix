@@ -1,3 +1,5 @@
+import type { Component } from 'vue';
+
 /**
 /**
  * A serialized conditional rule comparing another field's live value. Drives
@@ -2414,4 +2416,16 @@ export interface KinetixDocsSearchEntry {
     url: string;
     headings: Array<{ id: string; text: string }>;
     text: string;
+}
+
+/**
+ * One section in `<KinetixSectionNav>` / `<KinetixSettingsLayout>`. `href` is
+ * a URL or a `{ url }` route object; `icon` is a registered icon name or a
+ * component. `active` overrides the match against the current URL.
+ */
+export interface KinetixSectionNavItem {
+    title: string;
+    href: string | { url: string };
+    icon?: string | Component | null;
+    active?: boolean;
 }

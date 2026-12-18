@@ -188,4 +188,5 @@ A bar with nothing to show is not rendered, so a page that declares only a headi
 - **Not a router.** The page class declares chrome; you register the route and return the Inertia response yourself. Nothing is auto-discovered.
 - **Not a form.** A page action carries no form of its own. To open one in a modal, give the action `->dispatch('some-event')` and host the modal on the page (pass `flat` to `<KinetixForm>` so its Sections don't render a card inside the panel).
 - **Not `SettingsPage`.** [Settings](settings.md) pages are database-backed key/value forms with their own persistence. This is chrome around arbitrary content.
+- **Not a settings menu.** A page whose sections each have their own URL fits [`<KinetixSettingsLayout>`](settings-layout.md).
 - **Not `Table::footerActions()`.** That renders inside a table's own footer card. This is the bottom of the **page**.

@@ -21,6 +21,8 @@ export const i18n = createI18n({
                 activity_event_force_deleted: 'Permanently deleted',
                 activity_by: 'by {name}',
                 activity_system: 'System',
+                // section menu
+                sections: 'Sections',
                 // click-to-copy
                 copy: 'Copy',
                 close: 'Close',

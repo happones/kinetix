@@ -1,6 +1,6 @@
 ---
 name: kinetix-pages
-description: "Custom (non-resource) pages in Kinetix: the Happones\\Kinetix\\Pages\\Page class declaring a page's heading and its header/footer action bars, the <KinetixPageShell> component that renders them around arbitrary content, and the kinetix:make-page generator. Activates when building a screen that is not a CRUD resource — a dashboard, a POS terminal, a custom wizard, a bulk-action page — or when scaffolding a blank page with action bars."
+description: "Custom (non-resource) pages in Kinetix: the Happones\\Kinetix\\Pages\\Page class declaring a page's heading and its header/footer action bars, the <KinetixPageShell> component that renders them around arbitrary content, and the kinetix:make-page generator. Activates when building a screen that is not a CRUD resource — a dashboard, a POS terminal, a custom wizard, a bulk-action page — or when scaffolding a blank page with action bars. Also the <KinetixSettingsLayout> / <KinetixSectionNav> components for a settings-style page whose sections each have their own URL."
 license: MIT
 metadata:
   author: happones
@@ -15,6 +15,7 @@ Activate this skill when:
 - Declaring a page's heading and header/footer actions **from PHP** while the body stays your own Vue.
 - Running `kinetix:make-page`, or wondering where a blank page scaffold lives.
 - Choosing between `Page` + `KinetixPageShell` and composing `KinetixPageHeader`/`KinetixPageFooter` by hand.
+- Building a settings or configuration area: a heading, a menu of sections and the current section's content.
 
 ## Documentation
 
@@ -72,6 +73,21 @@ return inertia('Kinetix/InventoryAdjust', [
     <MyOwnComponent />
 </KinetixPageShell>
 ```
+
+## Settings layout
+
+`docs/settings-layout.md`. `<KinetixSettingsLayout :title :description? :items label? variant="sidebar|tabs" match="exact|prefix">` with a default slot (the section) and an `actions` slot (beside the `h1`). `<KinetixSectionNav>` is the menu alone, same `items`/`label`/`variant`/`match`.
+
+```ts
+// KinetixSectionNavItem
+{ title: string; href: string | { url: string }; icon?: string | Component | null; active?: boolean }
+```
+
+- Put the layout in a Vue layout component that builds the sections; each section's page renders only its content.
+- Build hrefs with `useKinetixTeams().teamUrl('/settings/users')` (team route key; unchanged with teams off). Titles are shown as given: translate them first.
+- `sidebar` (default): column from `lg`, one sideways-scrolling row below it. `tabs`: a tab strip above the content at every width.
+- The current section comes from the page path; `match="prefix"` also covers the pages below a section, and only the closest section counts. `active` on an item overrides it.
+- Leaving a section out of `items` only hides it: guard its route on the server.
 
 ## Best Practices
 

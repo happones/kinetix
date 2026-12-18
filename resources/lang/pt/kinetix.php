@@ -889,6 +889,7 @@ return [
     'gdpr_delete_failed'          => 'Não foi possível excluir sua conta. Tente novamente.',
 
     // Acessibilidade
+    'sections'          => 'Seções',
     'toggle_theme'      => 'Alternar tema',
     'appearance_light'  => 'Claro',
     'appearance_dark'   => 'Escuro',

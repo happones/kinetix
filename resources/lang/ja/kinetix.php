@@ -832,6 +832,7 @@ return [
     'gdpr_password'                         => 'パスワードを確認',
     'gdpr_password_incorrect'               => 'パスワードが正しくありません。',
     'gdpr_delete_failed'                    => 'アカウントを削除できませんでした。もう一度お試しください。',
+    'sections'                              => 'セクション',
     'toggle_theme'                          => 'テーマ切替',
     'appearance_light'                      => 'ライト',
     'appearance_dark'                       => 'ダーク',

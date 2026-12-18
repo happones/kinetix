@@ -832,6 +832,7 @@ return [
     'gdpr_password'                         => '确认您的密码',
     'gdpr_password_incorrect'               => '密码不正确。',
     'gdpr_delete_failed'                    => '无法删除您的账户。请重试。',
+    'sections'                              => '分区',
     'toggle_theme'                          => '切换主题',
     'appearance_light'                      => '浅色',
     'appearance_dark'                       => '深色',
