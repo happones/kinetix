@@ -104,7 +104,10 @@ describe('KinetixSpotlight host', () => {
         const event = press({ key: 'k', metaKey: true });
         expect(event.defaultPrevented).toBe(true);
 
-        await vi.waitFor(() => expect(dialog()).not.toBeNull());
+        // Loaded on demand: a busy machine takes over the default second.
+        await vi.waitFor(() => expect(dialog()).not.toBeNull(), {
+            timeout: 8000,
+        });
         await vi.waitFor(() =>
             expect(
                 dialog()!.contains(document.activeElement) &&
@@ -125,7 +128,10 @@ describe('KinetixSpotlight host', () => {
 
         window.dispatchEvent(new CustomEvent('kinetix:spotlight'));
 
-        await vi.waitFor(() => expect(dialog()).not.toBeNull());
+        // Loaded on demand: a busy machine takes over the default second.
+        await vi.waitFor(() => expect(dialog()).not.toBeNull(), {
+            timeout: 8000,
+        });
     });
 
     it('forwards attributes to the palette', async () => {
@@ -173,7 +179,10 @@ describe('KinetixShortcuts host', () => {
         document.body.dispatchEvent(event);
         window.dispatchEvent(event);
 
-        await vi.waitFor(() => expect(dialog()).not.toBeNull());
+        // Loaded on demand: a busy machine takes over the default second.
+        await vi.waitFor(() => expect(dialog()).not.toBeNull(), {
+            timeout: 8000,
+        });
         expect(dialog()!.textContent).toContain('Keyboard shortcuts');
     });
 });

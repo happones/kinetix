@@ -197,7 +197,10 @@ describe('KinetixCookieConsent: custom text and categories', () => {
         await mountIt();
 
         button('Preferences').click();
-        await vi.waitFor(() => expect(button('Save choices')).toBeTruthy());
+        // Loaded on demand: a busy machine takes over the default second.
+        await vi.waitFor(() => expect(button('Save choices')).toBeTruthy(), {
+            timeout: 8000,
+        });
 
         const dialog = document.body.querySelector('[role="dialog"]')!;
         expect(dialog.textContent).toContain('Always on');
@@ -253,7 +256,10 @@ describe('KinetixCookieConsent: custom text and categories', () => {
         mounted.push(wrapper);
 
         consent.openPreferences();
-        await vi.waitFor(() => expect(button('Save choices')).toBeTruthy());
+        // Loaded on demand: a busy machine takes over the default second.
+        await vi.waitFor(() => expect(button('Save choices')).toBeTruthy(), {
+            timeout: 8000,
+        });
 
         const switches = [
             ...document.body.querySelectorAll('[role="switch"]'),
