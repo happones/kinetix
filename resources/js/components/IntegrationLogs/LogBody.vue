@@ -18,7 +18,7 @@ const COLORS: Record<KinetixJsonToken['kind'], string | undefined> = {
     key: 'text-info',
     string: 'text-success',
     number: 'text-warning',
-    literal: 'text-destructive',
+    literal: 'font-semibold text-foreground',
     plain: undefined,
 };
 </script>

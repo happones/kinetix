@@ -2,7 +2,7 @@
 import { usePage } from '@inertiajs/vue3';
 import { ExternalLink } from '@lucide/vue';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
 import { parseLogReference } from '@/composables/useKinetixIntegrationLogs';
@@ -139,6 +139,28 @@ async function load(): Promise<void> {
         visible.value.find((section) => section === wanted) ?? visible.value[0];
 }
 
+const strip = ref<HTMLElement | null>(null);
+
+// On a narrow screen the open tab may be past the edge of the strip, when a
+// link or the overview opened it: centre it, without scrolling the page.
+watch(
+    active,
+    () => {
+        const row = strip.value?.querySelector('[role="tablist"]');
+        const tab = row?.querySelector('[role="tab"][data-state="active"]');
+
+        if (!row || !tab || row.scrollWidth <= row.clientWidth) {
+            return;
+        }
+
+        const from = row.getBoundingClientRect();
+        const to = tab.getBoundingClientRect();
+
+        row.scrollLeft += to.left - from.left - (from.width - to.width) / 2;
+    },
+    { flush: 'post' },
+);
+
 onMounted(load);
 </script>
 
@@ -179,7 +201,7 @@ onMounted(load);
             @update:model-value="onTab"
         >
             <div class="gap-2 flex flex-wrap items-center justify-between">
-                <div class="max-w-full overflow-x-auto">
+                <div ref="strip" class="max-w-full overflow-x-auto">
                     <TabsList
                         :class="tabsListClass"
                         :aria-label="t('kinetix.developers_title')"
@@ -189,6 +211,7 @@ onMounted(load);
                             :key="section"
                             :value="section"
                             :class="tabsTriggerClass"
+                            class="max-sm:px-1.5"
                         >
                             {{ label(section) }}
                         </TabsTrigger>

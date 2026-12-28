@@ -159,6 +159,33 @@ describe('KinetixDevelopers', () => {
         expect(urls().some((url) => url.includes('logs'))).toBe(false);
     });
 
+    it('brings a tab opened by a link into view on a narrow strip', async () => {
+        const isStrip = (el: Element) => el.getAttribute('role') === 'tablist';
+        const proto = HTMLElement.prototype;
+        const spies = [
+            vi.spyOn(proto, 'scrollWidth', 'get').mockReturnValue(400),
+            vi.spyOn(proto, 'clientWidth', 'get').mockReturnValue(200),
+            vi
+                .spyOn(proto, 'getBoundingClientRect')
+                .mockImplementation(function (this: HTMLElement) {
+                    return isStrip(this)
+                        ? new DOMRect(0, 0, 200, 36)
+                        : new DOMRect(340, 0, 60, 28);
+                }),
+        ];
+        window.history.replaceState(null, '', '/developers?section=logs');
+
+        try {
+            await open(KinetixDevelopers);
+
+            expect(wrapper!.get('[role="tablist"]').element.scrollLeft).toBe(
+                270,
+            );
+        } finally {
+            spies.forEach((spy) => spy.mockRestore());
+        }
+    });
+
     it('says so when there is nothing to show, and when it cannot load', async () => {
         access = {
             tokens: false,

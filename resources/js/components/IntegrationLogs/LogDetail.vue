@@ -26,7 +26,9 @@ const hintId = useId();
     <div>
         <!-- Webhook detail -->
         <div v-if="webhook" class="space-y-4 text-sm">
-            <div class="gap-x-6 gap-y-1 grid grid-cols-[auto_1fr]">
+            <div
+                class="gap-x-4 sm:gap-x-6 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)] grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)] items-baseline [overflow-wrap:anywhere]"
+            >
                 <span class="text-muted-foreground">{{
                     t('kinetix.logs_event')
                 }}</span>
@@ -34,7 +36,7 @@ const hintId = useId();
                 <span class="text-muted-foreground">{{
                     t('kinetix.logs_endpoint')
                 }}</span>
-                <span class="font-mono text-xs break-all">
+                <span class="font-mono text-xs">
                     {{ webhook.endpointUrl ?? webhook.endpointName ?? '—' }}
                 </span>
                 <span class="text-muted-foreground">{{
@@ -95,11 +97,13 @@ const hintId = useId();
 
         <!-- API request detail -->
         <div v-else-if="api" class="space-y-4 text-sm">
-            <div class="gap-x-6 gap-y-1 grid grid-cols-[auto_1fr]">
+            <div
+                class="gap-x-4 sm:gap-x-6 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)] grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)] items-baseline [overflow-wrap:anywhere]"
+            >
                 <span class="text-muted-foreground">{{
                     t('kinetix.logs_request')
                 }}</span>
-                <span class="font-mono text-xs break-all">
+                <span class="font-mono text-xs">
                     {{ api.method }} {{ api.path }}
                 </span>
                 <span class="text-muted-foreground">{{
@@ -122,13 +126,12 @@ const hintId = useId();
                 <span class="text-muted-foreground">{{
                     t('kinetix.logs_token')
                 }}</span>
-                <span class="gap-x-2 flex flex-wrap items-center">
+                <span class="gap-x-2 flex flex-wrap items-baseline">
                     {{ api.tokenName ?? '—' }}
                     <button
                         v-if="api.tokenId"
                         type="button"
-                        :class="buttonVariants({ variant: 'link', size: 'sm' })"
-                        class="h-6 px-0"
+                        class="min-h-6 rounded-sm text-xs font-medium text-left text-primary underline underline-offset-4 hover:no-underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                         @click="emit('filter-token', api)"
                     >
                         {{ t('kinetix.logs_token_only') }}
@@ -139,7 +142,7 @@ const hintId = useId();
                 <span class="text-muted-foreground">{{
                     t('kinetix.logs_user_agent')
                 }}</span>
-                <span class="font-mono text-xs break-all">
+                <span class="font-mono text-xs">
                     {{ api.userAgent ?? '—' }}
                 </span>
                 <span class="text-muted-foreground">{{

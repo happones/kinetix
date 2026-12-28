@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.331.1] - 2026-12-28
+
+### Fixed
+
+- **Developers screen:** its tabs take less room on a phone, and the open one is scrolled into view when a link or the overview opens it **(published)**.
+- **Integration logs:** in a log's detail, "Only this token" looks like a link, labels line up with their values, and on a phone the values get more of the width. `true`, `false` and `null` are no longer red in a body. The refresh button sits beside the search, so an active filter doesn't push it to a line of its own **(published)**.
+
+To get it, re-publish the components: `php artisan vendor:publish --tag=kinetix-components --force`.
+
 ## [0.331.0] - 2026-12-28
 
 ### Added

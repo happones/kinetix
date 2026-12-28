@@ -65,20 +65,40 @@ const RESULTS: IntegrationLogResult[] = ['all', 'success', 'failed'];
         </div>
 
         <div class="gap-2 flex flex-wrap items-center">
-            <div class="sm:w-44 w-full">
-                <input
-                    :value="search"
-                    type="search"
-                    :class="cn(inputClass, 'h-8 text-xs')"
-                    :placeholder="t('kinetix.logs_search')"
-                    :aria-label="t('kinetix.logs_search')"
-                    @input="
-                        emit(
-                            'update:search',
-                            ($event.target as HTMLInputElement).value,
-                        )
-                    "
-                />
+            <div class="gap-2 sm:w-auto flex w-full items-center">
+                <div class="sm:w-44 sm:flex-none min-w-0 flex-1">
+                    <input
+                        :value="search"
+                        type="search"
+                        :class="cn(inputClass, 'h-8 text-xs')"
+                        :placeholder="t('kinetix.logs_search')"
+                        :aria-label="t('kinetix.logs_search')"
+                        @input="
+                            emit(
+                                'update:search',
+                                ($event.target as HTMLInputElement).value,
+                            )
+                        "
+                    />
+                </div>
+                <KinetixTooltip label :text="t('kinetix.refresh')">
+                    <button
+                        type="button"
+                        :class="
+                            buttonVariants({
+                                variant: 'ghost',
+                                size: 'icon-sm',
+                            })
+                        "
+                        :aria-label="t('kinetix.refresh')"
+                        @click="emit('refresh')"
+                    >
+                        <RefreshCw
+                            class="size-4"
+                            :class="loading ? 'animate-spin' : ''"
+                        />
+                    </button>
+                </KinetixTooltip>
             </div>
             <div class="gap-1 rounded-lg p-1 inline-flex bg-muted">
                 <button
@@ -112,21 +132,6 @@ const RESULTS: IntegrationLogResult[] = ['all', 'success', 'failed'];
                     >({{ filterCount }})</span
                 >
             </button>
-            <KinetixTooltip label :text="t('kinetix.refresh')">
-                <button
-                    type="button"
-                    :class="
-                        buttonVariants({ variant: 'ghost', size: 'icon-sm' })
-                    "
-                    :aria-label="t('kinetix.refresh')"
-                    @click="emit('refresh')"
-                >
-                    <RefreshCw
-                        class="size-4"
-                        :class="loading ? 'animate-spin' : ''"
-                    />
-                </button>
-            </KinetixTooltip>
         </div>
     </div>
 </template>
