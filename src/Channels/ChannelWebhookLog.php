@@ -5,11 +5,18 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Channels;
 
 use Happones\Kinetix\Support\LoggedPayload;
+use Happones\Kinetix\Support\OptionalColumns;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\RecordNotFoundException;
+use Illuminate\Database\RecordsNotFoundException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -63,6 +70,12 @@ class ChannelWebhookLog extends Model
         return config('kinetix.channels.enabled', false) && config('kinetix.channels.webhook_log.enabled', false);
     }
 
+    /** Whether its table is there: an app can turn the log on before it migrates. */
+    public static function migrated(): bool
+    {
+        return OptionalColumns::has(self::class, 'id');
+    }
+
     /**
      * @return BelongsTo<Channel, $this>
      */
@@ -100,10 +113,9 @@ class ChannelWebhookLog extends Model
                 'event'       => $event === null || $event === '' ? null : mb_substr(mb_scrub($event, 'UTF-8'), 0, 100, 'UTF-8'),
                 'outcome'     => $outcome,
                 'status_code' => match (true) {
-                    $rejected                                => 401,
-                    $error instanceof HttpExceptionInterface => $error->getStatusCode(),
-                    $error !== null                          => 500,
-                    default                                  => 200,
+                    $rejected       => 401,
+                    $error !== null => self::statusOf($error),
+                    default         => 200,
                 },
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
                 'messages'    => $result === null ? 0 : count($result->messages) + count($result->sent),
@@ -116,5 +128,19 @@ class ChannelWebhookLog extends Model
         } catch (Throwable) {
             // The table may not be there yet: `kinetix:doctor` says so.
         }
+    }
+
+    /** The status Laravel answers an exception with, which is what the provider got. */
+    private static function statusOf(Throwable $error): int
+    {
+        return match (true) {
+            $error instanceof HttpExceptionInterface                                              => $error->getStatusCode(),
+            $error instanceof HttpResponseException                                               => $error->getResponse()->getStatusCode(),
+            $error instanceof ValidationException                                                 => $error->status,
+            $error instanceof AuthorizationException                                              => $error->status() ?? 403,
+            $error instanceof AuthenticationException                                             => 401,
+            $error instanceof RecordsNotFoundException, $error instanceof RecordNotFoundException => 404,
+            default                                                                               => 500,
+        };
     }
 }

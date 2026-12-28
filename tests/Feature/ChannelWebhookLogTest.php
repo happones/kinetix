@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Tests\Feature;
 
+use Closure;
 use Happones\Kinetix\Channels\Channel;
 use Happones\Kinetix\Channels\ChannelWebhookLog;
 use Happones\Kinetix\Channels\Drivers\TelegramDriver;
@@ -12,17 +13,26 @@ use Happones\Kinetix\Channels\Events\ChannelMessageReceived;
 use Happones\Kinetix\Channels\Evolution\EvolutionGateway;
 use Happones\Kinetix\Tests\Fakes\FakeEvolutionGateway;
 use Happones\Kinetix\Tests\TestCase;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\RecordNotFoundException;
 use Illuminate\Foundation\Application;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Spatie\Permission\PermissionServiceProvider;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 /**
  * What providers sent to the lines' webhooks and what became of it.
@@ -156,6 +166,64 @@ class ChannelWebhookLogTest extends TestCase
 
         $this->hook($this->line(), $this->message())->assertOk();
         $this->artisan('kinetix:doctor', ['--json' => true])->expectsOutputToContain('kinetix_channel_webhook_logs table is missing');
+    }
+
+    public function test_a_missing_table_reads_as_an_empty_log(): void
+    {
+        Schema::drop('kinetix_channel_webhook_logs');
+
+        $this->getJson(self::FEED)->assertOk()->assertExactJson([
+            'data'       => [],
+            'pagination' => ['current_page' => 1, 'last_page' => 1, 'total' => 0],
+        ]);
+        $this->getJson(self::FEED.'/metrics?range=week')->assertOk()
+            ->assertJsonPath('total', 0)->assertJsonPath('failed', 0)->assertJsonPath('medianMs', null)->assertJsonCount(28, 'points');
+        $this->getJson(self::FEED.'/1')->assertNotFound();
+        $this->artisan('kinetix:channel-webhooks:prune')->assertSuccessful();
+
+        Gate::define('channels.manage', static fn ($user = null): bool => false);
+
+        foreach (['', '/metrics', '/1'] as $path) {
+            $this->getJson(self::FEED.$path)->assertForbidden();
+        }
+    }
+
+    /**
+     * @return array<string, array{Closure(): Throwable, int}>
+     */
+    public static function failures(): array
+    {
+        return [
+            'validation'       => [static fn (): Throwable => ValidationException::withMessages(['text' => 'No']), 422],
+            'model not found'  => [static fn (): Throwable => (new ModelNotFoundException)->setModel(Channel::class), 404],
+            'record not found' => [static fn (): Throwable => new RecordNotFoundException('No'), 404],
+            'denied'           => [static fn (): Throwable => new AuthorizationException, 403],
+            'denied as 404'    => [static fn (): Throwable => (new AuthorizationException)->withStatus(404), 404],
+            'unauthenticated'  => [static fn (): Throwable => new AuthenticationException, 401],
+            'aborted'          => [static fn (): Throwable => new HttpException(409), 409],
+            'a response'       => [static fn (): Throwable => new HttpResponseException(response()->json([], 418)), 418],
+            'anything else'    => [static fn (): Throwable => new RuntimeException('No'), 500],
+        ];
+    }
+
+    /**
+     * @param Closure(): Throwable $failure
+     */
+    #[DataProvider('failures')]
+    public function test_the_status_logged_is_the_one_the_provider_got(Closure $failure, int $status): void
+    {
+        Event::listen(ChannelMessageReceived::class, static fn () => throw $failure());
+        $line = $this->line();
+
+        // As a provider calls: a JSON body, without asking for JSON back.
+        $this->call('POST', "/_kinetix/channels/webhook/{$line->public_id}", server: [
+            'CONTENT_TYPE'                                                           => 'application/json',
+            'HTTP_ACCEPT'                                                            => '*/*',
+            'HTTP_'.strtoupper(str_replace('-', '_', WhatsAppDriver::SECRET_HEADER)) => $line->webhook_secret,
+        ], content: (string) json_encode($this->message()))->assertStatus($status);
+
+        $log = ChannelWebhookLog::firstOrFail();
+        $this->assertSame(['failed', $status], [$log->outcome, (int) $log->status_code]);
     }
 
     public function test_the_log_switched_off_keeps_nothing_and_has_no_endpoint(): void

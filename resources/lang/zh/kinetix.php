@@ -752,6 +752,7 @@ return [
     'logs_response_body'                    => '响应体',
     'logs_load_failed'                      => '无法加载日志。',
     'logs_not_found'                        => '此日志已不可用。',
+    'logs_open_failed'                      => '无法打开此日志。请重新加载页面后重试。',
     'logs_select_hint'                      => '选择一条日志以查看详情。',
     'logs_token_only'                       => '仅此令牌',
     'logs_token_remove'                     => '取消按令牌 {name} 筛选',

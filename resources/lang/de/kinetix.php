@@ -748,6 +748,7 @@ return [
     'logs_response_body'                             => 'Antwort-Body',
     'logs_load_failed'                               => 'Die Protokolle konnten nicht geladen werden.',
     'logs_not_found'                                 => 'Dieser Eintrag ist nicht mehr verfügbar.',
+    'logs_open_failed'                               => 'Dieser Eintrag konnte nicht geöffnet werden. Lade die Seite neu, um es noch einmal zu versuchen.',
     'logs_select_hint'                               => 'Wähle einen Eintrag aus, um die Details zu sehen.',
     'logs_token_only'                                => 'Nur dieses Token',
     'logs_token_remove'                              => 'Nicht mehr nach Token {name} filtern',

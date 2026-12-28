@@ -752,6 +752,7 @@ return [
     'logs_response_body'                    => 'レスポンスボディ',
     'logs_load_failed'                      => 'ログを読み込めませんでした。',
     'logs_not_found'                        => 'このログは利用できなくなりました。',
+    'logs_open_failed'                      => 'このログを開けませんでした。ページを再読み込みしてもう一度お試しください。',
     'logs_select_hint'                      => 'ログを選択すると詳細が表示されます。',
     'logs_token_only'                       => 'このトークンのみ',
     'logs_token_remove'                     => 'トークン {name} での絞り込みを解除',

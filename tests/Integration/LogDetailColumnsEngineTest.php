@@ -164,7 +164,10 @@ class LogDetailColumnsEngineTest extends TestCase
         $read  = LogMetrics::read(Request::create('/'), ChannelWebhookLog::query()->whereIn('channel_id', $lines), 'status_code >= 400', 'duration_ms');
         $this->assertSame([2, 1], [$read->total, $read->failed]);
 
+        $this->assertTrue(ChannelWebhookLog::migrated());
+
         $migration->down();
-        $this->assertFalse(Schema::hasTable('kinetix_channel_webhook_logs'));
+        OptionalColumns::flush();
+        $this->assertFalse(ChannelWebhookLog::migrated());
     }
 }

@@ -41,6 +41,10 @@ class ChannelWebhookController
         } catch (Throwable $error) {
             ChannelWebhookLog::record($line, $request, ChannelWebhookLog::FAILED, $startedAt, $event, error: $error);
 
+            // Providers rarely ask for JSON, and Laravel would answer a failed
+            // validation with a redirect to the previous page.
+            $request->headers->set('Accept', 'application/json');
+
             throw $error;
         }
 

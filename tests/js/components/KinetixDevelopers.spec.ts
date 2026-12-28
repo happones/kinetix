@@ -12,7 +12,8 @@ vi.mock('@inertiajs/vue3', () => ({
 }));
 
 const kinetixFetch = vi.fn();
-vi.mock('@/composables/useKinetixHttp', () => ({
+vi.mock('@/composables/useKinetixHttp', async (original) => ({
+    ...(await original<object>()),
     kinetixFetch: (...args: unknown[]) => kinetixFetch(...args),
     kinetixRoutePrefix: () => '_kinetix',
 }));
@@ -133,7 +134,7 @@ beforeEach(() => {
         }
 
         if (/\/api-logs\/\d+/.test(url)) {
-            throw new Error('404');
+            throw Object.assign(new Error('Not found'), { status: 404 });
         }
 
         if (url.includes('/webhooks/logs')) {
@@ -438,6 +439,29 @@ describe('KinetixIntegrationLogs, split', () => {
         expect(window.location.search).toBe('');
         expect(wrapper!.text()).toContain('/api/v1/orders');
     });
+
+    it.each([
+        ['the network', new TypeError('Failed to fetch')],
+        ['the server', Object.assign(new Error('Oops'), { status: 500 })],
+    ])(
+        'keeps the link to a log that %s failed to give',
+        async (_cause, failure) => {
+            const answer = kinetixFetch.getMockImplementation()!;
+            kinetixFetch.mockImplementation(async (url: string) => {
+                if (url.endsWith('/api-logs/9')) {
+                    throw failure;
+                }
+
+                return answer(url);
+            });
+            window.history.replaceState(null, '', '/developers?log=api-9');
+            await open(KinetixIntegrationLogs, { layout: 'split' });
+
+            expect(toastError).toHaveBeenCalledTimes(1);
+            expect(toastError).toHaveBeenCalledWith('logs_open_failed');
+            expect(window.location.search).toBe('?log=api-9');
+        },
+    );
 
     it('cannot redeliver a payload that was not stored', async () => {
         kinetixFetch.mockResolvedValue(page({ ...DELIVERY, payload: null }));

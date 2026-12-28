@@ -1709,7 +1709,7 @@ class KinetixServiceProvider extends ServiceProvider
                     Route::get('logs/{log}', [WebhookController::class, 'showLog'])->where('log', LogFilters::ID)->name('kinetix.webhooks.show-log');
                     Route::get('logs/{log}/attempts', [WebhookController::class, 'attempts'])->where('log', LogFilters::ID)->name('kinetix.webhooks.attempts');
                     Route::get('{endpoint}/logs', [WebhookController::class, 'logs'])->name('kinetix.webhooks.logs');
-                    Route::post('logs/{log}/redeliver', [WebhookController::class, 'redeliver'])->middleware($throttle)->name('kinetix.webhooks.redeliver');
+                    Route::post('logs/{log}/redeliver', [WebhookController::class, 'redeliver'])->where('log', LogFilters::ID)->middleware($throttle)->name('kinetix.webhooks.redeliver');
                 });
         });
     }

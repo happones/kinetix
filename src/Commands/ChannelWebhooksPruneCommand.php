@@ -19,6 +19,12 @@ class ChannelWebhooksPruneCommand extends Command
 
     public function handle(): int
     {
+        if (! ChannelWebhookLog::migrated()) {
+            $this->info('The channel webhook log has no table yet: nothing to prune.');
+
+            return self::SUCCESS;
+        }
+
         $days = (int) ($this->option('days') ?? config('kinetix.channels.webhook_log.retention_days', 14));
 
         $deleted = (int) ChannelWebhookLog::query()

@@ -5,7 +5,11 @@ import {
     KINETIX_SUPERSEDED,
     createKinetixLatest,
 } from '@/composables/kinetixLatest';
-import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
+import {
+    isKinetixFetchError,
+    kinetixFetch,
+    kinetixRoutePrefix,
+} from '@/composables/useKinetixHttp';
 import type {
     KinetixApiLog,
     KinetixChannelWebhookLog,
@@ -77,6 +81,8 @@ export interface UseKinetixIntegrationLogs {
     failed: Ref<boolean>;
     /** The log a link asked for isn't there (pruned, or another team's). */
     missing: Ref<boolean>;
+    /** The log a link asked for couldn't be read (network, server): it may be there. */
+    unread: Ref<boolean>;
     filters: Ref<IntegrationLogFilters>;
     filterCount: ComputedRef<number>;
     clearFilters: () => void;
@@ -84,7 +90,7 @@ export interface UseKinetixIntegrationLogs {
     selectTab: (tab: IntegrationLogTab) => void;
     /** The open log as the URL names it (`api-9`), or null. */
     openReference: ComputedRef<string | null>;
-    /** Open one log by reference; false when it isn't there for this user. */
+    /** Open one log by reference; false when it isn't there or couldn't be read. */
     openByReference: (reference: string) => Promise<boolean>;
     webhookLogs: Ref<KinetixWebhookLog[]>;
     apiLogs: Ref<KinetixApiLog[]>;
@@ -132,6 +138,7 @@ export function useKinetixIntegrationLogs(options: {
     const total = ref(0);
     const failed = ref(false);
     const missing = ref(false);
+    const unread = ref(false);
     const filters = ref<IntegrationLogFilters>({ ...NO_FILTERS });
     const latest = createKinetixLatest();
     const loading = latest.pending;
@@ -301,6 +308,8 @@ export function useKinetixIntegrationLogs(options: {
         }
 
         const current = ++opening;
+        missing.value = false;
+        unread.value = false;
 
         try {
             const log = await kinetixFetch<unknown>(
@@ -325,8 +334,15 @@ export function useKinetixIntegrationLogs(options: {
             }
 
             return true;
-        } catch {
-            missing.value = true;
+        } catch (error) {
+            if (
+                isKinetixFetchError(error) &&
+                [403, 404].includes(error.status)
+            ) {
+                missing.value = true;
+            } else if (current === opening && !detailOpen.value) {
+                unread.value = true;
+            }
 
             return false;
         }
@@ -380,6 +396,7 @@ export function useKinetixIntegrationLogs(options: {
         loading,
         failed,
         missing,
+        unread,
         filters,
         filterCount,
         clearFilters,

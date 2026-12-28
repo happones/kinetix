@@ -795,6 +795,7 @@ return [
     'logs_response_body'      => 'Response body',
     'logs_load_failed'        => 'Couldn\'t load the logs.',
     'logs_not_found'          => 'This log is no longer available.',
+    'logs_open_failed'        => 'Couldn\'t open this log. Reload the page to try again.',
     'logs_select_hint'        => 'Select a log to see its details.',
     'logs_token_only'         => 'Only this token',
     'logs_token_remove'       => 'Stop filtering by token {name}',

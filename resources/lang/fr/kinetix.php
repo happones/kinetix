@@ -795,6 +795,7 @@ return [
     'logs_response_body'      => 'Corps de la réponse',
     'logs_load_failed'        => 'Impossible de charger les journaux.',
     'logs_not_found'          => 'Cette entrée n\'est plus disponible.',
+    'logs_open_failed'        => 'Impossible d\'ouvrir cette entrée. Rechargez la page pour réessayer.',
     'logs_select_hint'        => 'Sélectionnez une entrée pour voir son détail.',
     'logs_token_only'         => 'Ce jeton uniquement',
     'logs_token_remove'       => 'Ne plus filtrer par le jeton {name}',

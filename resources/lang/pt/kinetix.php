@@ -795,6 +795,7 @@ return [
     'logs_response_body'      => 'Corpo da resposta',
     'logs_load_failed'        => 'Não foi possível carregar os registros.',
     'logs_not_found'          => 'Este registro não está mais disponível.',
+    'logs_open_failed'        => 'Não foi possível abrir este registro. Recarregue a página para tentar novamente.',
     'logs_select_hint'        => 'Selecione um registro para ver os detalhes.',
     'logs_token_only'         => 'Somente este token',
     'logs_token_remove'       => 'Parar de filtrar pelo token {name}',

@@ -28,6 +28,13 @@ class ChannelWebhookLogController
 
         LogFilters::validate($request);
 
+        if (! ChannelWebhookLog::migrated()) {
+            return response()->json([
+                'data'       => [],
+                'pagination' => ['current_page' => 1, 'last_page' => 1, 'total' => 0],
+            ]);
+        }
+
         $query = $this->scoped()->with('channel')->latest('created_at')->latest('id');
 
         LogFilters::apply($query, $request, 'status_code');
@@ -61,12 +68,19 @@ class ChannelWebhookLogController
     {
         Gate::authorize('channels.manage');
 
-        return response()->json(LogMetrics::read($request, $this->scoped(), 'status_code >= 400', 'duration_ms'));
+        return response()->json(LogMetrics::read(
+            $request,
+            ChannelWebhookLog::migrated() ? $this->scoped() : null,
+            'status_code >= 400',
+            'duration_ms',
+        ));
     }
 
     public function show(Request $request): JsonResponse
     {
         Gate::authorize('channels.manage');
+
+        abort_unless(ChannelWebhookLog::migrated(), 404);
 
         return response()->json(ChannelWebhookLogData::fromModel(
             $this->scoped()->with('channel')->whereKey($request->route('log'))->firstOrFail(),

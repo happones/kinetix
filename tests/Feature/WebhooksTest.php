@@ -19,6 +19,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -368,6 +369,16 @@ class WebhooksTest extends TestCase
 
         // An event that really had no data can be repeated.
         $this->postJson("/_kinetix/webhooks/logs/{$empty->id}/redeliver")->assertOk();
+        Bus::assertDispatchedTimes(DispatchWebhookJob::class, 1);
+
+        // Never compared with the key: PostgreSQL fails on it, MySQL reads "1abc" as 1.
+        DB::enableQueryLog();
+
+        foreach (['abc', "{$empty->id}abc", str_repeat('9', 30)] as $id) {
+            $this->postJson("/_kinetix/webhooks/logs/{$id}/redeliver")->assertNotFound();
+        }
+
+        $this->assertStringNotContainsString('kinetix_webhook_logs', (string) json_encode(DB::getQueryLog()));
         Bus::assertDispatchedTimes(DispatchWebhookJob::class, 1);
     }
 

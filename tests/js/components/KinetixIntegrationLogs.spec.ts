@@ -5,7 +5,8 @@ import { createI18n } from 'vue-i18n';
 vi.mock('@inertiajs/vue3', () => ({ usePage: () => ({ props: {} }) }));
 
 const kinetixFetch = vi.fn();
-vi.mock('@/composables/useKinetixHttp', () => ({
+vi.mock('@/composables/useKinetixHttp', async (original) => ({
+    ...(await original<object>()),
     kinetixFetch: (...args: unknown[]) => kinetixFetch(...args),
     kinetixRoutePrefix: () => '_kinetix',
 }));

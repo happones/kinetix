@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.334.1] - 2026-12-28
+
+### Fixed
+
+- **Integration logs:** a link to a log that fails to load because of the network or the server says so and stays in the URL, so a reload tries it again. It used to say the log was no longer available **(published)**.
+- **Channels:** the incoming webhook log keeps the status the provider got when a listener throws a validation, authorization or not-found exception. It said 500 for all of them.
+- **Channels:** a call that fails is always answered in JSON. A validation error thrown by a listener was answered with a redirect when the provider didn't ask for JSON.
+- **Channels:** with the incoming webhook log on and its table not migrated yet, the feed and its numbers are empty and the daily prune does nothing, where they failed. `kinetix:doctor` still warns about the table.
+- **Webhooks:** `POST {prefix}/webhooks/logs/{log}/redeliver` answers 404 to an id that isn't a number, like the other log endpoints. PostgreSQL failed with a 500.
+
+To get it: re-publish the components and the translations (`php artisan vendor:publish --tag=kinetix-components --force`, `--tag=kinetix-translations --force`).
+
 ## [0.334.0] - 2026-12-28
 
 ### Added

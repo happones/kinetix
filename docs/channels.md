@@ -206,7 +206,7 @@ messages it carried and its result:
 | `processed` | 200 | Kinetix acted on it |
 | `ignored` | 200 | authentic, with nothing Kinetix uses |
 | `rejected` | 401 | without the line's secret, or its provider is off. Up to 10 a minute per line are kept, without what they sent |
-| `failed` | 500 | reading it, or a listener of yours, threw: the exception's class is kept, not its message |
+| `failed` | 500, or the exception's own (422 for a failed validation) | reading it, or a listener of yours, threw: the exception's class is kept, not its message |
 
 ```php
 // config/kinetix.php
@@ -225,6 +225,9 @@ customers' names, numbers and messages. Keys that look like a secret are then
 [redacted](/integration-logs#redaction), and a call over `body_limit` (one with
 an inline file, say) keeps only a marker. Everyone who may manage the lines can
 read it.
+
+Until its table is migrated, nothing is kept and the log reads as empty;
+`kinetix:doctor` warns about it.
 
 Read it on the [developers screen](/developers), or with
 `<KinetixIntegrationLogs only="channels" />`. Its endpoints need

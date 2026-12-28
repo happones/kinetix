@@ -84,6 +84,7 @@ const {
     loading,
     failed,
     missing,
+    unread,
     filters,
     filterCount,
     clearFilters,
@@ -119,6 +120,13 @@ watch(missing, (isMissing) => {
     if (isMissing) {
         toast.error(t('kinetix.logs_not_found'));
         syncUrl(openReference.value);
+    }
+});
+
+// The link stays in the URL: a reload tries it again.
+watch(unread, (isUnread) => {
+    if (isUnread) {
+        toast.error(t('kinetix.logs_open_failed'));
     }
 });
 
