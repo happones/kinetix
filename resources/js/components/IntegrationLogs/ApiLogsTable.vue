@@ -52,16 +52,22 @@ const formatTime = useKinetixLogTime();
                         </span>
                     </td>
                     <td class="px-3 py-2">
-                        <span
-                            class="font-mono text-xs font-semibold text-foreground"
+                        <button
+                            type="button"
+                            class="min-h-6 rounded-sm text-left hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                            @click.stop="emit('select', log)"
                         >
-                            {{ log.method }}
-                        </span>
-                        <span
-                            class="ml-1.5 font-mono text-xs text-muted-foreground"
-                        >
-                            {{ log.path }}
-                        </span>
+                            <span
+                                class="font-mono text-xs font-semibold text-foreground"
+                            >
+                                {{ log.method }}
+                            </span>
+                            <span
+                                class="ml-1.5 font-mono text-xs text-muted-foreground"
+                            >
+                                {{ log.path }}
+                            </span>
+                        </button>
                     </td>
                     <td class="px-3 py-2 text-muted-foreground">
                         {{ log.tokenName ?? '—' }}

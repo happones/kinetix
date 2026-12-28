@@ -122,6 +122,54 @@ class ApiLogsTest extends TestCase
         $this->assertSame(1, $search->json('pagination.total'));
     }
 
+    public function test_the_feed_filters_by_status_method_token_and_period(): void
+    {
+        config()->set('app.timezone', 'America/Mexico_City');
+        Gate::define('viewKinetixApiLogs', fn ($user = null): bool => true);
+        $this->actingAs(ApiLogUser::create(['name' => 'A']));
+
+        $row = fn (array $data): ApiLog => ApiLog::create(['method' => 'GET', 'path' => '/x', 'status' => 200, 'created_at' => '2026-07-10 08:00:00', ...$data]);
+        $row(['path' => '/ok', 'token_id' => 5]);
+        $row(['path' => '/invalid', 'status' => 422, 'method' => 'POST']);
+        $row(['path' => '/missing', 'status' => 404, 'created_at' => '2026-07-10 06:00:00']);
+
+        $paths = fn (string $query): array => array_column(
+            $this->getJson("/_kinetix/api-logs?{$query}")->assertOk()->json('data'),
+            'path',
+        );
+
+        $this->assertSame(['/invalid', '/missing'], $paths('status=4xx'));
+        $this->assertSame(['/missing'], $paths('status=404'));
+        $this->assertSame(['/invalid'], $paths('method=post'));
+        $this->assertSame(['/ok'], $paths('token=5'));
+        // 08:00 in the app's zone (UTC-6) is 14:00Z; 06:00 is 12:00Z.
+        $this->assertSame(['/invalid', '/ok'], $paths('from=2026-07-10T13:00:00Z'));
+        $this->assertSame(['/missing'], $paths('to=2026-07-10T13:00:00Z'));
+    }
+
+    public function test_a_malformed_filter_is_refused_rather_than_ignored(): void
+    {
+        Gate::define('viewKinetixApiLogs', fn ($user = null): bool => true);
+        $this->actingAs(ApiLogUser::create(['name' => 'A']));
+
+        foreach (['status=9xx', 'status[]=200', 'from=nope', 'token=abc', 'token='.str_repeat('9', 30), 'method=%27'] as $query) {
+            $this->getJson("/_kinetix/api-logs?{$query}")->assertUnprocessable();
+        }
+    }
+
+    public function test_one_log_is_read_behind_the_same_gate(): void
+    {
+        $log = ApiLog::create(['method' => 'GET', 'path' => '/one', 'status' => 200, 'token_id' => 5, 'created_at' => now()]);
+        $this->actingAs(ApiLogUser::create(['name' => 'A']));
+
+        Gate::define('viewKinetixApiLogs', fn ($user = null): bool => false);
+        $this->getJson("/_kinetix/api-logs/{$log->id}")->assertForbidden();
+
+        Gate::define('viewKinetixApiLogs', fn ($user = null): bool => true);
+        $this->getJson("/_kinetix/api-logs/{$log->id}")->assertOk()->assertJson(['path' => '/one', 'tokenId' => 5]);
+        $this->getJson('/_kinetix/api-logs/999')->assertNotFound();
+    }
+
     public function test_prune_command_deletes_logs_older_than_the_retention_window(): void
     {
         ApiLog::create(['method' => 'GET', 'path' => '/old', 'status' => 200, 'created_at' => now()->subDays(40)]);

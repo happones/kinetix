@@ -26,6 +26,7 @@ class ApiLogData extends Data
         public ?string $responseBody,
         public ?string $createdAt,
         public ?string $userAgent = null,
+        public int|string|null $tokenId = null,
     ) {}
 
     public static function fromModel(ApiLog $log): self
@@ -43,6 +44,7 @@ class ApiLogData extends Data
             $log->created_at?->toIso8601String(),
             // Absent until the app migrates: a strict model throws on it.
             $log->getAttributes()['user_agent'] ?? null,
+            $log->token_id,
         );
     }
 }

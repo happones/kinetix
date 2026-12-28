@@ -1,0 +1,161 @@
+<script setup lang="ts">
+import { useId } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { statusClass, useKinetixLogTime } from '@/composables/kinetixLogFormat';
+import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
+import type { KinetixApiLog, KinetixWebhookLog } from '@/types/kinetix';
+import LogBody from './LogBody.vue';
+
+/** One log in full, for the detail modal and the side panel. */
+defineProps<{
+    webhook: KinetixWebhookLog | null;
+    api: KinetixApiLog | null;
+}>();
+
+const emit = defineEmits<{
+    (e: 'redeliver', log: KinetixWebhookLog): void;
+    (e: 'filter-token', log: KinetixApiLog): void;
+}>();
+
+const { t } = useI18n();
+const formatTime = useKinetixLogTime();
+const hintId = useId();
+</script>
+
+<template>
+    <div>
+        <!-- Webhook detail -->
+        <div v-if="webhook" class="space-y-4 text-sm">
+            <div class="gap-x-6 gap-y-1 grid grid-cols-[auto_1fr]">
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_event')
+                }}</span>
+                <span class="font-medium">{{ webhook.event }}</span>
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_endpoint')
+                }}</span>
+                <span class="font-mono text-xs break-all">
+                    {{ webhook.endpointUrl ?? webhook.endpointName ?? '—' }}
+                </span>
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_status')
+                }}</span>
+                <span>
+                    <span
+                        class="px-1.5 py-0.5 font-semibold rounded-md text-[11px] tabular-nums"
+                        :class="statusClass(webhook.success)"
+                    >
+                        {{ webhook.statusCode ?? '—' }}
+                    </span>
+                    <span class="ml-2 text-muted-foreground">
+                        {{ t('kinetix.logs_attempt') }} #{{ webhook.attempt }}
+                    </span>
+                </span>
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_time')
+                }}</span>
+                <span>{{ formatTime(webhook.createdAt) }}</span>
+            </div>
+
+            <LogBody
+                :label="t('kinetix.logs_payload')"
+                :value="webhook.payload"
+            />
+            <LogBody
+                :label="t('kinetix.logs_response')"
+                :value="webhook.response"
+            />
+
+            <div class="gap-3 flex flex-wrap items-center justify-end">
+                <p
+                    v-if="webhook.payload === null"
+                    :id="hintId"
+                    class="text-xs text-muted-foreground"
+                >
+                    {{ t('kinetix.logs_payload_missing') }}
+                </p>
+                <button
+                    type="button"
+                    :disabled="webhook.payload === null"
+                    :aria-describedby="
+                        webhook.payload === null ? hintId : undefined
+                    "
+                    :class="
+                        buttonVariants({
+                            variant: 'outline',
+                            size: 'sm',
+                        })
+                    "
+                    @click="emit('redeliver', webhook)"
+                >
+                    {{ t('kinetix.logs_redeliver') }}
+                </button>
+            </div>
+        </div>
+
+        <!-- API request detail -->
+        <div v-else-if="api" class="space-y-4 text-sm">
+            <div class="gap-x-6 gap-y-1 grid grid-cols-[auto_1fr]">
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_request')
+                }}</span>
+                <span class="font-mono text-xs break-all">
+                    {{ api.method }} {{ api.path }}
+                </span>
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_status')
+                }}</span>
+                <span>
+                    <span
+                        class="px-1.5 py-0.5 font-semibold rounded-md text-[11px] tabular-nums"
+                        :class="statusClass(api.status < 400)"
+                    >
+                        {{ api.status }}
+                    </span>
+                    <span
+                        v-if="api.durationMs !== null"
+                        class="ml-2 text-muted-foreground tabular-nums"
+                    >
+                        {{ api.durationMs }} ms
+                    </span>
+                </span>
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_token')
+                }}</span>
+                <span class="gap-x-2 flex flex-wrap items-center">
+                    {{ api.tokenName ?? '—' }}
+                    <button
+                        v-if="api.tokenId"
+                        type="button"
+                        :class="buttonVariants({ variant: 'link', size: 'sm' })"
+                        class="h-6 px-0"
+                        @click="emit('filter-token', api)"
+                    >
+                        {{ t('kinetix.logs_token_only') }}
+                    </button>
+                </span>
+                <span class="text-muted-foreground">IP</span>
+                <span class="font-mono text-xs">{{ api.ip ?? '—' }}</span>
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_user_agent')
+                }}</span>
+                <span class="font-mono text-xs break-all">
+                    {{ api.userAgent ?? '—' }}
+                </span>
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_time')
+                }}</span>
+                <span>{{ formatTime(api.createdAt) }}</span>
+            </div>
+
+            <LogBody
+                :label="t('kinetix.logs_request_body')"
+                :value="api.requestBody"
+            />
+            <LogBody
+                :label="t('kinetix.logs_response_body')"
+                :value="api.responseBody"
+            />
+        </div>
+    </div>
+</template>

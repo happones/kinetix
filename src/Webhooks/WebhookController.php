@@ -9,6 +9,7 @@ use Happones\Kinetix\Data\WebhookLogData;
 use Happones\Kinetix\Query\KinetixQuery;
 use Happones\Kinetix\Query\SearchTerm;
 use Happones\Kinetix\Support\KinetixTeams;
+use Happones\Kinetix\Support\LogFilters;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -132,18 +133,29 @@ class WebhookController
 
     /**
      * Delivery log across ALL of the (team-scoped) endpoints — the feed behind
-     * the integration-logs viewer. Filter with `?result=success|failed` and
-     * `?search=` (event / endpoint name).
+     * the integration-logs viewer. Filter with `?result=success|failed`,
+     * `?search=` (event / endpoint name), `?endpoint=`, `?status=` and
+     * `?from=` / `?to=`.
      */
     public function allLogs(Request $request): JsonResponse
     {
         Gate::authorize('webhooks.manage');
+
+        LogFilters::validate($request, [
+            'endpoint' => ['nullable', 'string', 'regex:/^'.LogFilters::ID.'$/'],
+        ]);
 
         $query = WebhookLog::query()
             ->with('endpoint')
             ->whereIn('webhook_endpoint_id', $this->scopedEndpoints()->select('id'))
             ->latest()
             ->latest('id');
+
+        LogFilters::apply($query, $request, 'status_code');
+
+        if (($endpoint = (string) $request->query('endpoint')) !== '') {
+            $query->where('webhook_endpoint_id', $endpoint);
+        }
 
         if ($request->query('result') === 'success') {
             $query->where('success', true);
@@ -169,16 +181,24 @@ class WebhookController
         ]);
     }
 
+    public function showLog(Request $request): JsonResponse
+    {
+        Gate::authorize('webhooks.manage');
+
+        return response()->json(WebhookLogData::fromModel($this->findLog($request)));
+    }
+
     public function redeliver(Request $request): JsonResponse
     {
         Gate::authorize('webhooks.manage');
 
-        $log = WebhookLog::query()
-            ->whereKey($request->route('log'))
-            ->whereIn('webhook_endpoint_id', $this->scopedEndpoints()->select('id'))
-            ->firstOrFail();
+        $log = $this->findLog($request);
 
-        DispatchWebhookJob::dispatch($log->webhook_endpoint_id, $log->event, $log->payload ?? []);
+        // `log_payloads` was off: there is nothing to send again, and an empty
+        // event would reach the customer as a real one.
+        abort_if($log->payload === null, 422, __('kinetix.logs_payload_missing'));
+
+        DispatchWebhookJob::dispatch($log->webhook_endpoint_id, $log->event, $log->payload);
 
         return response()->json(['status' => 'queued']);
     }
@@ -212,6 +232,16 @@ class WebhookController
     protected function findEndpoint(Request $request): WebhookEndpoint
     {
         return $this->scopedEndpoints()->whereKey($request->route('endpoint'))->firstOrFail();
+    }
+
+    /** One delivery of the team's endpoints, or a 404. */
+    protected function findLog(Request $request): WebhookLog
+    {
+        return WebhookLog::query()
+            ->with('endpoint')
+            ->whereKey($request->route('log'))
+            ->whereIn('webhook_endpoint_id', $this->scopedEndpoints()->select('id'))
+            ->firstOrFail();
     }
 
     protected function teamId(): int|string|null

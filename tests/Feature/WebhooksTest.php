@@ -208,6 +208,53 @@ class WebhooksTest extends TestCase
         $this->assertSame('order.shipped', $failed->json('data.0.event'));
     }
 
+    public function test_the_deliveries_feed_filters_by_endpoint_and_status(): void
+    {
+        $first  = $this->endpoint();
+        $second = $this->endpoint(['name' => 'Second']);
+        $other  = $this->endpoint(['team_id' => 9]);
+        foreach ([[$first, 200], [$first, 503], [$second, 200], [$other, 200]] as [$endpoint, $status]) {
+            WebhookLog::create(['webhook_endpoint_id' => $endpoint->id, 'event' => 'order.created', 'payload' => [], 'status_code' => $status, 'success' => $status < 300]);
+        }
+        $this->actingAs($this->manager());
+        $total = fn (string $query): int => $this->getJson("/_kinetix/webhooks/logs?{$query}")->assertOk()->json('pagination.total');
+
+        $this->assertSame(2, $total("endpoint={$first->id}"));
+        $this->assertSame(1, $total("endpoint={$first->id}&status=5xx"));
+        // Another team's endpoint never widens the feed.
+        $this->assertSame(0, $total("endpoint={$other->id}"));
+        $this->getJson('/_kinetix/webhooks/logs?endpoint=abc')->assertUnprocessable();
+    }
+
+    public function test_one_delivery_is_read_only_by_its_team(): void
+    {
+        $ours   = WebhookLog::create(['webhook_endpoint_id' => $this->endpoint()->id, 'event' => 'order.created', 'payload' => ['id' => 1]]);
+        $theirs = WebhookLog::create(['webhook_endpoint_id' => $this->endpoint(['team_id' => 9])->id, 'event' => 'order.created', 'payload' => ['id' => 2]]);
+
+        $this->actingAs(WebhookUser::create(['name' => 'Nobody']));
+        $this->getJson("/_kinetix/webhooks/logs/{$ours->id}")->assertForbidden();
+
+        $this->actingAs($this->manager());
+        $this->getJson("/_kinetix/webhooks/logs/{$ours->id}")->assertOk()->assertJson(['payload' => ['id' => 1], 'endpointName' => 'Endpoint']);
+        $this->getJson("/_kinetix/webhooks/logs/{$theirs->id}")->assertNotFound();
+    }
+
+    public function test_a_delivery_without_a_stored_payload_is_not_sent_again(): void
+    {
+        Bus::fake();
+        $endpoint = $this->endpoint();
+        $unstored = WebhookLog::create(['webhook_endpoint_id' => $endpoint->id, 'event' => 'order.created', 'payload' => null]);
+        $empty    = WebhookLog::create(['webhook_endpoint_id' => $endpoint->id, 'event' => 'order.created', 'payload' => []]);
+        $this->actingAs($this->manager());
+
+        $this->postJson("/_kinetix/webhooks/logs/{$unstored->id}/redeliver")->assertUnprocessable();
+        Bus::assertNotDispatched(DispatchWebhookJob::class);
+
+        // An event that really had no data can be repeated.
+        $this->postJson("/_kinetix/webhooks/logs/{$empty->id}/redeliver")->assertOk();
+        Bus::assertDispatchedTimes(DispatchWebhookJob::class, 1);
+    }
+
     public function test_ssrf_guard_blocks_private_and_allows_public(): void
     {
         $this->assertFalse(WebhookUrlGuard::isAllowed('http://127.0.0.1/x'));

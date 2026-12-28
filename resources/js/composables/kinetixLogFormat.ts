@@ -60,3 +60,65 @@ export function useKinetixLogTime(): (iso: string | null) => string {
     return (iso) =>
         formatTime(iso, (value) => zoned.format(value, LOG_TIME_FORMAT));
 }
+
+export interface KinetixJsonToken {
+    text: string;
+    kind: 'key' | 'string' | 'number' | 'literal' | 'plain';
+}
+
+/** Past this many characters a body is shown without colors. */
+const MAX_HIGHLIGHT = 50_000;
+
+const JSON_TOKEN =
+    /("(?:\\.|[^"\\])*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b/g;
+
+/**
+ * Split pretty-printed JSON into colored runs, for rendering as text nodes.
+ * Anything that isn't JSON (an HTML error page, a truncated body) or is very
+ * long comes back as one plain run.
+ */
+export function jsonTokens(text: string): KinetixJsonToken[] {
+    const plain: KinetixJsonToken[] = [{ text, kind: 'plain' }];
+
+    if (text.length > MAX_HIGHLIGHT || !/^[[{]/.test(text)) {
+        return plain;
+    }
+
+    try {
+        JSON.parse(text);
+    } catch {
+        return plain;
+    }
+
+    const tokens: KinetixJsonToken[] = [];
+    let end = 0;
+
+    for (const match of text.matchAll(JSON_TOKEN)) {
+        if (match.index > end) {
+            tokens.push({ text: text.slice(end, match.index), kind: 'plain' });
+        }
+
+        const [whole, string, colon, number] = match;
+
+        if (string !== undefined) {
+            tokens.push({ text: string, kind: colon ? 'key' : 'string' });
+
+            if (colon) {
+                tokens.push({ text: colon, kind: 'plain' });
+            }
+        } else {
+            tokens.push({
+                text: whole,
+                kind: number !== undefined ? 'number' : 'literal',
+            });
+        }
+
+        end = match.index + whole.length;
+    }
+
+    if (end < text.length) {
+        tokens.push({ text: text.slice(end), kind: 'plain' });
+    }
+
+    return tokens;
+}

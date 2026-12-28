@@ -50,7 +50,7 @@ class ModuleMiddlewareTest extends TestCase
         'wizards', 'gdpr', 'accessibility', 'connected_accounts', 'sessions', 'comments', 'tags',
         'notification_preferences', 'notification_routing', 'saved_views', 'announcements', 'queue', 'mail_templates', 'health',
         'reports_center', 'confidential', 'dismissals', 'notifications', 'tables', 'forms', 'uploads',
-        'imports', 'exports', 'team_switcher',
+        'imports', 'exports', 'team_switcher', 'developers',
     ];
 
     /**
@@ -142,6 +142,7 @@ class ModuleMiddlewareTest extends TestCase
         $this->assertSame(['probe:exports'], $gate('kinetix.exports.start'));
         $this->assertSame(['probe:flows'], $gate('kinetix.flows.simulate'));
         $this->assertSame(['probe:tokens'], $gate('kinetix.tokens.store'));
+        $this->assertSame(['probe:developers'], $gate('kinetix.developers.index'));
     }
 
     public function test_guest_and_signed_routes_carry_no_module_gate(): void

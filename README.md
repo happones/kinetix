@@ -118,6 +118,7 @@ Each module ships with a dedicated `docs/<feature>.md` guide, translations
   [Activity Log](docs/activity.md), [Webhooks](docs/webhooks.md),
   [Channels — WhatsApp & Telegram lines](docs/channels.md), [Inbox](docs/inbox.md), [Bot flows](docs/flows.md),
   [Developer Tokens](docs/tokens.md), [Connected Accounts](docs/connected-accounts.md),
+  [Developers Screen](docs/developers.md),
   [Integration Logs](docs/integration-logs.md), [Health](docs/health.md),
   [Queue](docs/queue.md), [Sessions](docs/sessions.md).
 - **Security & compliance** — [GDPR](docs/gdpr.md),

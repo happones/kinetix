@@ -86,6 +86,7 @@ use Happones\Kinetix\Credentials\PasswordController;
 use Happones\Kinetix\Credentials\PasswordObserver;
 use Happones\Kinetix\Credentials\PasswordPolicy;
 use Happones\Kinetix\Data\AccessibilityData;
+use Happones\Kinetix\Developers\DevelopersController;
 use Happones\Kinetix\Dismissals\DismissalController;
 use Happones\Kinetix\Dismissals\KinetixDismissals;
 use Happones\Kinetix\Docs\DocsController;
@@ -198,6 +199,7 @@ use Happones\Kinetix\Support\KinetixStateReset;
 use Happones\Kinetix\Support\KinetixTeams;
 use Happones\Kinetix\Support\KinetixThrottle;
 use Happones\Kinetix\Support\KinetixTimezone;
+use Happones\Kinetix\Support\LogFilters;
 use Happones\Kinetix\Support\ModuleAccess;
 use Happones\Kinetix\Support\WeeklySchedule;
 use Happones\Kinetix\Tables\AggregatesController;
@@ -938,6 +940,7 @@ class KinetixServiceProvider extends ServiceProvider
         $this->registerApiLogs();
 
         $this->registerTokens();
+        $this->registerDevelopers();
 
         // Register the optional Onboarding module (first-run checklist)
         $this->registerOnboarding();
@@ -1694,6 +1697,7 @@ class KinetixServiceProvider extends ServiceProvider
                     Route::post('{endpoint}/rotate', [WebhookController::class, 'rotate'])->name('kinetix.webhooks.rotate');
                     Route::post('{endpoint}/test', [WebhookController::class, 'test'])->middleware($throttle)->name('kinetix.webhooks.test');
                     Route::get('logs', [WebhookController::class, 'allLogs'])->name('kinetix.webhooks.all-logs');
+                    Route::get('logs/{log}', [WebhookController::class, 'showLog'])->where('log', LogFilters::ID)->name('kinetix.webhooks.show-log');
                     Route::get('{endpoint}/logs', [WebhookController::class, 'logs'])->name('kinetix.webhooks.logs');
                     Route::post('logs/{log}/redeliver', [WebhookController::class, 'redeliver'])->middleware($throttle)->name('kinetix.webhooks.redeliver');
                 });
@@ -2065,6 +2069,36 @@ class KinetixServiceProvider extends ServiceProvider
                 ->prefix($prefix)
                 ->group(function (): void {
                     Route::get('api-logs', [ApiLogController::class, 'index'])->name('kinetix.api-logs.index');
+                    Route::get('api-logs/{log}', [ApiLogController::class, 'show'])->where('log', LogFilters::ID)->name('kinetix.api-logs.show');
+                });
+        });
+    }
+
+    /**
+     * Wire the developers screen: one endpoint telling it which of its
+     * sections (tokens, webhooks, API logs) the user may open. It exists while
+     * any of those modules is on.
+     */
+    protected function registerDevelopers(): void
+    {
+        $modules = ['tokens', 'webhooks', 'api_logs'];
+
+        if (array_filter($modules, static fn (string $module): bool => (bool) config("kinetix.{$module}.enabled", false)) === []) {
+            return;
+        }
+
+        $this->routes(function (): void {
+            $prefix     = config('kinetix.route_prefix', '_kinetix');
+            $middleware = $this->moduleMiddleware('developers');
+
+            if (config('kinetix.teams', false)) {
+                $prefix = KinetixTeams::routePrefix($prefix);
+            }
+
+            KinetixTeams::routes($middleware)
+                ->prefix($prefix)
+                ->group(function (): void {
+                    Route::get('developers', [DevelopersController::class, 'index'])->name('kinetix.developers.index');
                 });
         });
     }

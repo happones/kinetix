@@ -13,6 +13,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.331.0] - 2026-12-28
+
+### Added
+
+- **Developers screen:** `<KinetixDevelopers />` puts the user's API tokens, the team's webhooks and the logs of both on one page, with an overview of what failed in the last 24 hours. Its tabs follow the modules that are on and what the user may open in the current team (`GET {prefix}/developers`), and it links to the Docs module's API reference when there is one. The open tab and log are in the URL (`?section=logs&log=api-9`) **(published)**. See [Developers Screen](docs/developers.md).
+- **Integration logs:** `layout="split"` shows the open log beside the list, or in a modal below 1024px. Payloads and bodies show their JSON in color, with a copy button **(published)**.
+- **Integration logs:** both feeds filter by status (`404`, `4xx`) and period; API requests also by method and token, deliveries by endpoint. One log is read at `GET {prefix}/api-logs/{log}` and `GET {prefix}/webhooks/logs/{log}` **(published)**.
+- **Composables:** `useKinetixMediaQuery()`, and `writeQueryParams()` to change several query params at once **(published)**.
+
+### Changed
+
+- **Integration logs:** the open log is written to the page's URL as `?log=`. If your page already uses that param, set `log-param` to another name or to `false` **(published)**.
+
+### Fixed
+
+- **Webhooks:** redelivering a delivery whose payload wasn't stored (`webhooks.log_payloads` off) sent the event with empty data. It is now refused with a 422, and the button is disabled with the reason **(published)**.
+- **Integration logs:** a feed that couldn't load looked like an empty one; it now shows the error and a retry. A log can be opened with the keyboard **(published)**.
+
+To get it, re-publish the components (with the composables and types) and the translations: `php artisan vendor:publish --tag=kinetix-components --force` and `php artisan vendor:publish --tag=kinetix-translations --force`. No migrations or config change.
+
 ## [0.330.0] - 2026-12-18
 
 ### Added

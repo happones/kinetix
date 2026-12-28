@@ -372,6 +372,7 @@ import KinetixMemberActivation from '@/components/KinetixMemberActivation.vue';
 import KinetixNoTeam from '@/components/KinetixNoTeam.vue';
 import KinetixMemberProvisioner from '@/components/KinetixMemberProvisioner.vue';
 import KinetixRoleMatrix from '@/components/KinetixRoleMatrix.vue';
+import KinetixDevelopers from '@/components/KinetixDevelopers.vue';
 import KinetixIntegrationLogs from '@/components/KinetixIntegrationLogs.vue';
 import KinetixPdfTemplate from '@/components/KinetixPdfTemplate.vue';
 import KinetixPermissionMatrix from '@/components/KinetixPermissionMatrix.vue';
@@ -4117,6 +4118,24 @@ export const specimens: Specimen[] = [
         component: KinetixIntegrationLogs,
         frame: 'card',
         width: 780,
+    },
+    {
+        name: 'integration-logs-split',
+        title: 'Integration logs (list and detail side by side)',
+        component: KinetixIntegrationLogs,
+        props: { layout: 'split', only: 'api', logParam: false },
+        frame: 'card',
+        width: 1120,
+        height: 720,
+        openSelector: 'li:nth-child(2) > button',
+    },
+    {
+        name: 'developers',
+        title: 'Developers screen (overview)',
+        component: KinetixDevelopers,
+        props: { sectionParam: false, logParam: false },
+        frame: 'card',
+        width: 1040,
     },
     {
         name: 'role-matrix',

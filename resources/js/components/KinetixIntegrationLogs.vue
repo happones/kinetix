@@ -1,16 +1,26 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import type { Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { kinetixFailureMessage } from '@/composables/kinetixThrottle';
 import { useKinetixIntegrationLogs } from '@/composables/useKinetixIntegrationLogs';
+import { useKinetixMediaQuery } from '@/composables/useKinetixMediaQuery';
+import {
+    readQueryParam,
+    writeQueryParams,
+} from '@/composables/useKinetixQueryParam';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
+import type { KinetixApiLog, KinetixWebhookLog } from '@/types/kinetix';
 import ApiLogsTable from './IntegrationLogs/ApiLogsTable.vue';
 import IntegrationLogsToolbar from './IntegrationLogs/IntegrationLogsToolbar.vue';
+import LogDetail from './IntegrationLogs/LogDetail.vue';
 import LogDetailModal from './IntegrationLogs/LogDetailModal.vue';
+import LogFeedList from './IntegrationLogs/LogFeedList.vue';
+import LogFilters from './IntegrationLogs/LogFilters.vue';
 import WebhookLogsTable from './IntegrationLogs/WebhookLogsTable.vue';
+import KinetixAlert from './KinetixAlert.vue';
 import KinetixTooltip from './primitives/KinetixTooltip.vue';
 
 /**
@@ -22,16 +32,28 @@ import KinetixTooltip from './primitives/KinetixTooltip.vue';
  * `GET {prefix}/api-logs` (`viewKinetixApiLogs`). Show a single tab with the
  * `only` prop when just one module is enabled. Fetching state lives in
  * `useKinetixIntegrationLogs`; each feed renders through its own table.
+ *
+ * `layout="split"` shows a list with the open log beside it (in a modal below
+ * `lg`). The open log is kept in the URL (`?log=api-9`), so it can be shared.
  */
 const props = withDefaults(
     defineProps<{
         /** Restrict to a single feed. */
         only?: 'webhooks' | 'api' | null;
+        layout?: 'modal' | 'split';
+        /** The query param naming the open log; `false` keeps it out. */
+        logParam?: string | false;
+        /** A log (`api-9`) or a feed (`api`) to open first, over the URL's. */
+        initialLog?: string | null;
     }>(),
-    { only: null },
+    { only: null, layout: 'modal', logParam: 'log', initialLog: null },
 );
 
 const { t } = useI18n();
+const filtersOpen = ref(false);
+const filtersId = useId();
+const isWide = useKinetixMediaQuery('(min-width: 1024px)');
+const isSplit = computed(() => props.layout === 'split');
 
 const {
     tab,
@@ -42,6 +64,13 @@ const {
     lastPage,
     total,
     loading,
+    failed,
+    missing,
+    filters,
+    filterCount,
+    clearFilters,
+    selectTab,
+    openReference,
     webhookLogs,
     apiLogs,
     detailWebhook,
@@ -49,7 +78,28 @@ const {
     detailOpen,
     load,
     redeliver,
-} = useKinetixIntegrationLogs({ only: () => props.only });
+} = useKinetixIntegrationLogs({
+    only: () => props.only,
+    initial: () =>
+        props.initialLog ??
+        (props.logParam ? readQueryParam(props.logParam) : null),
+    keepOpen: () => isSplit.value && isWide.value,
+});
+
+const syncUrl = (reference: string | null): void => {
+    if (props.logParam) {
+        writeQueryParams({ [props.logParam]: reference });
+    }
+};
+
+watch(openReference, syncUrl);
+
+watch(missing, (isMissing) => {
+    if (isMissing) {
+        toast.error(t('kinetix.logs_not_found'));
+        syncUrl(openReference.value);
+    }
+});
 
 let redelivering = false;
 
@@ -69,6 +119,7 @@ async function onRedeliver(
 
     try {
         await redeliver(log);
+        toast.success(t('kinetix.logs_redelivered'));
     } catch (error) {
         toast.error(kinetixFailureMessage(error, t('kinetix.action_failed')));
     } finally {
@@ -90,11 +141,27 @@ const activeLogs = computed(() =>
     tab.value === 'webhooks' ? webhookLogs.value : apiLogs.value,
 );
 
-const onSelect = (log: any): void => {
-    if (tab.value === 'webhooks') {
-        detailWebhook.value = log;
-    } else {
+const onSelect = (log: KinetixWebhookLog | KinetixApiLog): void => {
+    if ('method' in log) {
         detailApi.value = log;
+    } else {
+        detailWebhook.value = log;
+    }
+};
+
+/** Narrow the feed to the open request's token; the filter row shows it. */
+const onFilterToken = (log: KinetixApiLog): void => {
+    filters.value = {
+        ...filters.value,
+        token: {
+            id: String(log.tokenId),
+            name: log.tokenName ?? String(log.tokenId),
+        },
+    };
+    filtersOpen.value = true;
+
+    if (!isSplit.value || !isWide.value) {
+        detailOpen.value = false;
     }
 };
 </script>
@@ -107,71 +174,143 @@ const onSelect = (log: any): void => {
             :result="result"
             :search="search"
             :loading="loading"
-            @update:tab="tab = $event"
+            :filters-open="filtersOpen"
+            :filters-id="filtersId"
+            :filter-count="filterCount"
+            @update:filters-open="filtersOpen = $event"
+            @update:tab="selectTab"
             @update:result="result = $event"
             @update:search="search = $event"
             @refresh="load"
         />
 
-        <!-- Active feed (webhook deliveries / API requests) via the table map. -->
-        <component
-            :is="activeTable"
-            :logs="activeLogs"
-            :loading="loading"
-            @select="onSelect"
+        <LogFilters
+            v-if="filtersOpen"
+            :id="filtersId"
+            :tab="tab"
+            :has-webhooks="tabs.includes('webhooks')"
+            :filters="filters"
+            @update:filters="filters = $event"
+            @clear="clearFilters"
         />
 
-        <!-- Pagination -->
-        <div
-            class="gap-2 text-xs flex items-center justify-between text-muted-foreground"
+        <KinetixAlert
+            v-if="failed"
+            color="danger"
+            :title="t('kinetix.logs_load_failed')"
         >
-            <span>{{ t('kinetix.logs_total', { total }) }}</span>
-            <div class="gap-1 flex items-center">
-                <KinetixTooltip label :text="t('kinetix.previous_page')">
-                    <button
-                        type="button"
-                        :class="
-                            buttonVariants({
-                                variant: 'outline',
-                                size: 'icon-sm',
-                            })
-                        "
-                        :disabled="pageNumber <= 1"
-                        :aria-label="t('kinetix.previous_page')"
-                        @click="pageNumber--"
-                    >
-                        <ChevronLeft class="size-4" />
-                    </button>
-                </KinetixTooltip>
-                <span class="px-2 tabular-nums">
-                    {{ pageNumber }} / {{ lastPage }}
-                </span>
-                <KinetixTooltip label :text="t('kinetix.next_page')">
-                    <button
-                        type="button"
-                        :class="
-                            buttonVariants({
-                                variant: 'outline',
-                                size: 'icon-sm',
-                            })
-                        "
-                        :disabled="pageNumber >= lastPage"
-                        :aria-label="t('kinetix.next_page')"
-                        @click="pageNumber++"
-                    >
-                        <ChevronRight class="size-4" />
-                    </button>
-                </KinetixTooltip>
+            <button
+                type="button"
+                :class="buttonVariants({ variant: 'outline', size: 'sm' })"
+                @click="load"
+            >
+                {{ t('kinetix.retry_run') }}
+            </button>
+        </KinetixAlert>
+
+        <div
+            v-else
+            :class="
+                isSplit
+                    ? 'gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] grid grid-cols-1 items-start'
+                    : ''
+            "
+        >
+            <div class="min-w-0 space-y-4">
+                <LogFeedList
+                    v-if="isSplit"
+                    :logs="activeLogs"
+                    :loading="loading"
+                    :selected="(detailWebhook ?? detailApi)?.id ?? null"
+                    @select="onSelect"
+                />
+                <!-- Active feed (webhook deliveries / API requests) via the table map. -->
+                <component
+                    v-else
+                    :is="activeTable"
+                    :logs="activeLogs"
+                    :loading="loading"
+                    @select="onSelect"
+                />
+
+                <!-- Pagination -->
+                <div
+                    class="gap-2 text-xs flex items-center justify-between text-muted-foreground"
+                >
+                    <span>{{ t('kinetix.logs_total', { total }) }}</span>
+                    <div class="gap-1 flex items-center">
+                        <KinetixTooltip
+                            label
+                            :text="t('kinetix.previous_page')"
+                        >
+                            <button
+                                type="button"
+                                :class="
+                                    buttonVariants({
+                                        variant: 'outline',
+                                        size: 'icon-sm',
+                                    })
+                                "
+                                :disabled="pageNumber <= 1"
+                                :aria-label="t('kinetix.previous_page')"
+                                @click="pageNumber--"
+                            >
+                                <ChevronLeft class="size-4" />
+                            </button>
+                        </KinetixTooltip>
+                        <span class="px-2 tabular-nums">
+                            {{ pageNumber }} / {{ lastPage }}
+                        </span>
+                        <KinetixTooltip label :text="t('kinetix.next_page')">
+                            <button
+                                type="button"
+                                :class="
+                                    buttonVariants({
+                                        variant: 'outline',
+                                        size: 'icon-sm',
+                                    })
+                                "
+                                :disabled="pageNumber >= lastPage"
+                                :aria-label="t('kinetix.next_page')"
+                                @click="pageNumber++"
+                            >
+                                <ChevronRight class="size-4" />
+                            </button>
+                        </KinetixTooltip>
+                    </div>
+                </div>
             </div>
+
+            <section
+                v-if="isSplit && isWide"
+                :aria-label="t('kinetix.logs_detail')"
+                class="top-4 min-w-0 rounded-xl p-4 sticky border border-border bg-card"
+            >
+                <LogDetail
+                    v-if="detailOpen"
+                    :webhook="detailWebhook"
+                    :api="detailApi"
+                    @redeliver="onRedeliver"
+                    @filter-token="onFilterToken"
+                />
+                <p
+                    v-else
+                    class="py-16 text-sm text-center text-muted-foreground"
+                >
+                    {{ t('kinetix.logs_select_hint') }}
+                </p>
+            </section>
         </div>
 
         <!-- Detail modal -->
         <LogDetailModal
+            v-if="!isSplit || !isWide"
             :open="detailOpen"
             :webhook="detailWebhook"
             :api="detailApi"
             @update:open="detailOpen = $event"
             @redeliver="onRedeliver"
+            @filter-token="onFilterToken"
         />
     </div>
 </template>

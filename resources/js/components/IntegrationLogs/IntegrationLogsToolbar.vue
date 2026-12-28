@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RefreshCw } from '@lucide/vue';
+import { ListFilter, RefreshCw } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import type {
     IntegrationLogResult,
@@ -18,12 +18,17 @@ defineProps<{
     result: IntegrationLogResult;
     search: string;
     loading: boolean;
+    filtersOpen: boolean;
+    filterCount: number;
+    /** The id of the filters' region. */
+    filtersId: string;
 }>();
 
 const emit = defineEmits<{
     (e: 'update:tab', tab: IntegrationLogTab): void;
     (e: 'update:result', result: IntegrationLogResult): void;
     (e: 'update:search', search: string): void;
+    (e: 'update:filtersOpen', open: boolean): void;
     (e: 'refresh'): void;
 }>();
 
@@ -33,9 +38,7 @@ const RESULTS: IntegrationLogResult[] = ['all', 'success', 'failed'];
 </script>
 
 <template>
-    <div
-        class="gap-3 sm:flex-row sm:items-center flex flex-col justify-between"
-    >
+    <div class="gap-3 flex flex-wrap items-center justify-between">
         <div
             v-if="tabs.length > 1"
             class="gap-1 rounded-lg p-1 inline-flex bg-muted"
@@ -44,6 +47,7 @@ const RESULTS: IntegrationLogResult[] = ['all', 'success', 'failed'];
                 v-for="option in tabs"
                 :key="option"
                 type="button"
+                :aria-pressed="tab === option"
                 class="px-3 py-1.5 text-sm font-medium rounded-md transition-colors"
                 :class="
                     tab === option
@@ -60,24 +64,28 @@ const RESULTS: IntegrationLogResult[] = ['all', 'success', 'failed'];
             </button>
         </div>
 
-        <div class="gap-2 flex items-center">
-            <input
-                :value="search"
-                type="search"
-                :class="cn(inputClass, 'h-8 w-44 text-xs')"
-                :placeholder="t('kinetix.logs_search')"
-                @input="
-                    emit(
-                        'update:search',
-                        ($event.target as HTMLInputElement).value,
-                    )
-                "
-            />
+        <div class="gap-2 flex flex-wrap items-center">
+            <div class="sm:w-44 w-full">
+                <input
+                    :value="search"
+                    type="search"
+                    :class="cn(inputClass, 'h-8 text-xs')"
+                    :placeholder="t('kinetix.logs_search')"
+                    :aria-label="t('kinetix.logs_search')"
+                    @input="
+                        emit(
+                            'update:search',
+                            ($event.target as HTMLInputElement).value,
+                        )
+                    "
+                />
+            </div>
             <div class="gap-1 rounded-lg p-1 inline-flex bg-muted">
                 <button
                     v-for="option in RESULTS"
                     :key="option"
                     type="button"
+                    :aria-pressed="result === option"
                     class="px-2.5 py-1 text-xs font-medium rounded-md transition-colors"
                     :class="
                         result === option
@@ -89,6 +97,21 @@ const RESULTS: IntegrationLogResult[] = ['all', 'success', 'failed'];
                     {{ t(`kinetix.logs_result_${option}`) }}
                 </button>
             </div>
+            <button
+                type="button"
+                :class="buttonVariants({ variant: 'outline', size: 'sm' })"
+                :aria-expanded="filtersOpen"
+                :aria-controls="filtersOpen ? filtersId : undefined"
+                @click="emit('update:filtersOpen', !filtersOpen)"
+            >
+                <ListFilter class="size-4" aria-hidden="true" />
+                {{ t('kinetix.filters') }}
+                <span
+                    v-if="filterCount > 0"
+                    class="text-xs text-muted-foreground tabular-nums"
+                    >({{ filterCount }})</span
+                >
+            </button>
             <KinetixTooltip label :text="t('kinetix.refresh')">
                 <button
                     type="button"

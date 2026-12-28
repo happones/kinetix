@@ -13,15 +13,16 @@ webhook delivery log.
 ## 1. Webhook delivery logs
 
 The [Webhooks module](/webhooks) already records every delivery attempt
-(event, payload, response, status, attempt) in `kinetix_webhook_logs`. Two
-feeds expose it, both gated by `webhooks.manage` and scoped to the active
+(event, payload, response, status, attempt) in `kinetix_webhook_logs`. These
+endpoints expose it, all gated by `webhooks.manage` and scoped to the active
 team's endpoints:
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `{prefix}/webhooks/logs` | All endpoints — `?result=success\|failed`, `?search=` (event / endpoint name) |
+| `GET` | `{prefix}/webhooks/logs` | All endpoints — `?result=success\|failed`, `?search=` (event / endpoint name), `?endpoint=` (id), and the [filters](#filters) |
+| `GET` | `{prefix}/webhooks/logs/{log}` | One delivery |
 | `GET` | `{prefix}/webhooks/{endpoint}/logs` | One endpoint's deliveries |
-| `POST` | `{prefix}/webhooks/logs/{log}/redeliver` | Re-dispatch a delivery |
+| `POST` | `{prefix}/webhooks/logs/{log}/redeliver` | Re-dispatch a delivery; 422 when its payload wasn't stored |
 
 Each entry includes the **payload**, the **response body**, and the endpoint's
 name/URL — everything the detail modal shows. Logging is automatic with the
@@ -86,7 +87,15 @@ stored as a truncation marker) and the response body (truncated at
 `body_limit`).
 
 The feed (`GET {prefix}/api-logs`, filters `?result=` / `?search=`, which looks
-in the path, the token name and the client) is gated by **`viewKinetixApiLogs`**.
+in the path, the token name and the client, `?method=` and `?token=` (its id),
+and the [filters](#filters)) is gated by **`viewKinetixApiLogs`**, like
+`GET {prefix}/api-logs/{log}`, which reads one request.
+
+### Filters
+
+Both feeds also take `?status=` (`404`, or a class such as `4xx`) and `?from=` /
+`?to=` (ISO 8601 instants). A malformed filter is a 422. Every filter applies
+inside the current team's logs.
 
 ### Which clients call your API
 
@@ -178,13 +187,31 @@ import KinetixIntegrationLogs from '@/components/kinetix/KinetixIntegrationLogs.
 
     <!-- Or a single feed -->
     <KinetixIntegrationLogs only="api" />
+
+    <!-- The list with the open log beside it -->
+    <KinetixIntegrationLogs layout="split" />
 </template>
 ```
 
+<Screenshot name="integration-logs-split" alt="API requests with the open one beside the list" />
+
+| Prop | Default | |
+|---|---|---|
+| `only` | `null` | `webhooks` or `api`: a single feed |
+| `layout` | `modal` | `split` shows the open log beside the list from 1024px up, and in a modal below |
+| `logParam` | `log` | The query param that names the open log (`?log=api-9`), so it can be shared; `false` turns it off |
+| `initialLog` | `null` | A log (`api-9`) or a feed (`api`) to open first |
+
+To put it next to the tokens and the webhooks, use the
+[developers screen](/developers).
+
 - **Tabs**: Webhook deliveries · API requests (hide one with `only`).
-- **Filters**: success/failed band + debounced search; paginated (15/page).
+- **Filters**: success/failed band + debounced search; behind the *Filters*
+  button, status, period, method and token (API) or endpoint (webhooks). Pick a
+  token with *Only this token* in a request's detail. Paginated (15/page).
 - **Detail modal**: pretty-printed payload/request body, the response, status,
-  attempt/duration, the client of an API request — and one-click **redeliver** for webhook entries.
+  attempt/duration, the client of an API request — and one-click **redeliver** for webhook entries (off when
+  `log_payloads` didn't store the payload). Bodies have a copy button.
 - **Times** show with seconds in the reader's zone
   (`kinetix.formats.display_timezone`, shared as
   `kinetix_config.display_timezone`, else the browser's) and Kinetix's

@@ -20,6 +20,10 @@ Activate this skill when:
 
 `<KinetixIntegrationLogs>` lists webhook deliveries (payload, response, endpoint, redeliver) and — when `kinetix.api_logs.enabled` — API requests logged by the `kinetix.api-log` middleware (attach it to the host's API group; row written in terminate(), bodies opt-in + redacted + capped). Feeds: `GET {prefix}/webhooks/logs` (`webhooks.manage`) and `GET {prefix}/api-logs` (`viewKinetixApiLogs`, local-only until the host sets `api_logs.authorize` or defines the gate). Webhook logging is automatic with the module (both drivers; table ships in kinetix-webhooks-migrations) — knobs: `webhooks.log_payloads` (default true) and `webhooks.response_limit` (default 1000). Kinetix schedules `kinetix:webhooks:prune` / `kinetix:api-logs:prune` daily while their module is on (`kinetix.schedule.enabled`; the host's cron runs `schedule:run`). Docs: `docs/integration-logs.md`.
 
+`layout="split"` shows the open log beside the list; `?log=api-9` / `?log=webhooks-1` names it (`logParam`). Feed filters: `result`, `search`, `status` (`404`/`4xx`), `from`/`to` (ISO instants), `endpoint` (webhooks), `method`/`token` (API); a malformed one is a 422. One log: `GET {prefix}/webhooks/logs/{log}`, `GET {prefix}/api-logs/{log}`. Redelivering a log without a stored payload is a 422.
+
+For a whole developers page (overview of failures, tokens, webhooks, logs) mount `<KinetixDevelopers />`: tabs follow the enabled modules and the user's abilities (`GET {prefix}/developers`); props `sections`, `sectionParam`, `logParam`, `referenceUrl`. Docs: `docs/developers.md`.
+
 ## Documentation
 
 For full details, reference `docs/webhooks.md` (published at https://happones.github.io/kinetix/webhooks).

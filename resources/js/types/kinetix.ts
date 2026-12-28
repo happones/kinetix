@@ -939,6 +939,15 @@ export interface KinetixApiLog {
     createdAt: string | null;
     /** Null when the client sent none, or it isn't being stored. */
     userAgent?: string | null;
+    tokenId?: number | string | null;
+}
+
+/** What the user may open on `<KinetixDevelopers>`. */
+export interface KinetixDevelopersAccess {
+    tokens: boolean;
+    webhooks: boolean;
+    apiLogs: boolean;
+    referenceUrl: string | null;
 }
 
 /** A step shown in the <KinetixWizard> indicator. */

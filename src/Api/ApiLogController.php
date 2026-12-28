@@ -7,6 +7,7 @@ namespace Happones\Kinetix\Api;
 use Happones\Kinetix\Data\ApiLogData;
 use Happones\Kinetix\Query\KinetixQuery;
 use Happones\Kinetix\Query\SearchTerm;
+use Happones\Kinetix\Support\LogFilters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,7 +22,22 @@ class ApiLogController
     {
         Gate::authorize('viewKinetixApiLogs');
 
+        LogFilters::validate($request, [
+            'method' => ['nullable', 'string', 'alpha', 'max:10'],
+            'token'  => ['nullable', 'string', 'regex:/^'.LogFilters::ID.'$/'],
+        ]);
+
         $query = ApiLog::query()->forCurrentTeam()->latest('created_at')->latest('id');
+
+        LogFilters::apply($query, $request, 'status');
+
+        if (($method = (string) $request->query('method')) !== '') {
+            $query->where('method', strtoupper($method));
+        }
+
+        if (($token = (string) $request->query('token')) !== '') {
+            $query->where('token_id', $token);
+        }
 
         // Status band filter: success (2xx/3xx) vs failed (4xx/5xx).
         if ($request->query('result') === 'success') {
@@ -50,5 +66,14 @@ class ApiLogController
                 'total'        => $paginator->total(),
             ],
         ]);
+    }
+
+    public function show(Request $request): JsonResponse
+    {
+        Gate::authorize('viewKinetixApiLogs');
+
+        $log = ApiLog::query()->forCurrentTeam()->whereKey($request->route('log'))->firstOrFail();
+
+        return response()->json(ApiLogData::fromModel($log));
     }
 }

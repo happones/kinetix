@@ -124,6 +124,30 @@ class ApiLogTeamScopingTest extends TestCase
         $this->assertSame(['/api/v1/ours'], $paths);
     }
 
+    public function test_one_log_of_another_team_is_not_found(): void
+    {
+        $ours   = $this->log(7, '/api/v1/ours');
+        $theirs = $this->log(8, '/api/v1/theirs');
+        $nobody = $this->log(null, '/api/v1/legacy');
+
+        $this->getJson("/7/_kinetix/api-logs/{$ours->id}")->assertOk();
+        $this->getJson("/7/_kinetix/api-logs/{$theirs->id}")->assertNotFound();
+        $this->getJson("/7/_kinetix/api-logs/{$nobody->id}")->assertNotFound();
+    }
+
+    public function test_filters_stay_inside_the_team(): void
+    {
+        $this->log(7, '/api/v1/ours')->update(['token_id' => 5]);
+        $this->log(8, '/api/v1/theirs')->update(['token_id' => 5]);
+
+        $paths = array_column(
+            $this->getJson('/7/_kinetix/api-logs?token=5&status=2xx&method=GET')->assertOk()->json('data'),
+            'path',
+        );
+
+        $this->assertSame(['/api/v1/ours'], $paths);
+    }
+
     public function test_searching_by_client_stays_inside_the_team(): void
     {
         (require __DIR__.'/../../database/migrations/2026_01_01_000057_add_user_agent_to_kinetix_api_logs_table.php')->up();

@@ -318,7 +318,8 @@ return [
 
     // Extra middleware for one module's signed-in routes, keyed by its config
     // name: 'webhooks' => ['kinetix.entitled:webhooks.manage']. Core keys:
-    // tables, forms, uploads, imports, exports. Guest routes never get these.
+    // tables, forms, uploads, imports, exports, developers. Guest routes never
+    // get these.
     // @var array<string, list<string>>
     'module_middleware' => [],
 

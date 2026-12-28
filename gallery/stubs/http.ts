@@ -1334,6 +1334,66 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
         },
     },
     {
+        match: /\/developers$/,
+        data: {
+            tokens: true,
+            webhooks: true,
+            apiLogs: true,
+            referenceUrl: '#api-reference',
+        },
+    },
+    {
+        // The developers overview asks only for failures.
+        match: /\/webhooks\/logs\?.*result=failed/,
+        data: {
+            data: [
+                {
+                    id: 2,
+                    event: 'invoice.paid',
+                    statusCode: 500,
+                    success: false,
+                    attempt: 3,
+                    createdAt: '2026-07-10T09:58:00Z',
+                    endpointName: 'ERP sync',
+                },
+                {
+                    id: 4,
+                    event: 'invoice.paid',
+                    statusCode: 500,
+                    success: false,
+                    attempt: 2,
+                    createdAt: '2026-07-10T09:57:00Z',
+                    endpointName: 'ERP sync',
+                },
+            ],
+            pagination: { current_page: 1, last_page: 1, total: 2 },
+        },
+    },
+    {
+        match: /\/api-logs\?.*result=failed/,
+        data: {
+            data: [
+                {
+                    id: 12,
+                    method: 'POST',
+                    path: '/api/v1/orders',
+                    status: 422,
+                    tokenName: 'CI bot',
+                    createdAt: '2026-07-10T10:02:00Z',
+                },
+                {
+                    id: 14,
+                    method: 'GET',
+                    path: '/api/v1/invoices/310',
+                    status: 404,
+                    tokenName: 'Zapier',
+                    createdAt: '2026-07-10T08:31:00Z',
+                },
+            ],
+            pagination: { current_page: 1, last_page: 1, total: 2 },
+        },
+    },
+    {
         match: /\/webhooks\/logs/,
         data: {
             data: [
@@ -1388,6 +1448,7 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
                     status: 200,
                     durationMs: 24,
                     tokenName: 'Zapier',
+                    tokenId: 3,
                     ip: '34.12.0.8',
                     requestBody: null,
                     responseBody: null,
@@ -1401,6 +1462,7 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
                     status: 422,
                     durationMs: 41,
                     tokenName: 'CI bot',
+                    tokenId: 5,
                     ip: '10.0.0.9',
                     requestBody: { sku: 'A-1', qty: 2 },
                     responseBody: '{"message":"The sku is invalid."}',
@@ -1414,6 +1476,7 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
                     status: 204,
                     durationMs: 18,
                     tokenName: 'Zapier',
+                    tokenId: 3,
                     ip: '34.12.0.8',
                     requestBody: null,
                     responseBody: null,

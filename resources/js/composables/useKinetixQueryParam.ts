@@ -19,17 +19,35 @@ export function readQueryParam(param: string): string | null {
 
 /** Write `?{param}={value}` into the current URL without a visit. */
 export function writeQueryParam(param: string, value: string): void {
+    writeQueryParams({ [param]: value });
+}
+
+/**
+ * Write several params at once (null removes one). One call, not several: each
+ * reads the current URL, and a pending replace isn't in it yet.
+ */
+export function writeQueryParams(params: Record<string, string | null>): void {
     if (typeof window === 'undefined') {
         return;
     }
 
     const url = new URL(window.location.href);
+    const changes = Object.entries(params).filter(
+        ([param, value]) => url.searchParams.get(param) !== value,
+    );
 
-    if (url.searchParams.get(param) === value) {
+    if (changes.length === 0) {
         return;
     }
 
-    url.searchParams.set(param, value);
+    for (const [param, value] of changes) {
+        if (value === null) {
+            url.searchParams.delete(param);
+        } else {
+            url.searchParams.set(param, value);
+        }
+    }
+
     const target = url.pathname + url.search + url.hash;
 
     try {

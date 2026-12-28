@@ -1,0 +1,326 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from 'vue-i18n';
+
+vi.mock('@inertiajs/vue3', () => ({
+    usePage: () => ({ props: {} }),
+    router: {
+        replace: ({ url }: { url: string }) =>
+            window.history.replaceState(null, '', url),
+    },
+}));
+
+const kinetixFetch = vi.fn();
+vi.mock('@/composables/useKinetixHttp', () => ({
+    kinetixFetch: (...args: unknown[]) => kinetixFetch(...args),
+    kinetixRoutePrefix: () => '_kinetix',
+}));
+
+const toastError = vi.fn();
+vi.mock('vue-sonner', () => ({
+    toast: {
+        error: (...args: unknown[]) => toastError(...args),
+        success: vi.fn(),
+    },
+}));
+
+import KinetixDevelopers from '@/components/KinetixDevelopers.vue';
+import KinetixIntegrationLogs from '@/components/KinetixIntegrationLogs.vue';
+import { jsonTokens } from '@/composables/kinetixLogFormat';
+
+const i18n = createI18n({
+    legacy: false,
+    locale: 'en',
+    missingWarn: false,
+    missing: (_l: string, key: string) => key.replace('kinetix.', ''),
+    messages: { en: { kinetix: {} } },
+});
+
+const DELIVERY = {
+    id: 1,
+    event: 'order.created',
+    statusCode: 500,
+    success: false,
+    attempt: 1,
+    createdAt: '2026-07-10T10:00:00Z',
+    payload: { order_id: 7 },
+    response: 'down',
+    endpointName: 'Billing hook',
+    endpointUrl: 'https://example.com/hook',
+};
+const REQUEST = {
+    id: 9,
+    method: 'POST',
+    path: '/api/v1/orders',
+    status: 422,
+    durationMs: 38,
+    tokenId: 5,
+    tokenName: 'CI bot',
+    ip: '10.0.0.9',
+    requestBody: { sku: 'A-1' },
+    responseBody: '{"message":"invalid"}',
+    createdAt: '2026-07-10T10:05:00Z',
+};
+const page = (row: unknown) => ({
+    data: [row],
+    pagination: { current_page: 1, last_page: 1, total: 1 },
+});
+
+let access: Record<string, unknown>;
+let wrapper: VueWrapper | undefined;
+
+const urls = (): string[] => kinetixFetch.mock.calls.map((c) => String(c[0]));
+const tabs = () => wrapper!.findAll('[role="tab"]').map((tab) => tab.text());
+const button = (text: string) =>
+    wrapper!.findAll('button').find((b) => b.text().includes(text))!;
+
+async function open(
+    component: typeof KinetixDevelopers | typeof KinetixIntegrationLogs,
+    props: Record<string, unknown> = {},
+) {
+    wrapper = mount(component as typeof KinetixDevelopers, {
+        props,
+        attachTo: document.body,
+        global: { plugins: [i18n] },
+    });
+    await flushPromises();
+}
+
+beforeEach(() => {
+    window.history.replaceState(null, '', '/developers');
+    vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('min-width'),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+    }));
+    access = {
+        tokens: true,
+        webhooks: true,
+        apiLogs: true,
+        referenceUrl: '/docs/reference',
+    };
+    toastError.mockReset();
+    kinetixFetch.mockReset();
+    kinetixFetch.mockImplementation(async (url: string) => {
+        if (url.endsWith('/developers')) {
+            return access;
+        }
+
+        if (/\/webhooks\/logs\/\d+/.test(url)) {
+            return DELIVERY;
+        }
+
+        if (/\/api-logs\/9/.test(url)) {
+            return REQUEST;
+        }
+
+        if (/\/api-logs\/\d+/.test(url)) {
+            throw new Error('404');
+        }
+
+        if (url.includes('/webhooks/logs')) {
+            return page(DELIVERY);
+        }
+
+        return url.includes('/api-logs') ? page(REQUEST) : {};
+    });
+});
+
+afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    vi.unstubAllGlobals();
+});
+
+describe('KinetixDevelopers', () => {
+    it('shows every section the server allows, and the API reference', async () => {
+        await open(KinetixDevelopers);
+
+        expect(tabs()).toEqual([
+            'developers_overview',
+            'tokens_title',
+            'webhooks_title',
+            'developers_logs',
+        ]);
+        expect(wrapper!.get('a').attributes('href')).toBe('/docs/reference');
+    });
+
+    it('leaves out what the user may not open, and asks nothing of it', async () => {
+        access = {
+            tokens: true,
+            webhooks: false,
+            apiLogs: false,
+            referenceUrl: null,
+        };
+        await open(KinetixDevelopers);
+
+        expect(tabs()).toEqual(['tokens_title']);
+        expect(urls().some((url) => url.includes('logs'))).toBe(false);
+    });
+
+    it('says so when there is nothing to show, and when it cannot load', async () => {
+        access = {
+            tokens: false,
+            webhooks: false,
+            apiLogs: false,
+            referenceUrl: null,
+        };
+        await open(KinetixDevelopers);
+        expect(wrapper!.text()).toContain('developers_empty');
+        wrapper!.unmount();
+
+        kinetixFetch.mockRejectedValueOnce(new Error('down'));
+        await open(KinetixDevelopers);
+        expect(wrapper!.text()).toContain('developers_load_failed');
+        await button('retry_run').trigger('click');
+        await flushPromises();
+        expect(wrapper!.text()).toContain('developers_empty');
+    });
+
+    it('opens a recent failure in the logs and puts it in the URL', async () => {
+        await open(KinetixDevelopers);
+        await button('/api/v1/orders').trigger('click');
+        await flushPromises();
+
+        expect(urls()).toContain('/_kinetix/api-logs/9');
+        expect(wrapper!.text()).toContain('"sku"');
+        expect(window.location.search).toBe('?section=logs&log=api-9');
+    });
+
+    it('opens the tab and the log a link names', async () => {
+        window.history.replaceState(null, '', '/developers?log=api-9');
+        await open(KinetixDevelopers);
+
+        expect(wrapper!.get('[role="tab"][data-state="active"]').text()).toBe(
+            'developers_logs',
+        );
+        expect(wrapper!.text()).toContain('"message"');
+    });
+
+    it('ignores a section in the URL the user may not open', async () => {
+        access.webhooks = false;
+        window.history.replaceState(null, '', '/developers?section=webhooks');
+        await open(KinetixDevelopers);
+
+        expect(wrapper!.get('[role="tab"][data-state="active"]').text()).toBe(
+            'developers_overview',
+        );
+    });
+});
+
+describe('KinetixIntegrationLogs, split', () => {
+    it('shows the open log beside the list, without a dialog', async () => {
+        await open(KinetixIntegrationLogs, { layout: 'split' });
+        expect(wrapper!.text()).toContain('logs_select_hint');
+
+        await button('order.created').trigger('click');
+        await flushPromises();
+
+        expect(wrapper!.text()).toContain('"order_id"');
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+        expect(button('order.created').attributes('aria-current')).toBe('true');
+        expect(window.location.search).toBe('?log=webhooks-1');
+    });
+
+    it('opens it in a dialog on a narrow screen', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: false }));
+        await open(KinetixIntegrationLogs, { layout: 'split' });
+        await button('order.created').trigger('click');
+        await flushPromises();
+
+        expect(
+            document.querySelector('[role="dialog"]')?.textContent,
+        ).toContain('"order_id"');
+    });
+
+    it('narrows the feed to the token of the open request', async () => {
+        await open(KinetixIntegrationLogs, { layout: 'split', only: 'api' });
+        await button('/api/v1/orders').trigger('click');
+        await button('logs_token_only').trigger('click');
+        await flushPromises();
+
+        expect(urls().at(-1)).toContain('token=5');
+        expect(button('filters').text()).toContain('(1)');
+
+        await wrapper!.get('[aria-label="logs_token_remove"]').trigger('click');
+        await flushPromises();
+        expect(urls().at(-1)).not.toContain('token=');
+    });
+
+    it('closes the open log when the feed changes', async () => {
+        await open(KinetixIntegrationLogs, { layout: 'split' });
+        await button('order.created').trigger('click');
+        await button('logs_api_tab').trigger('click');
+        await flushPromises();
+
+        expect(wrapper!.text()).toContain('logs_select_hint');
+        expect(window.location.search).toBe('');
+    });
+
+    it('tells when a linked log is gone and drops it from the URL', async () => {
+        window.history.replaceState(null, '', '/developers?log=api-404');
+        await open(KinetixIntegrationLogs, { layout: 'split' });
+
+        expect(toastError).toHaveBeenCalledWith('logs_not_found');
+        expect(window.location.search).toBe('');
+        expect(wrapper!.text()).toContain('/api/v1/orders');
+    });
+
+    it('cannot redeliver a payload that was not stored', async () => {
+        kinetixFetch.mockResolvedValue(page({ ...DELIVERY, payload: null }));
+        await open(KinetixIntegrationLogs, { layout: 'split' });
+        await button('order.created').trigger('click');
+
+        expect(button('logs_redeliver').attributes('disabled')).toBeDefined();
+        expect(wrapper!.text()).toContain('logs_payload_missing');
+    });
+
+    it('shows a failed load as an error, not as an empty list', async () => {
+        kinetixFetch.mockRejectedValueOnce(new Error('down'));
+        await open(KinetixIntegrationLogs, { layout: 'split' });
+
+        expect(wrapper!.text()).toContain('logs_load_failed');
+        expect(wrapper!.text()).not.toContain('logs_empty');
+
+        await button('retry_run').trigger('click');
+        await flushPromises();
+        expect(wrapper!.text()).toContain('order.created');
+    });
+});
+
+describe('jsonTokens', () => {
+    const kinds = (text: string) =>
+        jsonTokens(text)
+            .filter((token) => token.kind !== 'plain')
+            .map((token) => [token.kind, token.text]);
+
+    it('colors keys, strings, numbers and literals, losing no text', () => {
+        const text = JSON.stringify(
+            { 'a"b': 'x: 1, true', n: -1.5e3, ok: null },
+            null,
+            2,
+        );
+
+        expect(kinds(text)).toEqual([
+            ['key', '"a\\"b"'],
+            ['string', '"x: 1, true"'],
+            ['key', '"n"'],
+            ['number', '-1500'],
+            ['key', '"ok"'],
+            ['literal', 'null'],
+        ]);
+        expect(
+            jsonTokens(text)
+                .map((token) => token.text)
+                .join(''),
+        ).toBe(text);
+    });
+
+    it('leaves anything that is not JSON alone', () => {
+        expect(jsonTokens('<h1>500</h1>')).toEqual([
+            { text: '<h1>500</h1>', kind: 'plain' },
+        ]);
+        expect(jsonTokens('{"cut": "of')).toHaveLength(1);
+    });
+});
