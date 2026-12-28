@@ -901,6 +901,9 @@ export interface KinetixWebhookLog {
     response?: string | null;
     endpointName?: string | null;
     endpointUrl?: string | null;
+    /** The same for every attempt of one delivery. */
+    deliveryId?: string | null;
+    durationMs?: number | null;
 }
 
 /** One configurable knob of a PDF template. */
@@ -940,6 +943,10 @@ export interface KinetixApiLog {
     /** Null when the client sent none, or it isn't being stored. */
     userAgent?: string | null;
     tokenId?: number | string | null;
+    /** Also in the response's `X-Request-Id` header. */
+    requestId?: string | null;
+    query?: Record<string, unknown> | null;
+    requestHeaders?: Record<string, unknown> | null;
 }
 
 /** What the user may open on `<KinetixDevelopers>`. */

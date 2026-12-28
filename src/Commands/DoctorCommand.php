@@ -115,6 +115,7 @@ class DoctorCommand extends Command
         $this->checkTenantColumns();
         $this->checkExportHistory();
         $this->checkApiLogUserAgent();
+        $this->checkLogDetailColumns();
         $this->checkSchedule();
         $this->checkIndexes();
         $this->checkWebhookSecrets();
@@ -1744,6 +1745,32 @@ class DoctorCommand extends Command
         $this->warn_('API logs', 'kinetix_api_logs has no `user_agent` column, so requests are logged without their client',
             'Run: php artisan vendor:publish --tag=kinetix-api-logs-migrations && php artisan migrate. '
             .'To leave it out on purpose, set api_logs.log_user_agent to false.');
+    }
+
+    /** The logs leave these out until their columns are there. */
+    protected function checkLogDetailColumns(): void
+    {
+        foreach ([
+            ['webhooks', 'Webhooks', 'kinetix_webhook_logs', 'delivery_id', 'kinetix-webhooks-migrations',
+                'so retries aren\'t joined and durations aren\'t kept'],
+            ['api_logs', 'API logs', 'kinetix_api_logs', 'request_id', 'kinetix-api-logs-migrations',
+                'so requests are logged without their id, query and headers'],
+        ] as [$module, $label, $table, $column, $tag, $effect]) {
+            if (! config("kinetix.{$module}.enabled", false)) {
+                continue;
+            }
+
+            try {
+                if (! Schema::hasTable($table) || Schema::hasColumn($table, $column)) {
+                    continue;
+                }
+            } catch (QueryException) {
+                continue;
+            }
+
+            $this->warn_($label, "{$table} has no `{$column}` column, {$effect}",
+                "Run: php artisan vendor:publish --tag={$tag} && php artisan migrate");
+        }
     }
 
     /**

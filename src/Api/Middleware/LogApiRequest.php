@@ -11,6 +11,7 @@ use Happones\Kinetix\Support\SensitiveKeys;
 use Happones\Kinetix\Tokens\KinetixTokens;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -41,7 +42,11 @@ class LogApiRequest
         // for terminate(), so instance state would not survive.
         $request->attributes->set('kinetix_api_log_started_at', microtime(true));
 
-        return $next($request);
+        $response = $next($request);
+
+        $this->identify($request, $response);
+
+        return $response;
     }
 
     public function terminate(Request $request, Response $response): void
@@ -66,7 +71,8 @@ class LogApiRequest
                 ...$this->userAgentAttributes($request),
                 'request_body'  => $this->requestBody($request),
                 'response_body' => $this->responseBody($response),
-                'created_at'    => now(),
+                ...$this->requestDetails($request),
+                'created_at' => now(),
             ]);
         } catch (Throwable) {
             // Logging must never break the API response path.
@@ -113,6 +119,71 @@ class LogApiRequest
         return ['user_agent' => $agent === '' ? null : mb_substr($agent, 0, self::MAX_USER_AGENT, 'UTF-8')];
     }
 
+    /**
+     * Give the request an id and send it back, so a client can quote the call
+     * it is asking about: the id the app already put on the response, else a
+     * well-formed one the request came with (a proxy's), else a new one.
+     */
+    private function identify(Request $request, Response $response): void
+    {
+        $header = config('kinetix.api_logs.request_id_header', 'X-Request-Id');
+
+        if (! config('kinetix.api_logs.enabled', false)
+            || ! is_string($header) || preg_match('/^[A-Za-z0-9-]+$/', $header) !== 1) {
+            return;
+        }
+
+        $id = null;
+
+        foreach ([$response->headers->get($header), $request->headers->get($header)] as $given) {
+            if (is_string($given) && preg_match('/^[A-Za-z0-9._:-]{1,64}$/D', $given) === 1) {
+                $id = $given;
+
+                break;
+            }
+        }
+
+        $id ??= (string) Str::uuid();
+
+        $request->attributes->set('kinetix_api_log_request_id', $id);
+
+        if (! $response->headers->has($header)) {
+            $response->headers->set($header, $id);
+        }
+    }
+
+    /**
+     * The request's id, its query string (`log_query`) and the headers listed
+     * in `log_headers`. A name that looks like a secret is redacted, even one
+     * the app listed.
+     *
+     * @return array<string, mixed>
+     */
+    private function requestDetails(Request $request): array
+    {
+        if (! ApiLog::storesRequestDetails()) {
+            return [];
+        }
+
+        $query = config('kinetix.api_logs.log_query', false)
+            ? $this->storable($request->query->all())
+            : null;
+
+        $headers = [];
+
+        foreach ((array) config('kinetix.api_logs.log_headers', []) as $name) {
+            if (is_string($name) && $name !== '' && ($value = $request->headers->get($name)) !== null) {
+                $headers[strtolower($name)] = $value;
+            }
+        }
+
+        return [
+            'request_id'      => $request->attributes->get('kinetix_api_log_request_id'),
+            'query_params'    => $query,
+            'request_headers' => $this->storable($headers),
+        ];
+    }
+
     protected function tokenId(Request $request): int|string|null
     {
         $user = $request->user();
@@ -149,20 +220,50 @@ class LogApiRequest
             return null;
         }
 
-        $body = SensitiveKeys::redact($request->except(['_token']), $this->extraRedactions());
+        return $this->storable($request->except(['_token']));
+    }
 
-        if ($body === []) {
+    /**
+     * Client data ready for a JSON column: secret-looking keys redacted, bytes
+     * that aren't UTF-8 replaced, null when empty. One past `body_limit`
+     * becomes a marker.
+     *
+     * @param  array<array-key, mixed>      $data
+     * @return array<array-key, mixed>|null
+     */
+    private function storable(array $data): ?array
+    {
+        if ($data === []) {
             return null;
         }
 
-        // Cap the stored size — huge payloads become a marker instead.
-        $limit = (int) config('kinetix.api_logs.body_limit', 10240);
+        $data = $this->scrub(SensitiveKeys::redact($data, $this->extraRedactions()));
 
-        if (strlen((string) json_encode($body)) > $limit) {
-            return ['_truncated' => true];
+        return strlen((string) json_encode($data)) > (int) config('kinetix.api_logs.body_limit', 10240)
+            ? ['_truncated' => true]
+            : $data;
+    }
+
+    /**
+     * Without this, one such byte makes the whole row fail, and a caller could
+     * keep its requests out of the log that way.
+     *
+     * @param  array<array-key, mixed> $data
+     * @return array<array-key, mixed>
+     */
+    private function scrub(array $data): array
+    {
+        $clean = [];
+
+        foreach ($data as $key => $value) {
+            $clean[is_string($key) ? mb_scrub($key, 'UTF-8') : $key] = match (true) {
+                is_string($value) => mb_scrub($value, 'UTF-8'),
+                is_array($value)  => $this->scrub($value),
+                default           => $value,
+            };
         }
 
-        return $body;
+        return $clean;
     }
 
     /**

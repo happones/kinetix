@@ -38,6 +38,7 @@ class LogSpatieWebhookCall
             'success'             => $event instanceof WebhookCallSucceededEvent,
             'attempt'             => $event->attempt,
             'response'            => Str::limit($body, (int) config('kinetix.webhooks.response_limit', 1000)),
+            ...WebhookLog::deliveryAttributes($event->uuid, $event->transferStats?->getTransferTime()),
         ]);
     }
 }

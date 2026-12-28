@@ -8,6 +8,7 @@ use Happones\Kinetix\Permissions\PermissionTeam;
 use Happones\Kinetix\Support\KinetixTeams;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Spatie\WebhookServer\WebhookCall;
 
 /**
@@ -89,7 +90,11 @@ class WebhookDispatcher
             return;
         }
 
+        $deliveryId = (string) Str::uuid();
+
         $this->webhookCall()
+            ->uuid($deliveryId)
+            ->withHeaders(['X-Kinetix-Delivery' => $deliveryId])
             ->url($endpoint->url)
             ->payload(['event' => $event, 'data' => $payload])
             ->useSecret($endpoint->secret)

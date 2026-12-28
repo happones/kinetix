@@ -14,6 +14,7 @@ const emit = defineEmits<{
     (e: 'update:open', open: boolean): void;
     (e: 'redeliver', log: KinetixWebhookLog): void;
     (e: 'filter-token', log: KinetixApiLog): void;
+    (e: 'attempt', log: KinetixWebhookLog): void;
 }>();
 
 const { t } = useI18n();
@@ -32,6 +33,7 @@ const { t } = useI18n();
             :api="api"
             @redeliver="emit('redeliver', $event)"
             @filter-token="emit('filter-token', $event)"
+            @attempt="emit('attempt', $event)"
         />
     </KinetixModal>
 </template>

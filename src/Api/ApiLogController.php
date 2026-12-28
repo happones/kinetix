@@ -51,6 +51,7 @@ class ApiLogController
                 'path',
                 'token_name',
                 ...(ApiLog::storesUserAgent() ? ['user_agent'] : []),
+                ...(ApiLog::storesRequestDetails() ? ['request_id'] : []),
             ]);
         }
 

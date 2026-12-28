@@ -13,6 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.332.0] - 2026-12-28
+
+### Added
+
+- **API logs:** every logged request gets an id, sent back in the `X-Request-Id` header, shown in its detail and searchable. An id your app or a proxy already set is kept; `api_logs.request_id_header` renames the header or turns it off with `null`.
+- **API logs:** a request's headers listed in `api_logs.log_headers` (`accept`, `content-type` and `origin` by default) and, with `api_logs.log_query` on, its query string. Names that look like a secret are redacted.
+- **Webhooks:** the attempts of a delivery share an id, sent in the `X-Kinetix-Delivery` header by both drivers so a receiver can ignore a retry it already processed, and each keeps how long the endpoint took to answer. `GET {prefix}/webhooks/logs/{log}/attempts` lists them, and `?group=delivery` on the feed keeps the latest of each.
+- **Doctor:** warns while the new columns are missing.
+
+### Changed
+
+- **Integration logs:** the viewer and the developers overview list one row per webhook delivery, its latest attempt, with every attempt in the detail. A delivery that failed and then arrived no longer counts as failed **(published)**.
+
+### Fixed
+
+- **API logs:** with `log_request_body` on, a request with bytes that aren't UTF-8 in its body was left out of the log. The bytes are now replaced.
+
+To get it: publish the new migrations and migrate (`php artisan vendor:publish --tag=kinetix-webhooks-migrations`, `--tag=kinetix-api-logs-migrations`, then `php artisan migrate`), and re-publish the components and the translations (`--tag=kinetix-components --force`, `--tag=kinetix-translations --force`). Until you migrate, requests and deliveries are logged as before. The first migration builds an index on `kinetix_webhook_logs`: on a very large table, run it in a maintenance window.
+
 ## [0.331.1] - 2026-12-28
 
 ### Fixed

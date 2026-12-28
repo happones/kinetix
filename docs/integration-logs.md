@@ -19,8 +19,9 @@ team's endpoints:
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `{prefix}/webhooks/logs` | All endpoints — `?result=success\|failed`, `?search=` (event / endpoint name), `?endpoint=` (id), and the [filters](#filters) |
-| `GET` | `{prefix}/webhooks/logs/{log}` | One delivery |
+| `GET` | `{prefix}/webhooks/logs` | All endpoints — `?result=success\|failed`, `?search=` (event / endpoint name), `?endpoint=` (id), and the [filters](#filters). `?group=delivery` keeps the latest attempt of each delivery |
+| `GET` | `{prefix}/webhooks/logs/{log}` | One attempt |
+| `GET` | `{prefix}/webhooks/logs/{log}/attempts` | Every attempt of its delivery, oldest first (up to 50) |
 | `GET` | `{prefix}/webhooks/{endpoint}/logs` | One endpoint's deliveries |
 | `POST` | `{prefix}/webhooks/logs/{log}/redeliver` | Re-dispatch a delivery; 422 when its payload wasn't stored |
 
@@ -30,6 +31,22 @@ module (no extra config); tune it with `kinetix.webhooks.log_payloads`
 (default `true` — disable for sensitive payloads) and
 `kinetix.webhooks.response_limit` (stored response cap, default 1000 chars).
 Retention: `kinetix:webhooks:prune` (config `kinetix.webhooks.retention_days`).
+
+### Deliveries and their retries
+
+The log keeps one row per **attempt**. Attempts of one delivery share a
+`delivery_id`, which the endpoint also gets in the `X-Kinetix-Delivery` header,
+and each keeps how long the endpoint took to answer (`duration_ms`). The viewer
+lists one row per delivery, its latest attempt, so a delivery that failed and
+then arrived isn't counted as a failure; its detail lists every attempt.
+Redelivering starts a new delivery, with an id of its own.
+
+::: tip Upgrading: the delivery columns
+Since 0.332 the `kinetix-webhooks-migrations` tag also ships these two columns.
+Publish it again and migrate. Until then deliveries keep being sent and logged,
+one row per attempt, and `kinetix:doctor` warns about it. Attempts logged before
+the migration stay on rows of their own.
+:::
 
 ---
 
@@ -42,6 +59,9 @@ Opt-in module for logging requests to your token-authenticated API:
 'api_logs' => [
     'enabled'           => true,
     'log_user_agent'    => true,   // the client: an SDK, a CLI and its version
+    'request_id_header' => 'X-Request-Id', // null = no id
+    'log_headers'       => ['accept', 'content-type', 'origin'],
+    'log_query'         => false,  // opt-in, redacted + size-capped
     'log_request_body'  => false,  // opt-in, redacted + size-capped
     'log_response_body' => false,
     'body_limit'        => 10240,  // bytes
@@ -55,10 +75,10 @@ php artisan vendor:publish --tag=kinetix-api-logs-migrations
 php artisan migrate
 ```
 
-::: tip Upgrading: the client column
-Since 0.324 the tag also ships the `user_agent` column. Publish it again and
-migrate. Until then requests keep being logged without their client, and
-`kinetix:doctor` warns about it.
+::: tip Upgrading: columns added later
+The tag also ships the `user_agent` column (since 0.324) and the request's id,
+query and headers (since 0.332). Publish it again and migrate. Until then
+requests keep being logged without them, and `kinetix:doctor` warns about it.
 :::
 
 ::: tip Upgrading: the listing index
@@ -87,7 +107,7 @@ stored as a truncation marker) and the response body (truncated at
 `body_limit`).
 
 The feed (`GET {prefix}/api-logs`, filters `?result=` / `?search=`, which looks
-in the path, the token name and the client, `?method=` and `?token=` (its id),
+in the path, the token name, the client and the request id, `?method=` and `?token=` (its id),
 and the [filters](#filters)) is gated by **`viewKinetixApiLogs`**, like
 `GET {prefix}/api-logs/{log}`, which reads one request.
 
@@ -96,6 +116,22 @@ and the [filters](#filters)) is gated by **`viewKinetixApiLogs`**, like
 Both feeds also take `?status=` (`404`, or a class such as `4xx`) and `?from=` /
 `?to=` (ISO 8601 instants). A malformed filter is a 422. Every filter applies
 inside the current team's logs.
+
+### Request id, query and headers
+
+- **Id:** every logged request gets one, sent back in the `X-Request-Id` header.
+  Ask an integrator for it and search the log for that call. An id your app
+  already put on the response is kept, else a well-formed one the request came
+  with (a proxy's: up to 64 letters, digits, `.`, `_`, `:` or `-`), else Kinetix
+  makes a UUID. A client can send its own, so an id isn't proof of anything and
+  may repeat. Rename the header with `request_id_header`, or set it to `null`.
+  A browser client on another origin reads it only if your CORS config exposes
+  it (`exposed_headers`).
+- **Headers:** only the ones listed in `log_headers`. One whose name looks like
+  a secret (`Authorization`, `Cookie`, `X-Api-Key`…) is stored as `[redacted]`
+  even when you list it.
+- **Query string:** off by default, because it can hold personal data. Turn it on
+  with `log_query` (`KINETIX_API_LOGS_QUERY=true`).
 
 ### Which clients call your API
 
@@ -236,5 +272,5 @@ contains `password`, `passwd`, `passphrase`, `secret`, `token`,
 rule. Some non-secret keys (`token_count`, `key_results`) are redacted too.
 
 A JSON response over 1 MiB is stored as `[omitted: too large to redact]`;
-a non-JSON response is stored as it is (truncated). The only header logged is
-`User-Agent`.
+a non-JSON response is stored as it is (truncated). The same rule covers the
+query string and the headers in `log_headers`.

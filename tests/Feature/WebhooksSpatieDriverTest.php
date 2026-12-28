@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tests\Feature;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\TransferStats;
 use Happones\Kinetix\Support\BlockedOutboundUrl;
+use Happones\Kinetix\Support\OptionalColumns;
 use Happones\Kinetix\Tests\TestCase;
 use Happones\Kinetix\Webhooks\HostResolver;
 use Happones\Kinetix\Webhooks\KinetixCallWebhookJob;
@@ -165,6 +168,36 @@ class WebhooksSpatieDriverTest extends TestCase
         $this->assertSame('order.created', $log->event);
         $this->assertTrue($log->success);
         $this->assertSame(200, $log->status_code);
+    }
+
+    public function test_a_spatie_delivery_carries_its_id_through_its_retries(): void
+    {
+        OptionalColumns::flush();
+        (require __DIR__.'/../../database/migrations/2026_01_01_000058_add_delivery_to_kinetix_webhook_logs_table.php')->up();
+
+        $job = $this->queuedJob('https://8.8.8.8/hook');
+
+        $this->assertNotSame('', $job->uuid);
+        $this->assertSame($job->uuid, $job->headers['X-Kinetix-Delivery']);
+
+        event(new WebhookCallSucceededEvent(
+            httpVerb: 'POST',
+            webhookUrl: 'https://8.8.8.8/hook',
+            payload: ['event' => 'order.created', 'data' => []],
+            headers: [],
+            meta: $job->meta,
+            tags: [],
+            attempt: 2,
+            response: $this->deliveryResponse(new Response(200, [], 'ok')),
+            errorType: null,
+            errorMessage: null,
+            uuid: $job->uuid,
+            transferStats: new TransferStats(new Request('POST', 'https://8.8.8.8/hook'), null, 0.25),
+        ));
+
+        $log = WebhookLog::firstOrFail();
+        $this->assertSame($job->uuid, $log->delivery_id);
+        $this->assertSame(250, (int) $log->duration_ms);
     }
 
     public function test_on_webhook_server_4_the_request_options_pin_the_address_and_never_redirect(): void

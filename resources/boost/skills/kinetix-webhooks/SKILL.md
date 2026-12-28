@@ -73,6 +73,7 @@ if ($order->team_id !== null) {                                  // jobs, consol
   explicit platform path. A Model passed to `fireFor` is the team; beware
   `fireFor($record->team_id, ...)` on a nullable column (null = platform).
 - **Signing**: `X-Kinetix-Signature: hmac_sha256(rawBody, secret)`, `X-Kinetix-Event`.
+- **Deliveries**: every attempt carries the same `X-Kinetix-Delivery` id (both drivers); `kinetix_webhook_logs` keeps it with `duration_ms` once the tag's newest migration ran (`kinetix:doctor` warns until then). `logs?group=delivery` = latest attempt per delivery; `logs/{log}/attempts` = all of them. A redelivery is a new delivery.
   Body = `{"event": "...", "data": {...}}`. Secret shown once (create/rotate).
 - **SSRF** (`WebhookUrlGuard::target()`): rejects non-HTTP(S) + any A/AAAA
   address in a special-use range (private, loopback, link-local, CGNAT

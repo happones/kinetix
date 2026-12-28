@@ -41,6 +41,8 @@ async function load(feed: IntegrationLogTab): Promise<void> {
     const params = new URLSearchParams({
         result: 'failed',
         from: new Date(Date.now() - 86_400_000).toISOString(),
+        // A delivery that failed and then arrived isn't a failure.
+        ...(feed === 'webhooks' ? { group: 'delivery' } : {}),
     });
 
     try {

@@ -292,6 +292,7 @@ const onFilterToken = (log: KinetixApiLog): void => {
                     :api="detailApi"
                     @redeliver="onRedeliver"
                     @filter-token="onFilterToken"
+                    @attempt="onSelect"
                 />
                 <p
                     v-else
@@ -311,6 +312,7 @@ const onFilterToken = (log: KinetixApiLog): void => {
             @update:open="detailOpen = $event"
             @redeliver="onRedeliver"
             @filter-token="onFilterToken"
+            @attempt="onSelect"
         />
     </div>
 </template>

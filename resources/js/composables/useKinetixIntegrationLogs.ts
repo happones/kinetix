@@ -137,6 +137,8 @@ export function useKinetixIntegrationLogs(options: {
             ['method', isApi ? method : ''],
             ['token', isApi ? (token?.id ?? '') : ''],
             ['endpoint', isApi ? '' : endpoint],
+            // One row per delivery: its retries are in the detail.
+            ['group', isApi ? '' : 'delivery'],
         ]) {
             if (value !== '') {
                 params.set(name, value);

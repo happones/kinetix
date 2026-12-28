@@ -171,6 +171,9 @@ The body is `{"event": "...", "data": { ... }}`.
   retry_after}` and `Retry-After`).
 - **Behind an HTTP(S) proxy** (`HTTP_PROXY`/`HTTPS_PROXY`) the proxy makes the
   connection, so the pin doesn't apply: filtering egress is the proxy's job.
+- **Delivery id**: every attempt carries the same `X-Kinetix-Delivery` header with
+  both drivers, so a receiver can ignore a retry of an event it already
+  processed. A redelivery has a new one.
 - **Retries**: failed deliveries (non-2xx or transport error) retry on the queue
   with backoff (`tries`, default 3). Every attempt is logged.
 - **Retention**: Kinetix schedules `kinetix:webhooks:prune` daily while the

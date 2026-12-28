@@ -261,6 +261,58 @@ describe('KinetixIntegrationLogs, split', () => {
         ).toContain('"order_id"');
     });
 
+    it('lists one row per delivery and its attempts in the detail', async () => {
+        const last = { ...DELIVERY, id: 3, attempt: 2, deliveryId: 'd-1' };
+        const first = { ...last, id: 2, attempt: 1, response: 'first try' };
+        kinetixFetch.mockImplementation(async (url: string) =>
+            url.endsWith('/attempts') ? [first, last] : page(last),
+        );
+        await open(KinetixIntegrationLogs, { layout: 'split' });
+        expect(urls()[0]).toContain('group=delivery');
+
+        await button('order.created').trigger('click');
+        await flushPromises();
+        expect(urls()).toContain('/_kinetix/webhooks/logs/3/attempts');
+
+        await button('#1').trigger('click');
+        await flushPromises();
+        expect(wrapper!.text()).toContain('first try');
+        expect(button('#1').attributes('aria-current')).toBe('true');
+        expect(window.location.search).toBe('?log=webhooks-2');
+        // Moving between them asks for nothing again.
+        expect(urls().filter((url) => url.endsWith('/attempts'))).toHaveLength(
+            1,
+        );
+    });
+
+    it('does not ask for the attempts of one delivered at once', async () => {
+        kinetixFetch.mockResolvedValue(
+            page({ ...DELIVERY, success: true, deliveryId: 'd-1' }),
+        );
+        await open(KinetixIntegrationLogs, { layout: 'split' });
+        await button('order.created').trigger('click');
+        await flushPromises();
+
+        expect(urls().some((url) => url.endsWith('/attempts'))).toBe(false);
+    });
+
+    it('shows the id, the query and the headers of a request', async () => {
+        kinetixFetch.mockResolvedValue(
+            page({
+                ...REQUEST,
+                requestId: 'req-77',
+                query: { status: 'paid' },
+                requestHeaders: { accept: 'application/json' },
+            }),
+        );
+        await open(KinetixIntegrationLogs, { layout: 'split', only: 'api' });
+        await button('/api/v1/orders').trigger('click');
+
+        expect(wrapper!.text()).toContain('req-77');
+        expect(wrapper!.text()).toContain('"paid"');
+        expect(wrapper!.text()).toContain('"accept"');
+    });
+
     it('narrows the feed to the token of the open request', async () => {
         await open(KinetixIntegrationLogs, { layout: 'split', only: 'api' });
         await button('/api/v1/orders').trigger('click');

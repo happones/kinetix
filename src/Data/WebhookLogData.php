@@ -25,6 +25,9 @@ class WebhookLogData extends Data
         public ?string $response = null,
         public ?string $endpointName = null,
         public ?string $endpointUrl = null,
+        /** The same for every attempt of one delivery. */
+        public ?string $deliveryId = null,
+        public ?int $durationMs = null,
     ) {}
 
     public static function fromModel(WebhookLog $log): self
@@ -42,6 +45,9 @@ class WebhookLogData extends Data
             $log->response,
             $endpoint?->name,
             $endpoint?->url,
+            // Absent until the app migrates: a strict model throws on them.
+            $log->getAttributes()['delivery_id'] ?? null,
+            isset($log->getAttributes()['duration_ms']) ? (int) $log->getAttributes()['duration_ms'] : null,
         );
     }
 }

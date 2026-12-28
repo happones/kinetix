@@ -27,10 +27,18 @@ class ApiLogData extends Data
         public ?string $createdAt,
         public ?string $userAgent = null,
         public int|string|null $tokenId = null,
+        public ?string $requestId = null,
+        /** @var array<array-key, mixed>|null The query string, when `api_logs.log_query` is on. */
+        public ?array $query = null,
+        /** @var array<string, mixed>|null The headers listed in `api_logs.log_headers`. */
+        public ?array $requestHeaders = null,
     ) {}
 
     public static function fromModel(ApiLog $log): self
     {
+        // Absent until the app migrates: a strict model throws on them.
+        $detailed = array_key_exists('request_id', $log->getAttributes());
+
         return new self(
             $log->getKey(),
             $log->method,
@@ -45,6 +53,7 @@ class ApiLogData extends Data
             // Absent until the app migrates: a strict model throws on it.
             $log->getAttributes()['user_agent'] ?? null,
             $log->token_id,
+            ...($detailed ? [$log->request_id, $log->query_params, $log->request_headers] : []),
         );
     }
 }

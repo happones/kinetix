@@ -150,10 +150,12 @@ class PerformanceIndexMigrationsTest extends TestCase
     public function test_doctor_flags_a_missing_index_and_is_quiet_once_it_exists(string $file, string $table, array $columns, string $index, string $tag, string $module): void
     {
         config($module === 'notifications' ? ['kinetix.notifications.database' => true] : ["kinetix.{$module}.enabled" => true]);
-        // The same tag ships this column; here only the index is under test.
+        // The same tags ship these columns; here only the index is under test.
         config(['kinetix.api_logs.log_user_agent' => false]);
 
         $this->createTable($table, $columns);
+        $this->migration('2026_01_01_000058_add_delivery_to_kinetix_webhook_logs_table.php')->up();
+        $this->migration('2026_01_01_000059_add_request_details_to_kinetix_api_logs_table.php')->up();
 
         $this->artisan('kinetix:doctor', ['--json' => true])
             ->expectsOutputToContain("--tag={$tag}");

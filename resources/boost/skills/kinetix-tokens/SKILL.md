@@ -87,6 +87,7 @@ Route::middleware(['auth:sanctum', 'kinetix.api-log'])
 - `user_agent` (512 chars, on by default; `api_logs.log_user_agent` = false stops it) needs the tag's newest migration: without the column rows are logged without it and `kinetix:doctor` warns. Client-supplied: use it for statistics (which CLI versions call), never for access.
 - The row is written in `terminate()` (zero request latency) and logging never throws into the response path.
 - Request/response bodies are opt-in (`log_request_body`/`log_response_body`), size-capped (`body_limit`) and sensitive keys (`redact`) become `[redacted]`.
+- Request id: sent back in `X-Request-Id` (`api_logs.request_id_header`, null = off) and searchable in the feed; an id set by the app or a well-formed one from a proxy is kept. `api_logs.log_headers` lists the headers to keep (secret-looking ones are redacted anyway); `api_logs.log_query` (off) keeps the query string, redacted. All need the tag's newest migration.
 - View per-token activity with `<KinetixIntegrationLogs only="api" />` (feed `GET {prefix}/api-logs`, gate `viewKinetixApiLogs` — local-only until the host sets `api_logs.authorize` (a permission or callback) or defines the gate). Retention: Kinetix schedules `kinetix:api-logs:prune` daily while the module is on (`kinetix.schedule.enabled`).
 - Tokens, webhooks and logs on one page: `<KinetixDevelopers />` (`docs/developers.md`).
 - Full guide: `docs/integration-logs.md`.

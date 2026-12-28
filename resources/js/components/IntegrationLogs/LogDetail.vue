@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { statusClass, useKinetixLogTime } from '@/composables/kinetixLogFormat';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixApiLog, KinetixWebhookLog } from '@/types/kinetix';
+import KinetixCopyable from '../primitives/KinetixCopyable.vue';
+import LogAttempts from './LogAttempts.vue';
 import LogBody from './LogBody.vue';
 
 /** One log in full, for the detail modal and the side panel. */
@@ -15,6 +17,7 @@ defineProps<{
 const emit = defineEmits<{
     (e: 'redeliver', log: KinetixWebhookLog): void;
     (e: 'filter-token', log: KinetixApiLog): void;
+    (e: 'attempt', log: KinetixWebhookLog): void;
 }>();
 
 const { t } = useI18n();
@@ -52,12 +55,20 @@ const hintId = useId();
                     <span class="ml-2 text-muted-foreground">
                         {{ t('kinetix.logs_attempt') }} #{{ webhook.attempt }}
                     </span>
+                    <span
+                        v-if="typeof webhook.durationMs === 'number'"
+                        class="ml-2 text-muted-foreground tabular-nums"
+                    >
+                        {{ webhook.durationMs }} ms
+                    </span>
                 </span>
                 <span class="text-muted-foreground">{{
                     t('kinetix.logs_time')
                 }}</span>
                 <span>{{ formatTime(webhook.createdAt) }}</span>
             </div>
+
+            <LogAttempts :log="webhook" @select="emit('attempt', $event)" />
 
             <LogBody
                 :label="t('kinetix.logs_payload')"
@@ -137,6 +148,17 @@ const hintId = useId();
                         {{ t('kinetix.logs_token_only') }}
                     </button>
                 </span>
+                <template v-if="api.requestId">
+                    <span class="text-muted-foreground">{{
+                        t('kinetix.logs_request_id')
+                    }}</span>
+                    <KinetixCopyable
+                        :value="api.requestId"
+                        class="font-mono text-xs justify-self-start text-left"
+                    >
+                        {{ api.requestId }}
+                    </KinetixCopyable>
+                </template>
                 <span class="text-muted-foreground">IP</span>
                 <span class="font-mono text-xs">{{ api.ip ?? '—' }}</span>
                 <span class="text-muted-foreground">{{
@@ -151,6 +173,16 @@ const hintId = useId();
                 <span>{{ formatTime(api.createdAt) }}</span>
             </div>
 
+            <LogBody
+                v-if="api.query"
+                :label="t('kinetix.logs_query')"
+                :value="api.query"
+            />
+            <LogBody
+                v-if="api.requestHeaders"
+                :label="t('kinetix.logs_headers')"
+                :value="api.requestHeaders"
+            />
             <LogBody
                 :label="t('kinetix.logs_request_body')"
                 :value="api.requestBody"

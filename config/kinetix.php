@@ -708,7 +708,14 @@ return [
         'teams' => env('KINETIX_API_LOGS_TEAMS'),
 
         // The client's User-Agent (an SDK, a CLI and its version).
-        'log_user_agent'    => env('KINETIX_API_LOGS_USER_AGENT', true),
+        'log_user_agent' => env('KINETIX_API_LOGS_USER_AGENT', true),
+        // The id each request gets, stored and sent back in this header; an id
+        // the app or a proxy already set is kept. null = none.
+        'request_id_header' => env('KINETIX_API_LOGS_REQUEST_ID_HEADER', 'X-Request-Id'),
+        // Request headers to keep. One that looks like a secret is redacted.
+        'log_headers' => ['accept', 'content-type', 'origin'],
+        // The query string: it can hold personal data.
+        'log_query'         => env('KINETIX_API_LOGS_QUERY', false),
         'log_request_body'  => env('KINETIX_API_LOGS_REQUEST_BODY', false),
         'log_response_body' => env('KINETIX_API_LOGS_RESPONSE_BODY', false),
         'body_limit'        => env('KINETIX_API_LOGS_BODY_LIMIT', 10240),

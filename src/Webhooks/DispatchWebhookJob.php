@@ -22,6 +22,9 @@ use RuntimeException;
  * `kinetix.webhooks.follow_redirects`, each one re-checked
  * ({@see OutboundHttp}) — and logs the attempt. Non-2xx / transport errors
  * throw so the queue retries with backoff; a refused URL is logged and dropped.
+ *
+ * Every attempt of a delivery carries the same `X-Kinetix-Delivery` id, so the
+ * receiver can tell a retry from a new event.
  */
 class DispatchWebhookJob implements ShouldQueue
 {
@@ -31,13 +34,24 @@ class DispatchWebhookJob implements ShouldQueue
     use SerializesModels;
 
     /**
+     * Declared with a default, not promoted: a job queued before the upgrade
+     * is restored without it.
+     */
+    public ?string $deliveryId = null;
+
+    /** Seconds the last attempt took; null when nothing was sent. */
+    private ?float $seconds = null;
+
+    /**
      * @param array<string, mixed> $payload
      */
     public function __construct(
         public int|string $endpointId,
         public string $event,
         public array $payload,
-    ) {}
+    ) {
+        $this->deliveryId = (string) Str::uuid();
+    }
 
     public function tries(): int
     {
@@ -70,14 +84,16 @@ class DispatchWebhookJob implements ShouldQueue
 
         $body      = (string) json_encode(['event' => $this->event, 'data' => $this->payload]);
         $signature = hash_hmac('sha256', $body, $endpoint->secret);
+        $startedAt = microtime(true);
 
         try {
             $response = OutboundHttp::send(
                 Http::timeout((int) config('kinetix.webhooks.timeout', 10))
-                    ->withHeaders([
+                    ->withHeaders(array_filter([
                         'X-Kinetix-Event'     => $this->event,
                         'X-Kinetix-Signature' => $signature,
-                    ])
+                        'X-Kinetix-Delivery'  => $this->deliveryId,
+                    ], static fn (?string $value): bool => $value !== null))
                     ->withBody($body, 'application/json'),
                 'POST',
                 $endpoint->url,
@@ -89,10 +105,13 @@ class DispatchWebhookJob implements ShouldQueue
 
             return; // do not retry a blocked URL
         } catch (\Throwable $e) {
+            $this->seconds = microtime(true) - $startedAt;
             $this->log($endpoint, null, false, $attempt, Str::limit($e->getMessage(), 1000));
 
             throw $e; // retry
         }
+
+        $this->seconds = microtime(true) - $startedAt;
 
         $this->log($endpoint, $response->status(), $response->successful(), $attempt, Str::limit($response->body(), (int) config('kinetix.webhooks.response_limit', 1000)));
 
@@ -111,6 +130,7 @@ class DispatchWebhookJob implements ShouldQueue
             'success'             => $success,
             'attempt'             => $attempt,
             'response'            => $response,
+            ...WebhookLog::deliveryAttributes($this->deliveryId, $this->seconds),
         ]);
     }
 }

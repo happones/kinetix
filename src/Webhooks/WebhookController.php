@@ -135,7 +135,8 @@ class WebhookController
      * Delivery log across ALL of the (team-scoped) endpoints — the feed behind
      * the integration-logs viewer. Filter with `?result=success|failed`,
      * `?search=` (event / endpoint name), `?endpoint=`, `?status=` and
-     * `?from=` / `?to=`.
+     * `?from=` / `?to=`. `?group=delivery` keeps the latest attempt of each
+     * delivery only, so a delivery that failed and then arrived isn't a failure.
      */
     public function allLogs(Request $request): JsonResponse
     {
@@ -143,6 +144,7 @@ class WebhookController
 
         LogFilters::validate($request, [
             'endpoint' => ['nullable', 'string', 'regex:/^'.LogFilters::ID.'$/'],
+            'group'    => ['nullable', 'string', 'in:delivery'],
         ]);
 
         $query = WebhookLog::query()
@@ -152,6 +154,10 @@ class WebhookController
             ->latest('id');
 
         LogFilters::apply($query, $request, 'status_code');
+
+        if ($request->query('group') === 'delivery') {
+            $query->latestAttempts();
+        }
 
         if (($endpoint = (string) $request->query('endpoint')) !== '') {
             $query->where('webhook_endpoint_id', $endpoint);
@@ -186,6 +192,25 @@ class WebhookController
         Gate::authorize('webhooks.manage');
 
         return response()->json(WebhookLogData::fromModel($this->findLog($request)));
+    }
+
+    /** Every attempt of the delivery a log belongs to, oldest first. */
+    public function attempts(Request $request): JsonResponse
+    {
+        Gate::authorize('webhooks.manage');
+
+        $log        = $this->findLog($request);
+        $deliveryId = $log->getAttributes()['delivery_id'] ?? null;
+
+        $attempts = $deliveryId === null ? collect([$log]) : WebhookLog::query()
+            ->with('endpoint')
+            ->where('webhook_endpoint_id', $log->webhook_endpoint_id)
+            ->where('delivery_id', $deliveryId)
+            ->orderBy('id')
+            ->limit(50)
+            ->get();
+
+        return response()->json($attempts->map(static fn (WebhookLog $attempt): WebhookLogData => WebhookLogData::fromModel($attempt))->values());
     }
 
     public function redeliver(Request $request): JsonResponse

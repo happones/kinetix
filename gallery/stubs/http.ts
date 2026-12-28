@@ -129,6 +129,7 @@ const galleryMemberFieldsForm = (withToggle = true) => ({
 const galleryWebhookLogs = [
     {
         id: 1,
+        durationMs: 86,
         event: 'order.created',
         statusCode: 200,
         success: true,
@@ -141,6 +142,8 @@ const galleryWebhookLogs = [
     },
     {
         id: 2,
+        deliveryId: 'd-2',
+        durationMs: 214,
         event: 'invoice.paid',
         statusCode: 500,
         success: false,
@@ -153,6 +156,7 @@ const galleryWebhookLogs = [
     },
     {
         id: 3,
+        durationMs: 91,
         event: 'order.shipped',
         statusCode: 200,
         success: true,
@@ -165,12 +169,13 @@ const galleryWebhookLogs = [
     },
     {
         id: 4,
-        event: 'invoice.paid',
+        durationMs: 10002,
+        event: 'customer.updated',
         statusCode: 500,
         success: false,
-        attempt: 2,
+        attempt: 3,
         createdAt: '2026-07-10T09:57:00Z',
-        payload: { invoice_id: 'inv_204' },
+        payload: { customer_id: 88 },
         response: 'Server error',
         endpointName: 'ERP sync',
         endpointUrl: 'https://erp.acme.dev/webhooks',
@@ -194,6 +199,12 @@ const galleryApiLogs = [
     },
     {
         id: 12,
+        requestId: '5f0c1c1e-8f0b-4a57-9d3a-2f6f0b7c9e11',
+        query: { notify: 'true' },
+        requestHeaders: {
+            accept: 'application/json',
+            'content-type': 'application/json',
+        },
         method: 'POST',
         path: '/api/v1/orders',
         status: 422,
@@ -1451,6 +1462,20 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
             apiLogs: true,
             referenceUrl: '#api-reference',
         },
+    },
+    {
+        // The three attempts of one delivery.
+        match: /\/webhooks\/logs\/2\/attempts$/,
+        data: [1, 2, 3].map((attempt) => ({
+            ...galleryWebhookLogs[1],
+            id: attempt === 3 ? 2 : 100 + attempt,
+            attempt,
+            durationMs: [10003, 187, 214][attempt - 1],
+            statusCode: attempt === 1 ? null : 500,
+            createdAt:
+                ['2026-07-10T09:51:50Z', '2026-07-10T09:52:00Z'][attempt - 1] ??
+                '2026-07-10T09:58:00Z',
+        })),
     },
     // One log, as a deep link or the developers overview opens it.
     ...galleryWebhookLogs.map((log) => ({

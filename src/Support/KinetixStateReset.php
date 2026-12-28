@@ -77,6 +77,10 @@ final class KinetixStateReset
         // between jobs or Octane requests must be seen.
         EncryptedWithPlaintextFallback::flush();
 
+        // Same for the columns the API and webhook logs gained later: a
+        // rollback must be seen too, or every delivery would fail to log.
+        OptionalColumns::flush();
+
         BootWarnings::flush();
 
         $app = app();

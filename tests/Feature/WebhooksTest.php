@@ -6,6 +6,7 @@ namespace Happones\Kinetix\Tests\Feature;
 
 use Happones\Kinetix\Permissions\KinetixPermissions;
 use Happones\Kinetix\Permissions\PermissionTeam;
+use Happones\Kinetix\Support\OptionalColumns;
 use Happones\Kinetix\Tests\TestCase;
 use Happones\Kinetix\Webhooks\DispatchWebhookJob;
 use Happones\Kinetix\Webhooks\HostResolver;
@@ -237,6 +238,120 @@ class WebhooksTest extends TestCase
         $this->actingAs($this->manager());
         $this->getJson("/_kinetix/webhooks/logs/{$ours->id}")->assertOk()->assertJson(['payload' => ['id' => 1], 'endpointName' => 'Endpoint']);
         $this->getJson("/_kinetix/webhooks/logs/{$theirs->id}")->assertNotFound();
+    }
+
+    private function addDeliveryColumns(): void
+    {
+        OptionalColumns::flush();
+        (require __DIR__.'/../../database/migrations/2026_01_01_000058_add_delivery_to_kinetix_webhook_logs_table.php')->up();
+    }
+
+    private function runDelivery(DispatchWebhookJob $job): void
+    {
+        try {
+            $job->handle();
+        } catch (\RuntimeException) {
+            // A non-2xx answer is retried by the queue.
+        }
+    }
+
+    public function test_the_retries_of_a_delivery_share_an_id_and_the_feed_shows_the_last_one(): void
+    {
+        $this->addDeliveryColumns();
+        Http::fake(['*' => Http::sequence()->push('down', 500)->push('ok', 200)->push('down', 500)]);
+
+        $endpoint = $this->endpoint(['url' => 'https://8.8.8.8/hook']);
+        $job      = new DispatchWebhookJob($endpoint->id, 'order.created', ['id' => 1]);
+        $this->runDelivery($job);
+        // The queue restores the same job for the retry.
+        $this->runDelivery(unserialize(serialize($job)));
+        $this->runDelivery(new DispatchWebhookJob($endpoint->id, 'order.shipped', ['id' => 2]));
+
+        $sent = Http::recorded()->map(static fn (array $pair): string => $pair[0]->header('X-Kinetix-Delivery')[0])->all();
+        $this->assertSame($sent[0], $sent[1]);
+        $this->assertNotSame($sent[0], $sent[2]);
+        $this->assertSame($sent, WebhookLog::query()->orderBy('id')->pluck('delivery_id')->all());
+        $this->assertNotNull(WebhookLog::firstOrFail()->duration_ms);
+
+        $this->actingAs($this->manager());
+
+        // Per attempt unless asked: other readers of the feed see no change.
+        $this->getJson('/_kinetix/webhooks/logs')->assertOk()->assertJsonPath('pagination.total', 3);
+        $this->getJson('/_kinetix/webhooks/logs?group=delivery')->assertOk()->assertJsonPath('pagination.total', 2);
+        $this->getJson('/_kinetix/webhooks/logs?group=delivery&result=failed')->assertOk()
+            ->assertJsonPath('pagination.total', 1)
+            ->assertJsonPath('data.0.event', 'order.shipped');
+        $this->getJson('/_kinetix/webhooks/logs?group=other')->assertUnprocessable();
+
+        $first = WebhookLog::firstOrFail();
+        $this->getJson("/_kinetix/webhooks/logs/{$first->id}/attempts")->assertOk()
+            ->assertJsonCount(2)
+            ->assertJsonPath('0.statusCode', 500)
+            ->assertJsonPath('1.statusCode', 200)
+            ->assertJsonPath('1.deliveryId', $sent[0]);
+    }
+
+    public function test_the_attempts_of_another_teams_delivery_are_not_found(): void
+    {
+        $this->addDeliveryColumns();
+        $mine   = $this->endpoint();
+        $theirs = $this->endpoint(['team_id' => 9]);
+
+        // The same id on both: only the endpoint tells them apart.
+        foreach ([$mine, $theirs] as $endpoint) {
+            WebhookLog::create(['webhook_endpoint_id' => $endpoint->id, 'event' => 'order.created', 'delivery_id' => 'same']);
+        }
+
+        $this->actingAs($this->manager());
+
+        [$own, $other] = WebhookLog::query()->orderBy('id')->get()->all();
+        $this->getJson("/_kinetix/webhooks/logs/{$own->id}/attempts")->assertOk()->assertJsonCount(1);
+        $this->getJson("/_kinetix/webhooks/logs/{$other->id}/attempts")->assertNotFound();
+        // Nor does it hide this team's row.
+        $this->getJson('/_kinetix/webhooks/logs?group=delivery')->assertOk()->assertJsonPath('pagination.total', 1);
+    }
+
+    public function test_without_the_new_columns_deliveries_are_sent_once_and_listed(): void
+    {
+        OptionalColumns::flush();
+        Http::fake(['*' => Http::response('ok', 200)]);
+
+        (new DispatchWebhookJob($this->endpoint(['url' => 'https://8.8.8.8/hook'])->id, 'order.created', []))->handle();
+
+        Http::assertSentCount(1);
+        $log = WebhookLog::firstOrFail();
+
+        $this->actingAs($this->manager());
+        $this->getJson('/_kinetix/webhooks/logs?group=delivery')->assertOk()
+            ->assertJsonPath('pagination.total', 1)
+            ->assertJsonPath('data.0.deliveryId', null);
+        $this->getJson("/_kinetix/webhooks/logs/{$log->id}/attempts")->assertOk()->assertJsonCount(1);
+    }
+
+    public function test_doctor_warns_until_the_delivery_columns_are_there(): void
+    {
+        config(['kinetix.webhooks.enabled' => true]);
+
+        $this->artisan('kinetix:doctor', ['--json' => true])->expectsOutputToContain('has no `delivery_id` column');
+
+        $this->addDeliveryColumns();
+        $this->artisan('kinetix:doctor', ['--json' => true])->doesntExpectOutputToContain('has no `delivery_id` column');
+    }
+
+    public function test_a_job_queued_before_deliveries_had_an_id_still_runs(): void
+    {
+        $this->addDeliveryColumns();
+        Http::fake(['*' => Http::response('ok', 200)]);
+
+        $job    = new DispatchWebhookJob($this->endpoint(['url' => 'https://8.8.8.8/hook'])->id, 'order.created', []);
+        $values = array_diff_key($job->__serialize(), array_flip(['deliveryId', "\0".DispatchWebhookJob::class."\0seconds"]));
+        $old    = (new \ReflectionClass(DispatchWebhookJob::class))->newInstanceWithoutConstructor();
+        $old->__unserialize($values);
+
+        $old->handle();
+
+        Http::assertSent(static fn ($request): bool => ! $request->hasHeader('X-Kinetix-Delivery'));
+        $this->assertNull(WebhookLog::firstOrFail()->delivery_id);
     }
 
     public function test_a_delivery_without_a_stored_payload_is_not_sent_again(): void
