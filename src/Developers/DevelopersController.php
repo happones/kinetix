@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Developers;
 
+use Happones\Kinetix\Channels\ChannelWebhookLog;
 use Happones\Kinetix\Data\DevelopersData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
@@ -23,6 +24,7 @@ class DevelopersController
             tokens: (bool) config('kinetix.tokens.enabled', false),
             webhooks: config('kinetix.webhooks.enabled', false) && Gate::allows('webhooks.manage'),
             apiLogs: config('kinetix.api_logs.enabled', false)  && Gate::allows('viewKinetixApiLogs'),
+            channels: $this->readsChannels(),
             referenceUrl: $this->referenceUrl(),
         ));
     }
@@ -43,5 +45,10 @@ class DevelopersController
             // A docs domain with parameters of the app's own.
             return null;
         }
+    }
+
+    private function readsChannels(): bool
+    {
+        return ChannelWebhookLog::enabled() && Gate::allows('channels.manage');
     }
 }

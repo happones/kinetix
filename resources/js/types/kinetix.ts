@@ -949,6 +949,25 @@ export interface KinetixApiLog {
     requestHeaders?: Record<string, unknown> | null;
 }
 
+/** One call a provider made to a messaging line's webhook. */
+export interface KinetixChannelWebhookLog {
+    id: number | string;
+    /** The provider's name for it; null when the call was rejected or the driver doesn't say. */
+    event: string | null;
+    outcome: 'processed' | 'ignored' | 'rejected' | 'failed';
+    statusCode: number;
+    durationMs: number | null;
+    /** Messages it carried, the line's own included. */
+    messages: number;
+    /** The class of the exception that stopped it. */
+    error: string | null;
+    /** When `channels.webhook_log.log_payload` is on. */
+    payload: Record<string, unknown> | null;
+    channelName: string | null;
+    provider: string | null;
+    createdAt: string | null;
+}
+
 /** One bar of `KinetixLogMetrics`: the calls from `at` until the next bar. */
 export interface KinetixLogMetricsPoint {
     at: string;
@@ -976,6 +995,8 @@ export interface KinetixDevelopersAccess {
     webhooks: boolean;
     apiLogs: boolean;
     referenceUrl: string | null;
+    /** The log of providers' calls to the team's messaging lines. */
+    channels?: boolean;
 }
 
 /** A step shown in the <KinetixWizard> indicator. */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Commands;
 
 use Happones\Kinetix\Channels\Channel;
+use Happones\Kinetix\Channels\ChannelWebhookLog;
 use Happones\Kinetix\Confidential\Casts\ConfidentialCast;
 use Happones\Kinetix\Confidential\Concerns\HasConfidentialAttributes;
 use Happones\Kinetix\Credentials\IdentityResolver;
@@ -116,6 +117,7 @@ class DoctorCommand extends Command
         $this->checkExportHistory();
         $this->checkApiLogUserAgent();
         $this->checkLogDetailColumns();
+        $this->checkChannelWebhookLog();
         $this->checkSchedule();
         $this->checkIndexes();
         $this->checkWebhookSecrets();
@@ -1745,6 +1747,24 @@ class DoctorCommand extends Command
         $this->warn_('API logs', 'kinetix_api_logs has no `user_agent` column, so requests are logged without their client',
             'Run: php artisan vendor:publish --tag=kinetix-api-logs-migrations && php artisan migrate. '
             .'To leave it out on purpose, set api_logs.log_user_agent to false.');
+    }
+
+    protected function checkChannelWebhookLog(): void
+    {
+        if (! ChannelWebhookLog::enabled()) {
+            return;
+        }
+
+        try {
+            if (Schema::hasTable('kinetix_channel_webhook_logs')) {
+                return;
+            }
+        } catch (QueryException) {
+            return;
+        }
+
+        $this->warn_('Channels', 'the webhook log is on but the kinetix_channel_webhook_logs table is missing, so nothing is logged',
+            'Run: php artisan vendor:publish --tag=kinetix-channels-migrations && php artisan migrate');
     }
 
     /** The logs leave these out until their columns are there. */

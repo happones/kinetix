@@ -19,5 +19,7 @@ class DevelopersData extends Data
         public bool $apiLogs,
         /** The API reference of the Docs module, when one is configured. */
         public ?string $referenceUrl = null,
+        /** The log of providers' calls to the team's messaging lines. */
+        public bool $channels = false,
     ) {}
 }

@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.334.0] - 2026-12-28
+
+### Added
+
+- **Channels:** a log of the calls providers make to each line's webhook: event, result (processed, ignored, rejected, failed), duration and message count. Off by default (`channels.webhook_log.enabled`). The content of the calls is your customers' messages, so it is kept only with `channels.webhook_log.log_payload`. Pruned daily after `retention_days` (14).
+- **Developers screen and integration logs:** the incoming webhooks as a third feed, with its numbers and failures, for users with `channels.manage`. `<KinetixIntegrationLogs>` takes `only="channels"` or a `feeds` list; it shows the same two feeds as before by default **(published)**.
+- **Channels:** a driver can implement `NamesWebhookEvents` to name its provider's events in the log.
+- **Doctor:** warns when that log is on and its table is missing.
+
+To get it: re-publish the components and the translations (`php artisan vendor:publish --tag=kinetix-components --force`, `--tag=kinetix-translations --force`). For the log, publish and run the new migration (`--tag=kinetix-channels-migrations`, then `php artisan migrate`) and set `KINETIX_CHANNELS_WEBHOOK_LOG=true`.
+
 ## [0.333.0] - 2026-12-28
 
 ### Added

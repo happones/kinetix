@@ -54,10 +54,10 @@ their own: [Developer Tokens](/tokens), [Webhooks](/webhooks) and
 
 | Tab | Shown when |
 |---|---|
-| Overview | the user may open either log: calls, failures, median and 95th percentile duration, and what failed, over the last hour, 24 hours, 7 or 30 days |
+| Overview | the user may open any log: calls, failures, median and 95th percentile duration, and what failed, over the last hour, 24 hours, 7 or 30 days |
 | API tokens | `kinetix.tokens.enabled`; each user sees only their own |
 | Webhooks | `kinetix.webhooks.enabled` and the user has `webhooks.manage` |
-| Logs | either log is open to the user: `webhooks.manage` for deliveries, `viewKinetixApiLogs` for API requests ([local only until you decide](/integration-logs#who-may-open-it)) |
+| Logs | any log is open to the user: `webhooks.manage` for deliveries, `viewKinetixApiLogs` for API requests ([local only until you decide](/integration-logs#who-may-open-it)), `channels.manage` for the [calls providers make](/channels#a-log-of-what-providers-send) to messaging lines, when that log is on |
 
 The component asks `GET {prefix}/developers`, which answers with those checks
 for the current team. That only decides what is drawn: every module authorizes
@@ -81,7 +81,7 @@ can send to someone in the same team.
 
 ## Teams
 
-With `kinetix.teams` on, webhooks and both logs are the current team's; a link
+With `kinetix.teams` on, webhooks and the logs are the current team's; a link
 to another team's log says it isn't available. Tokens belong to the user, and
 to a team too when you [seal them to one](/tokens). With teams off, there is
 one set for the whole app.

@@ -12,6 +12,7 @@ use Happones\Kinetix\Channels\DownloadedMedia;
 use Happones\Kinetix\Channels\DownloadsMedia;
 use Happones\Kinetix\Channels\InboundMessage;
 use Happones\Kinetix\Channels\LinkState;
+use Happones\Kinetix\Channels\NamesWebhookEvents;
 use Happones\Kinetix\Channels\OutgoingMessage;
 use Happones\Kinetix\Channels\SendsMessages;
 use Happones\Kinetix\Channels\WebhookResult;
@@ -28,7 +29,7 @@ use Illuminate\Support\Facades\Http;
  * `X-Telegram-Bot-Api-Secret-Token`. Speaks the Bot API over HTTP — to
  * api.telegram.org or a self-hosted Bot API server (`api_url`).
  */
-class TelegramDriver implements ChannelDriver, DownloadsMedia, SendsMessages
+class TelegramDriver implements ChannelDriver, DownloadsMedia, NamesWebhookEvents, SendsMessages
 {
     public const SECRET_HEADER = 'X-Telegram-Bot-Api-Secret-Token';
 
@@ -153,6 +154,18 @@ class TelegramDriver implements ChannelDriver, DownloadsMedia, SendsMessages
     public function verifyWebhook(Channel $channel, Request $request): bool
     {
         return $channel->matchesWebhookSecret($request->header(self::SECRET_HEADER));
+    }
+
+    public function webhookEvent(Request $request): ?string
+    {
+        // An update is its id and one field, named after what happened.
+        foreach (array_keys($request->all()) as $key) {
+            if ($key !== 'update_id') {
+                return (string) $key;
+            }
+        }
+
+        return null;
     }
 
     public function parseWebhook(Channel $channel, Request $request): WebhookResult

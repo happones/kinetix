@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Support;
 
+use Happones\Kinetix\Channels\ChannelWebhookLog;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 
@@ -53,6 +54,10 @@ final class KinetixSchedule
 
         if (config('kinetix.channels.enabled', false)) {
             $tasks['kinetix:channels:sync'] = '*/5 * * * *';
+        }
+
+        if (ChannelWebhookLog::enabled()) {
+            $tasks['kinetix:channel-webhooks:prune'] = '0 0 * * *';
         }
 
         if (config('kinetix.api_logs.enabled', false)) {
@@ -174,6 +179,10 @@ final class KinetixSchedule
             if (config("kinetix.{$module}.enabled", false)) {
                 array_push($commands, ...$moduleCommands);
             }
+        }
+
+        if (ChannelWebhookLog::enabled()) {
+            $commands[] = 'kinetix:channel-webhooks:prune';
         }
 
         return $commands;

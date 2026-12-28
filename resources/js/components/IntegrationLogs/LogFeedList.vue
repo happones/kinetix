@@ -2,18 +2,24 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { statusClass, useKinetixLogTime } from '@/composables/kinetixLogFormat';
-import type { KinetixApiLog, KinetixWebhookLog } from '@/types/kinetix';
+import type {
+    KinetixApiLog,
+    KinetixChannelWebhookLog,
+    KinetixWebhookLog,
+} from '@/types/kinetix';
 
-/** Either feed as a compact list, for the split layout and phones. */
+type Log = KinetixWebhookLog | KinetixApiLog | KinetixChannelWebhookLog;
+
+/** Any feed as a compact list, for the split layout and phones. */
 const props = defineProps<{
-    logs: Array<KinetixWebhookLog | KinetixApiLog>;
+    logs: Log[];
     loading: boolean;
     /** The open log's id. */
     selected: number | string | null;
 }>();
 
 const emit = defineEmits<{
-    (e: 'select', log: KinetixWebhookLog | KinetixApiLog): void;
+    (e: 'select', log: Log): void;
 }>();
 
 const { t } = useI18n();
@@ -21,17 +27,37 @@ const formatTime = useKinetixLogTime();
 
 const rows = computed(() =>
     props.logs.map((log) => {
-        const isApi = 'method' in log;
+        const time = formatTime(log.createdAt);
+
+        if ('method' in log) {
+            return {
+                log,
+                time,
+                ok: log.status < 400,
+                status: log.status,
+                title: `${log.method} ${log.path}`,
+                detail: log.tokenName,
+            };
+        }
+
+        if ('outcome' in log) {
+            return {
+                log,
+                time,
+                ok: log.statusCode < 400,
+                status: log.statusCode,
+                title: log.event ?? t(`kinetix.logs_outcome_${log.outcome}`),
+                detail: log.channelName,
+            };
+        }
 
         return {
             log,
-            ok: isApi ? log.status < 400 : log.success,
-            status: isApi ? log.status : (log.statusCode ?? '—'),
-            title: isApi ? `${log.method} ${log.path}` : log.event,
-            detail: isApi
-                ? log.tokenName
-                : (log.endpointName ?? log.endpointUrl),
-            time: formatTime(log.createdAt),
+            time,
+            ok: log.success,
+            status: log.statusCode ?? '—',
+            title: log.event,
+            detail: log.endpointName ?? log.endpointUrl,
         };
     }),
 );

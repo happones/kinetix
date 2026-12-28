@@ -31,6 +31,12 @@ final class WebhookResult
         public readonly array $deleted = [],
     ) {}
 
+    /** Whether the call carried nothing Kinetix acts on. */
+    public function isEmpty(): bool
+    {
+        return $this == self::none();
+    }
+
     public static function none(): self
     {
         return new self;

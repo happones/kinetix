@@ -367,6 +367,45 @@ describe('KinetixIntegrationLogs, split', () => {
         expect(wrapper!.text()).toContain('"accept"');
     });
 
+    it('lists the calls providers made, when the server offers them', async () => {
+        const call = {
+            id: 4,
+            event: null,
+            outcome: 'rejected',
+            statusCode: 401,
+            durationMs: 2,
+            messages: 0,
+            error: null,
+            payload: null,
+            channelName: 'Support line',
+            provider: 'telegram',
+            createdAt: '2026-07-10T10:05:00Z',
+        };
+        const answer = kinetixFetch.getMockImplementation()!;
+        kinetixFetch.mockImplementation(async (url: string) =>
+            url.includes('/channels/webhook-logs?') ? page(call) : answer(url),
+        );
+        access = { channels: true };
+        window.history.replaceState(null, '', '/developers?section=logs');
+        await open(KinetixDevelopers);
+
+        expect(tabs()).toEqual(['developers_overview', 'developers_logs']);
+        expect(urls().some((url) => /webhooks\/logs|api-logs/.test(url))).toBe(
+            false,
+        );
+
+        await button('Support line').trigger('click');
+        await flushPromises();
+        expect(wrapper!.text()).toContain('logs_event_unknown');
+        expect(wrapper!.text()).toContain('logs_outcome_rejected');
+        expect(window.location.search).toBe('?section=logs&log=channels-4');
+    });
+
+    it('offers no incoming webhooks unless asked for them', async () => {
+        await open(KinetixIntegrationLogs);
+        expect(wrapper!.text()).not.toContain('logs_channels_tab');
+    });
+
     it('narrows the feed to the token of the open request', async () => {
         await open(KinetixIntegrationLogs, { layout: 'split', only: 'api' });
         await button('/api/v1/orders').trigger('click');

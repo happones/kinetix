@@ -68,6 +68,7 @@ const target = ref<string | null>(null);
 const feeds = computed<IntegrationLogTab[]>(() => [
     ...(access.value?.webhooks ? (['webhooks'] as const) : []),
     ...(access.value?.apiLogs ? (['api'] as const) : []),
+    ...(access.value?.channels ? (['channels'] as const) : []),
 ]);
 
 const visible = computed<Section[]>(() => {
@@ -245,7 +246,7 @@ onMounted(load);
                 <KinetixIntegrationLogs
                     v-else
                     layout="split"
-                    :only="feeds.length === 1 ? feeds[0] : null"
+                    :feeds="feeds"
                     :log-param="logParam"
                     :initial-log="target"
                 />

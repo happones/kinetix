@@ -6,14 +6,20 @@ import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { kinetixFailureMessage } from '@/composables/kinetixThrottle';
 import { useKinetixIntegrationLogs } from '@/composables/useKinetixIntegrationLogs';
+import type { IntegrationLogTab } from '@/composables/useKinetixIntegrationLogs';
 import { useKinetixMediaQuery } from '@/composables/useKinetixMediaQuery';
 import {
     readQueryParam,
     writeQueryParams,
 } from '@/composables/useKinetixQueryParam';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
-import type { KinetixApiLog, KinetixWebhookLog } from '@/types/kinetix';
+import type {
+    KinetixApiLog,
+    KinetixChannelWebhookLog,
+    KinetixWebhookLog,
+} from '@/types/kinetix';
 import ApiLogsTable from './IntegrationLogs/ApiLogsTable.vue';
+import ChannelLogsTable from './IntegrationLogs/ChannelLogsTable.vue';
 import IntegrationLogsToolbar from './IntegrationLogs/IntegrationLogsToolbar.vue';
 import LogDetail from './IntegrationLogs/LogDetail.vue';
 import LogDetailModal from './IntegrationLogs/LogDetailModal.vue';
@@ -28,9 +34,10 @@ import KinetixTooltip from './primitives/KinetixTooltip.vue';
  * (endpoint, payload, response, attempts — with one-click redelivery) and what
  * hit your token-authenticated API (method, path, status, duration, token).
  *
- * Feeds: `GET {prefix}/webhooks/logs` (`webhooks.manage`) and
- * `GET {prefix}/api-logs` (`viewKinetixApiLogs`). Show a single tab with the
- * `only` prop when just one module is enabled. Fetching state lives in
+ * Feeds: `GET {prefix}/webhooks/logs` (`webhooks.manage`),
+ * `GET {prefix}/api-logs` (`viewKinetixApiLogs`) and, when `feeds` asks for
+ * it, `GET {prefix}/channels/webhook-logs` (`channels.manage`). Show a single
+ * tab with the `only` prop when just one module is enabled. Fetching state lives in
  * `useKinetixIntegrationLogs`; each feed renders through its own table.
  *
  * `layout="split"` shows a list with the open log beside it (in a modal below
@@ -39,14 +46,25 @@ import KinetixTooltip from './primitives/KinetixTooltip.vue';
 const props = withDefaults(
     defineProps<{
         /** Restrict to a single feed. */
-        only?: 'webhooks' | 'api' | null;
+        only?: IntegrationLogTab | null;
+        /**
+         * The feeds to offer, in this order. `channels` (the calls providers
+         * make to messaging lines) is left out by default: its log is opt-in.
+         */
+        feeds?: IntegrationLogTab[] | null;
         layout?: 'modal' | 'split';
         /** The query param naming the open log; `false` keeps it out. */
         logParam?: string | false;
         /** A log (`api-9`) or a feed (`api`) to open first, over the URL's. */
         initialLog?: string | null;
     }>(),
-    { only: null, layout: 'modal', logParam: 'log', initialLog: null },
+    {
+        only: null,
+        feeds: null,
+        layout: 'modal',
+        logParam: 'log',
+        initialLog: null,
+    },
 );
 
 const { t } = useI18n();
@@ -73,13 +91,16 @@ const {
     openReference,
     webhookLogs,
     apiLogs,
+    channelLogs,
     detailWebhook,
     detailApi,
+    detailChannel,
     detailOpen,
     load,
     redeliver,
 } = useKinetixIntegrationLogs({
     only: () => props.only,
+    feeds: () => props.feeds,
     initial: () =>
         props.initialLog ??
         (props.logParam ? readQueryParam(props.logParam) : null),
@@ -127,23 +148,33 @@ async function onRedeliver(
     }
 }
 
-// tab → table component. Two feeds today; a lookup keeps adding a third to a
-// single map entry rather than another template branch.
-const TABLES: Record<string, Component> = {
+// tab → table component.
+const TABLES: Record<IntegrationLogTab, Component> = {
     webhooks: WebhookLogsTable,
     api: ApiLogsTable,
+    channels: ChannelLogsTable,
 };
 
-const activeTable = computed<Component>(
-    () => TABLES[tab.value] ?? WebhookLogsTable,
+const activeTable = computed<Component>(() => TABLES[tab.value]);
+const activeLogs = computed(
+    () =>
+        ({
+            webhooks: webhookLogs.value,
+            api: apiLogs.value,
+            channels: channelLogs.value,
+        })[tab.value],
 );
-const activeLogs = computed(() =>
-    tab.value === 'webhooks' ? webhookLogs.value : apiLogs.value,
+const openLog = computed(
+    () => detailWebhook.value ?? detailApi.value ?? detailChannel.value,
 );
 
-const onSelect = (log: KinetixWebhookLog | KinetixApiLog): void => {
+const onSelect = (
+    log: KinetixWebhookLog | KinetixApiLog | KinetixChannelWebhookLog,
+): void => {
     if ('method' in log) {
         detailApi.value = log;
+    } else if ('outcome' in log) {
+        detailChannel.value = log;
     } else {
         detailWebhook.value = log;
     }
@@ -221,10 +252,10 @@ const onFilterToken = (log: KinetixApiLog): void => {
                     v-if="isSplit"
                     :logs="activeLogs"
                     :loading="loading"
-                    :selected="(detailWebhook ?? detailApi)?.id ?? null"
+                    :selected="openLog?.id ?? null"
                     @select="onSelect"
                 />
-                <!-- Active feed (webhook deliveries / API requests) via the table map. -->
+                <!-- The active feed, via the table map. -->
                 <component
                     v-else
                     :is="activeTable"
@@ -290,6 +321,7 @@ const onFilterToken = (log: KinetixApiLog): void => {
                     v-if="detailOpen"
                     :webhook="detailWebhook"
                     :api="detailApi"
+                    :channel="detailChannel"
                     @redeliver="onRedeliver"
                     @filter-token="onFilterToken"
                     @attempt="onSelect"
@@ -309,6 +341,7 @@ const onFilterToken = (log: KinetixApiLog): void => {
             :open="detailOpen"
             :webhook="detailWebhook"
             :api="detailApi"
+            :channel="detailChannel"
             @update:open="detailOpen = $event"
             @redeliver="onRedeliver"
             @filter-token="onFilterToken"

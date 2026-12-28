@@ -24,6 +24,7 @@ cron entry exists, so check it on the server.
 | `kinetix:reports:send --frequency=monthly` | the 1st at `schedule.reports_at` | `reports.enabled` |
 | `kinetix:flows:resume` | every minute | `flows.enabled` |
 | `kinetix:channels:sync` | every five minutes | `channels.enabled` (asks each linked line's provider) |
+| `kinetix:channel-webhooks:prune` | daily | `channels.webhook_log.enabled` (keeps `channels.webhook_log.retention_days`) |
 | `kinetix:api-logs:prune` | daily | `api_logs.enabled` (keeps `api_logs.retention_days`) |
 | `kinetix:webhooks:prune` | daily | `webhooks.enabled` (keeps `webhooks.retention_days`) |
 | `kinetix:exports:prune` | daily | `exports.auto_prune` (see [export file cleanup](/import-export#cleaning-up-export-files)) |

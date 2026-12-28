@@ -8,11 +8,25 @@ import {
 import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
 import type {
     KinetixApiLog,
+    KinetixChannelWebhookLog,
     KinetixSharedProps,
     KinetixWebhookLog,
 } from '@/types/kinetix';
 
-export type IntegrationLogTab = 'webhooks' | 'api';
+export type IntegrationLogTab = 'webhooks' | 'api' | 'channels';
+
+/** Each feed's endpoint, under the route prefix, and the key of its name. */
+export const INTEGRATION_LOG_FEEDS: Record<
+    IntegrationLogTab,
+    { path: string; label: string }
+> = {
+    webhooks: { path: 'webhooks/logs', label: 'kinetix.logs_webhooks_tab' },
+    api: { path: 'api-logs', label: 'kinetix.logs_api_tab' },
+    channels: {
+        path: 'channels/webhook-logs',
+        label: 'kinetix.logs_channels_tab',
+    },
+};
 export type IntegrationLogResult = 'all' | 'success' | 'failed';
 
 /** The filters behind the "Filters" button; '' means any. */
@@ -40,7 +54,7 @@ const NO_FILTERS: IntegrationLogFilters = {
 export function parseLogReference(
     reference: string | null | undefined,
 ): { feed: IntegrationLogTab; id: string } | null {
-    const match = /^(api|webhooks)-(\d{1,18})$/.exec(reference ?? '');
+    const match = /^(api|webhooks|channels)-(\d{1,18})$/.exec(reference ?? '');
 
     return match ? { feed: match[1] as IntegrationLogTab, id: match[2] } : null;
 }
@@ -76,19 +90,24 @@ export interface UseKinetixIntegrationLogs {
     apiLogs: Ref<KinetixApiLog[]>;
     detailWebhook: Ref<KinetixWebhookLog | null>;
     detailApi: Ref<KinetixApiLog | null>;
+    channelLogs: Ref<KinetixChannelWebhookLog[]>;
+    detailChannel: Ref<KinetixChannelWebhookLog | null>;
     detailOpen: WritableComputedRef<boolean>;
     load: () => Promise<void>;
     redeliver: (log: KinetixWebhookLog) => Promise<void>;
 }
 
 /**
- * Data layer for the integration-logs viewer: the two paginated feeds
- * (webhook deliveries + token-authenticated API requests), their shared
+ * Data layer for the integration-logs viewer: the paginated feeds
+ * (webhook deliveries, token-authenticated API requests and the calls
+ * providers make to messaging lines), their shared
  * filters (result/search/page), and the detail-modal + redelivery actions.
  * Fetching state lives here so the component stays presentational.
  */
 export function useKinetixIntegrationLogs(options: {
-    only: () => 'webhooks' | 'api' | null;
+    only: () => IntegrationLogTab | null;
+    /** The feeds to offer when `only` is null; the first two by default. */
+    feeds?: () => IntegrationLogTab[] | null;
     /** A log (`api-9`) or a feed (`api`) to open first. */
     initial?: () => string | null;
     /** Keep the detail open after a redelivery (a side panel). */
@@ -97,11 +116,13 @@ export function useKinetixIntegrationLogs(options: {
     const page = usePage<KinetixSharedProps>();
     const base = computed(() => `/${kinetixRoutePrefix(page)}`);
 
-    const tab = ref<IntegrationLogTab>(options.only() ?? 'webhooks');
+    const tab = ref<IntegrationLogTab>(
+        options.only() ?? options.feeds?.()?.[0] ?? 'webhooks',
+    );
     const tabs = computed<IntegrationLogTab[]>(() =>
         options.only()
             ? [options.only() as IntegrationLogTab]
-            : ['webhooks', 'api'],
+            : (options.feeds?.() ?? ['webhooks', 'api']),
     );
 
     const result = ref<IntegrationLogResult>('all');
@@ -117,6 +138,7 @@ export function useKinetixIntegrationLogs(options: {
 
     const webhookLogs = ref<KinetixWebhookLog[]>([]);
     const apiLogs = ref<KinetixApiLog[]>([]);
+    const channelLogs = ref<KinetixChannelWebhookLog[]>([]);
 
     async function load(): Promise<void> {
         const params = new URLSearchParams({ page: String(pageNumber.value) });
@@ -130,15 +152,17 @@ export function useKinetixIntegrationLogs(options: {
         }
 
         const { status, hours, method, token, endpoint } = filters.value;
-        const isApi = tab.value === 'api';
+        const feed = tab.value;
+        const isApi = feed === 'api';
+        const isWebhooks = feed === 'webhooks';
 
         for (const [name, value] of [
             ['status', status],
             ['method', isApi ? method : ''],
             ['token', isApi ? (token?.id ?? '') : ''],
-            ['endpoint', isApi ? '' : endpoint],
+            ['endpoint', isWebhooks ? endpoint : ''],
             // One row per delivery: its retries are in the detail.
-            ['group', isApi ? '' : 'delivery'],
+            ['group', isWebhooks ? 'delivery' : ''],
         ]) {
             if (value !== '') {
                 params.set(name, value);
@@ -154,19 +178,13 @@ export function useKinetixIntegrationLogs(options: {
 
         // Tab, result filter, search and page all trigger a load: only the
         // newest answer may land, whatever order the responses arrive in.
-        const isWebhooks = tab.value === 'webhooks';
-        const url = isWebhooks
-            ? `${base.value}/webhooks/logs?${params}`
-            : `${base.value}/api-logs?${params}`;
+        const url = `${base.value}/${INTEGRATION_LOG_FEEDS[feed].path}?${params}`;
 
-        let res: Paginated<KinetixWebhookLog | KinetixApiLog> | null;
+        let res: Paginated<unknown> | null;
 
         try {
             const answer = await latest.run((signal) =>
-                kinetixFetch<Paginated<KinetixWebhookLog | KinetixApiLog>>(
-                    url,
-                    { signal },
-                ),
+                kinetixFetch<Paginated<unknown>>(url, { signal }),
             );
 
             if (answer === KINETIX_SUPERSEDED) {
@@ -182,8 +200,10 @@ export function useKinetixIntegrationLogs(options: {
 
         if (isWebhooks) {
             webhookLogs.value = (res?.data ?? []) as KinetixWebhookLog[];
-        } else {
+        } else if (isApi) {
             apiLogs.value = (res?.data ?? []) as KinetixApiLog[];
+        } else {
+            channelLogs.value = (res?.data ?? []) as KinetixChannelWebhookLog[];
         }
 
         lastPage.value = res?.pagination.last_page ?? 1;
@@ -244,12 +264,17 @@ export function useKinetixIntegrationLogs(options: {
     // --- Detail modal --------------------------------------------------------
     const detailWebhook = ref<KinetixWebhookLog | null>(null);
     const detailApi = ref<KinetixApiLog | null>(null);
+    const detailChannel = ref<KinetixChannelWebhookLog | null>(null);
     const detailOpen = computed<boolean>({
-        get: () => detailWebhook.value !== null || detailApi.value !== null,
+        get: () =>
+            detailWebhook.value !== null ||
+            detailApi.value !== null ||
+            detailChannel.value !== null,
         set: (open: boolean) => {
             if (!open) {
                 detailWebhook.value = null;
                 detailApi.value = null;
+                detailChannel.value = null;
             }
         },
     });
@@ -257,6 +282,10 @@ export function useKinetixIntegrationLogs(options: {
     const openReference = computed<string | null>(() => {
         if (detailWebhook.value) {
             return `webhooks-${detailWebhook.value.id}`;
+        }
+
+        if (detailChannel.value) {
+            return `channels-${detailChannel.value.id}`;
         }
 
         return detailApi.value ? `api-${detailApi.value.id}` : null;
@@ -272,11 +301,10 @@ export function useKinetixIntegrationLogs(options: {
         }
 
         const current = ++opening;
-        const isWebhooks = wanted.feed === 'webhooks';
 
         try {
-            const log = await kinetixFetch<KinetixWebhookLog | KinetixApiLog>(
-                `${base.value}/${isWebhooks ? 'webhooks/logs' : 'api-logs'}/${wanted.id}`,
+            const log = await kinetixFetch<unknown>(
+                `${base.value}/${INTEGRATION_LOG_FEEDS[wanted.feed].path}/${wanted.id}`,
             );
 
             // Another log or feed was picked while this one loaded.
@@ -288,8 +316,10 @@ export function useKinetixIntegrationLogs(options: {
                 return true;
             }
 
-            if (isWebhooks) {
+            if (wanted.feed === 'webhooks') {
                 detailWebhook.value = log as KinetixWebhookLog;
+            } else if (wanted.feed === 'channels') {
+                detailChannel.value = log as KinetixChannelWebhookLog;
             } else {
                 detailApi.value = log as KinetixApiLog;
             }
@@ -314,7 +344,11 @@ export function useKinetixIntegrationLogs(options: {
 
     const filterCount = computed<number>(() => {
         const { status, hours, method, token, endpoint } = filters.value;
-        const own = tab.value === 'api' ? [method, token] : [endpoint];
+        const own = {
+            api: [method, token],
+            webhooks: [endpoint],
+            channels: [],
+        }[tab.value];
 
         return [status, hours, ...own].filter(Boolean).length;
     });
@@ -354,8 +388,10 @@ export function useKinetixIntegrationLogs(options: {
         openByReference,
         webhookLogs,
         apiLogs,
+        channelLogs,
         detailWebhook,
         detailApi,
+        detailChannel,
         detailOpen,
         load,
         redeliver,

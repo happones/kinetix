@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tests\Integration;
 
 use Happones\Kinetix\Api\ApiLog;
+use Happones\Kinetix\Channels\Channel;
+use Happones\Kinetix\Channels\ChannelWebhookLog;
 use Happones\Kinetix\Support\LogMetrics;
 use Happones\Kinetix\Support\OptionalColumns;
 use Happones\Kinetix\Tests\TestCase;
@@ -17,7 +19,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * The columns the logs gained later, and the feed grouped by delivery, on a
  * real engine. Skipped unless KINETIX_DB_INTEGRATION is set: see
- * {@see QueryBudgetEngineTest}. It drops and creates the two log tables.
+ * {@see QueryBudgetEngineTest}. It drops and creates the log tables and the lines'.
  */
 class LogDetailColumnsEngineTest extends TestCase
 {
@@ -43,6 +45,8 @@ class LogDetailColumnsEngineTest extends TestCase
 
         Schema::dropIfExists('kinetix_webhook_logs');
         Schema::dropIfExists('kinetix_api_logs');
+        Schema::dropIfExists('kinetix_channel_webhook_logs');
+        Schema::dropIfExists('kinetix_channels');
         OptionalColumns::flush();
     }
 
@@ -136,5 +140,31 @@ class LogDetailColumnsEngineTest extends TestCase
         $migration->down();
         $this->assertNotContains('kinetix_api_logs_metrics_index', $names());
         $this->assertContains('kinetix_api_logs_team_created_index', $names());
+    }
+
+    public function test_a_providers_call_is_kept_searched_and_counted(): void
+    {
+        config(['kinetix.channels.enabled' => true, 'kinetix.channels.webhook_log' => ['enabled' => true, 'log_payload' => true, 'body_limit' => 1024]]);
+        $this->migration('2026_01_01_000041_create_kinetix_channels_table')->up();
+        $migration = $this->migration('2026_01_01_000061_create_kinetix_channel_webhook_logs_table');
+        $migration->up();
+        $migration->up();
+
+        $line = Channel::create(['provider' => 'whatsapp', 'name' => 'Ventas', 'external_id' => 'x']);
+
+        // Bytes that are no text, and an event longer than its column.
+        ChannelWebhookLog::record($line, Request::create('/', 'POST', ['text' => "caf\xE9", 'token' => 't']), ChannelWebhookLog::PROCESSED, microtime(true), str_repeat('é', 150));
+        ChannelWebhookLog::record($line, Request::create('/', 'POST'), ChannelWebhookLog::REJECTED, microtime(true));
+
+        $log = ChannelWebhookLog::query()->orderBy('id')->firstOrFail();
+        $this->assertSame('[redacted]', $log->payload['token']);
+        $this->assertSame(100, mb_strlen((string) $log->event));
+
+        $lines = Channel::query()->whereNull('team_id')->select('id');
+        $read  = LogMetrics::read(Request::create('/'), ChannelWebhookLog::query()->whereIn('channel_id', $lines), 'status_code >= 400', 'duration_ms');
+        $this->assertSame([2, 1], [$read->total, $read->failed]);
+
+        $migration->down();
+        $this->assertFalse(Schema::hasTable('kinetix_channel_webhook_logs'));
     }
 }

@@ -22,6 +22,8 @@ use Happones\Kinetix\Channels\Channel;
 use Happones\Kinetix\Channels\ChannelController;
 use Happones\Kinetix\Channels\ChannelManager;
 use Happones\Kinetix\Channels\ChannelWebhookController;
+use Happones\Kinetix\Channels\ChannelWebhookLog;
+use Happones\Kinetix\Channels\ChannelWebhookLogController;
 use Happones\Kinetix\Channels\Events\ChannelMessageDeleted;
 use Happones\Kinetix\Channels\Events\ChannelMessageReceived;
 use Happones\Kinetix\Channels\Events\ChannelMessageSent;
@@ -32,6 +34,7 @@ use Happones\Kinetix\Commands\ActivityPruneCommand;
 use Happones\Kinetix\Commands\ActivityRedactCommand;
 use Happones\Kinetix\Commands\ApiLogsPruneCommand;
 use Happones\Kinetix\Commands\ChannelsSyncCommand;
+use Happones\Kinetix\Commands\ChannelWebhooksPruneCommand;
 use Happones\Kinetix\Commands\ConfidentialEncryptExistingCommand;
 use Happones\Kinetix\Commands\ConfidentialRotateKeyCommand;
 use Happones\Kinetix\Commands\DispatchDueReportSchedulesCommand;
@@ -591,6 +594,7 @@ class KinetixServiceProvider extends ServiceProvider
                 SendReportsCommand::class,
                 PermissionsSyncCommand::class,
                 ApiLogsPruneCommand::class,
+                ChannelWebhooksPruneCommand::class,
                 MakeReportCommand::class,
                 DispatchDueReportSchedulesCommand::class,
                 ReportRunsPruneCommand::class,
@@ -714,6 +718,7 @@ class KinetixServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../database/migrations/2026_01_01_000041_create_kinetix_channels_table.php'                  => database_path('migrations/2026_01_01_000041_create_kinetix_channels_table.php'),
                 __DIR__.'/../database/migrations/2026_01_01_000052_widen_webhook_secret_on_kinetix_channels_table.php' => database_path('migrations/2026_01_01_000052_widen_webhook_secret_on_kinetix_channels_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000061_create_kinetix_channel_webhook_logs_table.php'      => database_path('migrations/2026_01_01_000061_create_kinetix_channel_webhook_logs_table.php'),
             ], 'kinetix-channels-migrations');
 
             // Publish the optional Inbox module's migration (conversations).
@@ -1743,6 +1748,13 @@ class KinetixServiceProvider extends ServiceProvider
                 ->group(function () {
                     Route::get('/', [ChannelController::class, 'index'])->name('kinetix.channels.index');
                     Route::post('/', [ChannelController::class, 'store'])->name('kinetix.channels.store');
+
+                    if (ChannelWebhookLog::enabled()) {
+                        Route::get('webhook-logs', [ChannelWebhookLogController::class, 'index'])->name('kinetix.channels.webhook-logs');
+                        Route::get('webhook-logs/metrics', [ChannelWebhookLogController::class, 'metrics'])->name('kinetix.channels.webhook-logs.metrics');
+                        Route::get('webhook-logs/{log}', [ChannelWebhookLogController::class, 'show'])->where('log', LogFilters::ID)->name('kinetix.channels.webhook-logs.show');
+                    }
+
                     Route::put('{channel}', [ChannelController::class, 'update'])->name('kinetix.channels.update');
                     Route::delete('{channel}', [ChannelController::class, 'destroy'])->name('kinetix.channels.destroy');
                     Route::post('{channel}/link', [ChannelController::class, 'link'])->middleware(KinetixThrottle::middleware('kinetix-channels'))->name('kinetix.channels.link');
@@ -2082,14 +2094,15 @@ class KinetixServiceProvider extends ServiceProvider
 
     /**
      * Wire the developers screen: one endpoint telling it which of its
-     * sections (tokens, webhooks, API logs) the user may open. It exists while
-     * any of those modules is on.
+     * sections (tokens, webhooks, the logs) the user may open. It exists while
+     * any of their modules is on.
      */
     protected function registerDevelopers(): void
     {
         $modules = ['tokens', 'webhooks', 'api_logs'];
 
-        if (array_filter($modules, static fn (string $module): bool => (bool) config("kinetix.{$module}.enabled", false)) === []) {
+        if (! ChannelWebhookLog::enabled()
+            && array_filter($modules, static fn (string $module): bool => (bool) config("kinetix.{$module}.enabled", false)) === []) {
             return;
         }
 

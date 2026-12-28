@@ -126,6 +126,25 @@ const galleryMemberFieldsForm = (withToggle = true) => ({
     recomputeDescriptor: null,
 });
 
+const galleryChannelLogs = [
+    ['messages.upsert', 'processed', 200, 24, 1, 'Sales'],
+    [null, 'rejected', 401, 2, 0, 'Support bot'],
+    ['connection.update', 'processed', 200, 12, 0, 'Sales'],
+    ['presence.update', 'ignored', 200, 3, 0, 'Sales'],
+].map(([event, outcome, statusCode, durationMs, messages, name], index) => ({
+    id: 21 + index,
+    event,
+    outcome,
+    statusCode,
+    durationMs,
+    messages,
+    error: null,
+    payload: null,
+    channelName: name,
+    provider: name === 'Sales' ? 'whatsapp' : 'telegram',
+    createdAt: `2026-07-10T10:0${4 - index}:12Z`,
+}));
+
 const galleryWebhookLogs = [
     {
         id: 1,
@@ -1460,6 +1479,7 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
             tokens: true,
             webhooks: true,
             apiLogs: true,
+            channels: true,
             referenceUrl: '#api-reference',
         },
     },
@@ -1477,38 +1497,65 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
                 '2026-07-10T09:58:00Z',
         })),
     },
-    ...(['webhooks/logs', 'api-logs'] as const).map((feed, index) => {
-        const points = Array.from({ length: 24 }, (_, hour) => {
-            const total = Math.round(
-                (index ? 160 : 34) *
-                    (1.15 + Math.sin((hour - 7) / 3.8)) *
-                    (hour % 5 === 2 ? 0.7 : 1),
-            );
+    ...(['webhooks/logs', 'api-logs', 'channels/webhook-logs'] as const).map(
+        (feed, index) => {
+            const points = Array.from({ length: 24 }, (_, hour) => {
+                const total = Math.round(
+                    [34, 160, 72][index] *
+                        (1.15 + Math.sin((hour - 7) / 3.8)) *
+                        (hour % 5 === 2 ? 0.7 : 1),
+                );
+
+                return {
+                    at: new Date(
+                        Date.UTC(2026, 6, 9, 10 + hour, 5),
+                    ).toISOString(),
+                    total,
+                    failed:
+                        index === 2
+                            ? Number(hour === 15)
+                            : [6, 15, 16].includes(hour)
+                              ? Math.ceil(total / 7)
+                              : 0,
+                };
+            });
+            const sum = (key: 'total' | 'failed') =>
+                points.reduce((all, point) => all + point[key], 0);
 
             return {
-                at: new Date(Date.UTC(2026, 6, 9, 10 + hour, 5)).toISOString(),
-                total,
-                failed: [6, 15, 16].includes(hour) ? Math.ceil(total / 7) : 0,
+                match: new RegExp(`/${feed}/metrics`),
+                data: {
+                    range: 'day',
+                    from: points[0].at,
+                    to: '2026-07-10T10:05:00Z',
+                    total: sum('total'),
+                    failed: sum('failed'),
+                    medianMs: [187, 41, 23][index],
+                    p95Ms: [1840, 318, 96][index],
+                    points,
+                },
             };
-        });
-        const sum = (key: 'total' | 'failed') =>
-            points.reduce((all, point) => all + point[key], 0);
-
-        return {
-            match: new RegExp(`/${feed}/metrics`),
-            data: {
-                range: 'day',
-                from: points[0].at,
-                to: '2026-07-10T10:05:00Z',
-                total: sum('total'),
-                failed: sum('failed'),
-                medianMs: index ? 41 : 187,
-                p95Ms: index ? 318 : 1840,
-                points,
-            },
-        };
-    }),
+        },
+    ),
     // One log, as a deep link or the developers overview opens it.
+    ...galleryChannelLogs.map((log) => ({
+        match: new RegExp(`/channels/webhook-logs/${log.id}$`),
+        data: log,
+    })),
+    {
+        match: /\/channels\/webhook-logs\?.*result=failed/,
+        data: {
+            data: galleryChannelLogs.filter((log) => log.statusCode !== 200),
+            pagination: { current_page: 1, last_page: 1, total: 1 },
+        },
+    },
+    {
+        match: /\/channels\/webhook-logs\?/,
+        data: {
+            data: galleryChannelLogs,
+            pagination: { current_page: 1, last_page: 9, total: 131 },
+        },
+    },
     ...galleryWebhookLogs.map((log) => ({
         match: new RegExp(`/webhooks/logs/${log.id}$`),
         data: log,

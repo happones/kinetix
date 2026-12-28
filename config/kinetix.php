@@ -571,6 +571,15 @@ return [
         // Extra middleware on the inbound webhook routes.
         'webhook_middleware' => [],
 
+        // Log of the calls providers make: event, result, duration and counts.
+        // `log_payload` also keeps the content: your customers' messages.
+        'webhook_log' => [
+            'enabled'        => env('KINETIX_CHANNELS_WEBHOOK_LOG', false),
+            'log_payload'    => env('KINETIX_CHANNELS_WEBHOOK_LOG_PAYLOAD', false),
+            'body_limit'     => 10240, // bytes
+            'retention_days' => env('KINETIX_CHANNELS_WEBHOOK_LOG_RETENTION_DAYS', 14),
+        ],
+
         // Seconds between provider status checks while the linker polls.
         'check_interval' => 5,
 

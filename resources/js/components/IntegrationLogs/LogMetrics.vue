@@ -7,6 +7,7 @@ import {
     createKinetixLatest,
 } from '@/composables/kinetixLatest';
 import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
+import { INTEGRATION_LOG_FEEDS } from '@/composables/useKinetixIntegrationLogs';
 import type { IntegrationLogTab } from '@/composables/useKinetixIntegrationLogs';
 import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
@@ -107,7 +108,7 @@ async function load(): Promise<void> {
     failed.value = false;
     hovered.value = null;
 
-    const path = props.feed === 'api' ? 'api-logs' : 'webhooks/logs';
+    const { path } = INTEGRATION_LOG_FEEDS[props.feed];
 
     try {
         const answer = await latest.run((signal) =>

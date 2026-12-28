@@ -265,7 +265,8 @@ import KinetixIntegrationLogs from '@/components/kinetix/KinetixIntegrationLogs.
 
 | Prop | Default | |
 |---|---|---|
-| `only` | `null` | `webhooks` or `api`: a single feed |
+| `only` | `null` | `webhooks`, `api` or `channels`: a single feed |
+| `feeds` | `['webhooks', 'api']` | The feeds to offer, in order. Add `channels` for the [calls providers make](/channels#a-log-of-what-providers-send) to messaging lines, once that log is on |
 | `layout` | `modal` | `split` shows the open log beside the list from 1024px up, and in a modal below |
 | `logParam` | `log` | The query param that names the open log (`?log=api-9`), so it can be shared; `false` turns it off |
 | `initialLog` | `null` | A log (`api-9`) or a feed (`api`) to open first |

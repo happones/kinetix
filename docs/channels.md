@@ -184,6 +184,62 @@ Lines nobody watches catch up through `kinetix:channels:sync`, which checks
 every linked or linking line against its provider. Kinetix schedules it every
 five minutes while the module is on (see [Scheduled maintenance](/scheduling)).
 
+### A log of what providers send
+
+A message that never arrived, a provider left with an old secret: the webhook
+log tells what each call was and what became of it. It is off by default:
+
+```ini
+KINETIX_CHANNELS_WEBHOOK_LOG=true
+```
+
+```bash
+php artisan vendor:publish --tag=kinetix-channels-migrations
+php artisan migrate
+```
+
+Each row keeps the line, the provider's event, how long it took, how many
+messages it carried and its result:
+
+| Result | HTTP | |
+|---|---|---|
+| `processed` | 200 | Kinetix acted on it |
+| `ignored` | 200 | authentic, with nothing Kinetix uses |
+| `rejected` | 401 | without the line's secret, or its provider is off. Up to 10 a minute per line are kept, without what they sent |
+| `failed` | 500 | reading it, or a listener of yours, threw: the exception's class is kept, not its message |
+
+```php
+// config/kinetix.php
+'channels' => [
+    'webhook_log' => [
+        'enabled'        => true,
+        'log_payload'    => false, // the content: your customers' messages
+        'body_limit'     => 10240, // bytes
+        'retention_days' => 14,
+    ],
+],
+```
+
+**The content isn't kept** unless you turn on `log_payload`: it is your
+customers' names, numbers and messages. Keys that look like a secret are then
+[redacted](/integration-logs#redaction), and a call over `body_limit` (one with
+an inline file, say) keeps only a marker. Everyone who may manage the lines can
+read it.
+
+Read it on the [developers screen](/developers), or with
+`<KinetixIntegrationLogs only="channels" />`. Its endpoints need
+`channels.manage` and answer only for the current team's lines, and those
+[the user sees](#lines-a-user-doesn-t-see):
+
+| Method | Endpoint | |
+|---|---|---|
+| `GET` | `{prefix}/channels/webhook-logs` | `?result=success\|failed`, `?search=` (event or line) and the [shared filters](/integration-logs#filters) |
+| `GET` | `{prefix}/channels/webhook-logs/{log}` | One call |
+| `GET` | `{prefix}/channels/webhook-logs/metrics` | [Numbers over a period](/integration-logs#numbers-over-a-period) |
+
+A deleted line's calls stop showing at once. Kinetix schedules
+`kinetix:channel-webhooks:prune` daily, which keeps `retention_days`.
+
 ---
 
 ## 4. Live updates
@@ -367,6 +423,7 @@ A driver can do more by implementing any of these optional interfaces:
 | `SendsMessages`  | `send(Channel, OutgoingMessage): ?string` — files and replies, returning the provider's id. |
 | `DownloadsMedia` | `downloadMedia(Channel, $mediaRef)` — the file of an inbound message.                       |
 | `ReportsHandle`  | `handle(Channel)` — the line's number or username, for a line linked by polling.            |
+| `NamesWebhookEvents` | `webhookEvent(Request): ?string` — the provider's event, for the [webhook log](#a-log-of-what-providers-send). |
 
 Fill `InboundMessage::$replyTo` and `$mediaRef`, and `WebhookResult::$statuses`
 (the provider's id → `sent`, `delivered`, `read` or `failed`), and the inbox

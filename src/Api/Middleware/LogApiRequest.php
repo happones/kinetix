@@ -7,6 +7,7 @@ namespace Happones\Kinetix\Api\Middleware;
 use Closure;
 use Happones\Kinetix\Api\ApiLog;
 use Happones\Kinetix\Support\KinetixTeams;
+use Happones\Kinetix\Support\LoggedPayload;
 use Happones\Kinetix\Support\SensitiveKeys;
 use Happones\Kinetix\Tokens\KinetixTokens;
 use Illuminate\Database\Eloquent\Model;
@@ -224,46 +225,12 @@ class LogApiRequest
     }
 
     /**
-     * Client data ready for a JSON column: secret-looking keys redacted, bytes
-     * that aren't UTF-8 replaced, null when empty. One past `body_limit`
-     * becomes a marker.
-     *
      * @param  array<array-key, mixed>      $data
      * @return array<array-key, mixed>|null
      */
     private function storable(array $data): ?array
     {
-        if ($data === []) {
-            return null;
-        }
-
-        $data = $this->scrub(SensitiveKeys::redact($data, $this->extraRedactions()));
-
-        return strlen((string) json_encode($data)) > (int) config('kinetix.api_logs.body_limit', 10240)
-            ? ['_truncated' => true]
-            : $data;
-    }
-
-    /**
-     * Without this, one such byte makes the whole row fail, and a caller could
-     * keep its requests out of the log that way.
-     *
-     * @param  array<array-key, mixed> $data
-     * @return array<array-key, mixed>
-     */
-    private function scrub(array $data): array
-    {
-        $clean = [];
-
-        foreach ($data as $key => $value) {
-            $clean[is_string($key) ? mb_scrub($key, 'UTF-8') : $key] = match (true) {
-                is_string($value) => mb_scrub($value, 'UTF-8'),
-                is_array($value)  => $this->scrub($value),
-                default           => $value,
-            };
-        }
-
-        return $clean;
+        return LoggedPayload::from($data, (int) config('kinetix.api_logs.body_limit', 10240), $this->extraRedactions());
     }
 
     /**

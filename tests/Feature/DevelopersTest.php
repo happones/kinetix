@@ -78,6 +78,7 @@ class DevelopersTest extends TestCase
             'webhooks'     => true,
             'apiLogs'      => false,
             'referenceUrl' => url('/docs/reference'),
+            'channels'     => false,
         ]);
     }
 
@@ -92,6 +93,7 @@ class DevelopersTest extends TestCase
             'webhooks'     => false,
             'apiLogs'      => false,
             'referenceUrl' => null,
+            'channels'     => false,
         ]);
     }
 
@@ -110,5 +112,24 @@ class DevelopersTest extends TestCase
             ->assertOk()
             ->assertJson(['webhooks' => false, 'apiLogs' => true]);
         $this->getJson('/_kinetix/developers')->assertNotFound();
+    }
+
+    #[DefineEnvironment('withChannelsOnly')]
+    public function test_the_providers_calls_alone_bring_the_screen(): void
+    {
+        Gate::define('channels.manage', fn ($user = null): bool => true);
+        $this->actingAs(new User)->getJson('/_kinetix/developers')->assertOk()->assertJson(['tokens' => false, 'channels' => true]);
+
+        Gate::define('channels.manage', fn ($user = null): bool => false);
+        $this->getJson('/_kinetix/developers')->assertOk()->assertJson(['channels' => false]);
+    }
+
+    /**
+     * @param Application $app
+     */
+    protected function withChannelsOnly($app): void
+    {
+        $app['config']->set('kinetix.channels.enabled', true);
+        $app['config']->set('kinetix.channels.webhook_log.enabled', true);
     }
 }

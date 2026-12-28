@@ -17,6 +17,7 @@ use Happones\Kinetix\Channels\Evolution\WhatsAppBot;
 use Happones\Kinetix\Channels\HostsBots;
 use Happones\Kinetix\Channels\InboundMessage;
 use Happones\Kinetix\Channels\LinkState;
+use Happones\Kinetix\Channels\NamesWebhookEvents;
 use Happones\Kinetix\Channels\OutgoingMessage;
 use Happones\Kinetix\Channels\ReportsHandle;
 use Happones\Kinetix\Channels\SendsMessages;
@@ -33,7 +34,7 @@ use Throwable;
  * pairing code on the phone. The server calls the line's webhook with the
  * secret in `X-Kinetix-Channel-Secret`.
  */
-class WhatsAppDriver implements ChannelDriver, DownloadsMedia, HostsBots, ReportsHandle, SendsMessages
+class WhatsAppDriver implements ChannelDriver, DownloadsMedia, HostsBots, NamesWebhookEvents, ReportsHandle, SendsMessages
 {
     public const SECRET_HEADER = 'X-Kinetix-Channel-Secret';
 
@@ -285,6 +286,13 @@ class WhatsAppDriver implements ChannelDriver, DownloadsMedia, HostsBots, Report
     public function verifyWebhook(Channel $channel, Request $request): bool
     {
         return $channel->matchesWebhookSecret($request->header(self::SECRET_HEADER));
+    }
+
+    public function webhookEvent(Request $request): ?string
+    {
+        $event = $request->input('event');
+
+        return is_string($event) ? strtolower(str_replace('_', '.', $event)) : null;
     }
 
     public function parseWebhook(Channel $channel, Request $request): WebhookResult

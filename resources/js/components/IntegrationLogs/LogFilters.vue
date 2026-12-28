@@ -43,25 +43,30 @@ const selects = computed<
     Array<{ key: SelectKey; label: string; options: KinetixSelectOption[] }>
 >(() => {
     const any = option(ANY, t('kinetix.logs_any'));
-    const own =
-        props.tab === 'api'
-            ? {
-                  key: 'method' as const,
-                  label: t('kinetix.logs_method'),
-                  options: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(
-                      (method) => option(method),
-                  ),
-              }
-            : {
-                  key: 'endpoint' as const,
-                  label: t('kinetix.logs_endpoint'),
-                  options: endpoints.value.map((endpoint) =>
-                      option(String(endpoint.id), endpoint.name),
-                  ),
-              };
+    const own = {
+        channels: [],
+        api: [
+            {
+                key: 'method' as const,
+                label: t('kinetix.logs_method'),
+                options: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(
+                    (method) => option(method),
+                ),
+            },
+        ],
+        webhooks: [
+            {
+                key: 'endpoint' as const,
+                label: t('kinetix.logs_endpoint'),
+                options: endpoints.value.map((endpoint) =>
+                    option(String(endpoint.id), endpoint.name),
+                ),
+            },
+        ],
+    }[props.tab];
 
     return [
-        own,
+        ...own,
         {
             key: 'status' as const,
             label: t('kinetix.logs_status'),

@@ -8,10 +8,12 @@ import {
     createKinetixLatest,
 } from '@/composables/kinetixLatest';
 import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
+import { INTEGRATION_LOG_FEEDS } from '@/composables/useKinetixIntegrationLogs';
 import type { IntegrationLogTab } from '@/composables/useKinetixIntegrationLogs';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type {
     KinetixApiLog,
+    KinetixChannelWebhookLog,
     KinetixLogMetrics,
     KinetixSharedProps,
     KinetixWebhookLog,
@@ -50,10 +52,11 @@ const periods = computed(() =>
 const latest = {
     webhooks: createKinetixLatest(),
     api: createKinetixLatest(),
+    channels: createKinetixLatest(),
 };
 
 interface Feed {
-    logs: Array<KinetixApiLog | KinetixWebhookLog>;
+    logs: Array<KinetixApiLog | KinetixWebhookLog | KinetixChannelWebhookLog>;
     total: number;
     state: 'loading' | 'ready' | 'failed';
 }
@@ -61,10 +64,11 @@ interface Feed {
 const summaries = reactive<Record<IntegrationLogTab, Feed>>({
     webhooks: { logs: [], total: 0, state: 'loading' },
     api: { logs: [], total: 0, state: 'loading' },
+    channels: { logs: [], total: 0, state: 'loading' },
 });
 
 async function load(feed: IntegrationLogTab): Promise<void> {
-    const path = feed === 'api' ? 'api-logs' : 'webhooks/logs';
+    const { path } = INTEGRATION_LOG_FEEDS[feed];
     const params = new URLSearchParams({
         result: 'failed',
         from: new Date(
@@ -124,20 +128,12 @@ onBeforeUnmount(() =>
             v-for="feed in feeds"
             :key="feed"
             class="min-w-0 space-y-3"
-            :aria-label="
-                feed === 'api'
-                    ? t('kinetix.logs_api_tab')
-                    : t('kinetix.logs_webhooks_tab')
-            "
+            :aria-label="t(INTEGRATION_LOG_FEEDS[feed].label)"
         >
             <div class="gap-2 flex flex-wrap items-center justify-between">
                 <div>
                     <h3 class="text-sm font-semibold text-foreground">
-                        {{
-                            feed === 'api'
-                                ? t('kinetix.logs_api_tab')
-                                : t('kinetix.logs_webhooks_tab')
-                        }}
+                        {{ t(INTEGRATION_LOG_FEEDS[feed].label) }}
                     </h3>
                     <p
                         v-if="summaries[feed].state === 'ready'"

@@ -33,6 +33,8 @@ class KinetixScheduleTest extends TestCase
         foreach (self::MODULES as $module) {
             $app['config']->set("kinetix.{$module}.enabled", $modulesOn);
         }
+
+        $app['config']->set('kinetix.channels.webhook_log.enabled', true);
     }
 
     public function test_each_enabled_modules_commands_are_scheduled(): void
@@ -41,6 +43,7 @@ class KinetixScheduleTest extends TestCase
 
         $this->assertSame([
             'kinetix:api-logs:prune'                   => '0 0 * * *',
+            'kinetix:channel-webhooks:prune'           => '0 0 * * *',
             'kinetix:channels:sync'                    => '*/5 * * * *',
             'kinetix:exports:prune'                    => '0 0 * * *',
             'kinetix:flows:resume'                     => '* * * * *',
@@ -141,7 +144,7 @@ class KinetixScheduleTest extends TestCase
     public function test_the_doctor_names_the_commands_nothing_schedules(): void
     {
         $this->artisan('kinetix:doctor')
-            ->expectsOutputToContain('8 maintenance command(s) are not on the scheduler')
+            ->expectsOutputToContain('9 maintenance command(s) are not on the scheduler')
             ->expectsOutputToContain('kinetix:reports:send')
             ->expectsOutputToContain('kinetix:channels:sync')
             ->expectsOutputToContain('kinetix:report-schedules:dispatch-due')

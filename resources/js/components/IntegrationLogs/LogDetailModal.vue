@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import type { KinetixApiLog, KinetixWebhookLog } from '@/types/kinetix';
+import type {
+    KinetixApiLog,
+    KinetixChannelWebhookLog,
+    KinetixWebhookLog,
+} from '@/types/kinetix';
 import KinetixModal from '../primitives/KinetixModal.vue';
 import LogDetail from './LogDetail.vue';
 
@@ -8,6 +12,7 @@ defineProps<{
     open: boolean;
     webhook: KinetixWebhookLog | null;
     api: KinetixApiLog | null;
+    channel?: KinetixChannelWebhookLog | null;
 }>();
 
 const emit = defineEmits<{
@@ -31,6 +36,7 @@ const { t } = useI18n();
         <LogDetail
             :webhook="webhook"
             :api="api"
+            :channel="channel"
             @redeliver="emit('redeliver', $event)"
             @filter-token="emit('filter-token', $event)"
             @attempt="emit('attempt', $event)"

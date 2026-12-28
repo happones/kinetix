@@ -3,7 +3,11 @@ import { useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { statusClass, useKinetixLogTime } from '@/composables/kinetixLogFormat';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
-import type { KinetixApiLog, KinetixWebhookLog } from '@/types/kinetix';
+import type {
+    KinetixApiLog,
+    KinetixChannelWebhookLog,
+    KinetixWebhookLog,
+} from '@/types/kinetix';
 import KinetixCopyable from '../primitives/KinetixCopyable.vue';
 import LogAttempts from './LogAttempts.vue';
 import LogBody from './LogBody.vue';
@@ -12,6 +16,7 @@ import LogBody from './LogBody.vue';
 defineProps<{
     webhook: KinetixWebhookLog | null;
     api: KinetixApiLog | null;
+    channel?: KinetixChannelWebhookLog | null;
 }>();
 
 const emit = defineEmits<{
@@ -104,6 +109,65 @@ const hintId = useId();
                     {{ t('kinetix.logs_redeliver') }}
                 </button>
             </div>
+        </div>
+
+        <!-- A provider's call to a messaging line -->
+        <div v-else-if="channel" class="space-y-4 text-sm">
+            <div
+                class="gap-x-4 sm:gap-x-6 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)] grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)] items-baseline [overflow-wrap:anywhere]"
+            >
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_event')
+                }}</span>
+                <span class="font-medium">{{
+                    channel.event ?? t('kinetix.logs_event_unknown')
+                }}</span>
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_line')
+                }}</span>
+                <span>{{ channel.channelName ?? '—' }}</span>
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_status')
+                }}</span>
+                <span>
+                    <span
+                        class="px-1.5 py-0.5 font-semibold rounded-md text-[11px] tabular-nums"
+                        :class="statusClass(channel.statusCode < 400)"
+                    >
+                        {{ channel.statusCode }}
+                    </span>
+                    <span
+                        v-if="channel.durationMs !== null"
+                        class="ml-2 text-muted-foreground tabular-nums"
+                    >
+                        {{ channel.durationMs }} ms
+                    </span>
+                </span>
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_outcome')
+                }}</span>
+                <span>{{ t(`kinetix.logs_outcome_${channel.outcome}`) }}</span>
+                <template v-if="channel.error">
+                    <span class="text-muted-foreground">{{
+                        t('kinetix.logs_error')
+                    }}</span>
+                    <span class="font-mono text-xs">{{ channel.error }}</span>
+                </template>
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_messages')
+                }}</span>
+                <span class="tabular-nums">{{ channel.messages }}</span>
+                <span class="text-muted-foreground">{{
+                    t('kinetix.logs_time')
+                }}</span>
+                <span>{{ formatTime(channel.createdAt) }}</span>
+            </div>
+
+            <LogBody
+                v-if="channel.payload"
+                :label="t('kinetix.logs_payload')"
+                :value="channel.payload"
+            />
         </div>
 
         <!-- API request detail -->

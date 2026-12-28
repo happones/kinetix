@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ListFilter, RefreshCw } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
+import { INTEGRATION_LOG_FEEDS } from '@/composables/useKinetixIntegrationLogs';
 import type {
     IntegrationLogResult,
     IntegrationLogTab,
@@ -41,7 +42,7 @@ const RESULTS: IntegrationLogResult[] = ['all', 'success', 'failed'];
     <div class="gap-3 flex flex-wrap items-center justify-between">
         <div
             v-if="tabs.length > 1"
-            class="gap-1 rounded-lg p-1 inline-flex bg-muted"
+            class="gap-1 rounded-lg p-1 inline-flex flex-wrap bg-muted"
         >
             <button
                 v-for="option in tabs"
@@ -56,11 +57,7 @@ const RESULTS: IntegrationLogResult[] = ['all', 'success', 'failed'];
                 "
                 @click="emit('update:tab', option)"
             >
-                {{
-                    option === 'webhooks'
-                        ? t('kinetix.logs_webhooks_tab')
-                        : t('kinetix.logs_api_tab')
-                }}
+                {{ t(INTEGRATION_LOG_FEEDS[option].label) }}
             </button>
         </div>
 

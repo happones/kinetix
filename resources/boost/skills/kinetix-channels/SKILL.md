@@ -101,6 +101,18 @@ is 405). `status` stays GET.
 `channels.action_throttle` (default `'10,1'`, `false` = off) limits link requests and test messages (shared) per user. Over
 it: `429` `{message, code: "throttled", retry_after}` + `Retry-After`.
 
+## Webhook log
+
+`channels.webhook_log.enabled` (off; tag `kinetix-channels-migrations`) logs each
+provider call: line, event, `processed|ignored|rejected|failed`, status, ms,
+message count, exception class. `log_payload` (off) keeps the content, which is
+customers' messages: turn it on only while debugging. Feed
+`GET {prefix}/channels/webhook-logs` (`/{log}`, `/metrics`), gate
+`channels.manage`, current team's visible lines; UI `<KinetixDevelopers />` or
+`<KinetixIntegrationLogs only="channels" />`. Pruned daily by
+`kinetix:channel-webhooks:prune`. Custom drivers implement `NamesWebhookEvents`
+to name the event.
+
 ## Webhook secret at rest
 
 `Channel::$webhook_secret` is encrypted (`EncryptedWithPlaintextFallback`;
