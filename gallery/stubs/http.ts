@@ -1477,6 +1477,37 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
                 '2026-07-10T09:58:00Z',
         })),
     },
+    ...(['webhooks/logs', 'api-logs'] as const).map((feed, index) => {
+        const points = Array.from({ length: 24 }, (_, hour) => {
+            const total = Math.round(
+                (index ? 160 : 34) *
+                    (1.15 + Math.sin((hour - 7) / 3.8)) *
+                    (hour % 5 === 2 ? 0.7 : 1),
+            );
+
+            return {
+                at: new Date(Date.UTC(2026, 6, 9, 10 + hour, 5)).toISOString(),
+                total,
+                failed: [6, 15, 16].includes(hour) ? Math.ceil(total / 7) : 0,
+            };
+        });
+        const sum = (key: 'total' | 'failed') =>
+            points.reduce((all, point) => all + point[key], 0);
+
+        return {
+            match: new RegExp(`/${feed}/metrics`),
+            data: {
+                range: 'day',
+                from: points[0].at,
+                to: '2026-07-10T10:05:00Z',
+                total: sum('total'),
+                failed: sum('failed'),
+                medianMs: index ? 41 : 187,
+                p95Ms: index ? 318 : 1840,
+                points,
+            },
+        };
+    }),
     // One log, as a deep link or the developers overview opens it.
     ...galleryWebhookLogs.map((log) => ({
         match: new RegExp(`/webhooks/logs/${log.id}$`),
@@ -1491,14 +1522,14 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
         match: /\/webhooks\/logs\?.*result=failed/,
         data: {
             data: galleryWebhookLogs.filter((log) => !log.success),
-            pagination: { current_page: 1, last_page: 1, total: 2 },
+            pagination: { current_page: 1, last_page: 2, total: 24 },
         },
     },
     {
         match: /\/api-logs\?.*result=failed/,
         data: {
             data: galleryApiLogs.filter((log) => log.status >= 400),
-            pagination: { current_page: 1, last_page: 1, total: 2 },
+            pagination: { current_page: 1, last_page: 8, total: 112 },
         },
     },
     ...[3, 5].map((token) => {

@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.333.0] - 2026-12-28
+
+### Added
+
+- **Developers screen:** the overview shows each log in numbers: calls, share that failed, median and 95th percentile duration, and a chart over the last hour, 24 hours, 7 or 30 days. The list of failures follows the same period **(published)**.
+- **Integration logs:** `GET {prefix}/api-logs/metrics` and `GET {prefix}/webhooks/logs/metrics` answer those numbers, behind the same gate and for the current team. Webhook deliveries are counted once each, by their latest attempt.
+
+To get it: re-publish the components, the types and the translations (`php artisan vendor:publish --tag=kinetix-components --force`, `--tag=kinetix-translations --force`). Publish and run the API log's new migration too (`php artisan vendor:publish --tag=kinetix-api-logs-migrations`, then `php artisan migrate`): its index lets the numbers be read without fetching the rows, and takes the place of the listing index. On a very large table, run it in a maintenance window. Webhook durations need the migration of 0.332.
+
 ## [0.332.0] - 2026-12-28
 
 ### Added

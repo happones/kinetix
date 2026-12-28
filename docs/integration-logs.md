@@ -133,6 +133,38 @@ inside the current team's logs.
 - **Query string:** off by default, because it can hold personal data. Turn it on
   with `log_query` (`KINETIX_API_LOGS_QUERY=true`).
 
+### Numbers over a period
+
+`GET {prefix}/api-logs/metrics` and `GET {prefix}/webhooks/logs/metrics` measure
+their feed, behind the same gate and for the current team, over
+`?range=hour|day|week|month` ending now (default `day`):
+
+```json
+{
+    "range": "day",
+    "from": "2026-12-27T12:30:00+00:00",
+    "to": "2026-12-28T12:30:00+00:00",
+    "total": 4210,
+    "failed": 37,
+    "medianMs": 41,
+    "p95Ms": 318,
+    "points": [{ "at": "2026-12-27T12:30:00+00:00", "total": 160, "failed": 2 }]
+}
+```
+
+A delivery is counted once, by its latest attempt. An API request failed when
+its status is 400 or above. `points` holds 12, 24, 28 or 30 bars, empty ones
+included. The durations are `null` when none was kept, as in webhooks before
+their [delivery columns](#deliveries-and-their-retries) are migrated. Only what
+`retention_days` still holds is counted.
+
+The numbers are read from the log each time. The API log's newest migration adds
+an index that holds all they need (it replaces the listing index of 0.277): run
+it, since without it MySQL and MariaDB fetch every row of the period. With teams
+off the index helps less: the period is found by date and its rows are fetched. On MySQL, MariaDB and PostgreSQL a
+read that takes over 5 seconds is cancelled and the answer is a 503; the
+developers screen then shows its list of failures without the numbers.
+
 ### Which clients call your API
 
 Give your own clients a `User-Agent` with their version (`Acme-CLI/2.1.0`),

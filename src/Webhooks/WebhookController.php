@@ -10,6 +10,7 @@ use Happones\Kinetix\Query\KinetixQuery;
 use Happones\Kinetix\Query\SearchTerm;
 use Happones\Kinetix\Support\KinetixTeams;
 use Happones\Kinetix\Support\LogFilters;
+use Happones\Kinetix\Support\LogMetrics;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -185,6 +186,21 @@ class WebhookController
                 'total'        => $paginator->total(),
             ],
         ]);
+    }
+
+    /**
+     * The deliveries in numbers over `?range=hour|day|week|month` (default
+     * `day`), each counted once, by its latest attempt.
+     */
+    public function metrics(Request $request): JsonResponse
+    {
+        Gate::authorize('webhooks.manage');
+
+        $query = WebhookLog::query()
+            ->whereIn('webhook_endpoint_id', $this->scopedEndpoints()->select('id'))
+            ->latestAttempts();
+
+        return response()->json(LogMetrics::read($request, $query, 'NOT success', WebhookLog::storesDeliveries() ? 'duration_ms' : null));
     }
 
     public function showLog(Request $request): JsonResponse

@@ -62,6 +62,19 @@ const REQUEST = {
     responseBody: '{"message":"invalid"}',
     createdAt: '2026-07-10T10:05:00Z',
 };
+const METRICS = {
+    range: 'day',
+    from: '2026-07-09T10:00:00Z',
+    to: '2026-07-10T10:00:00Z',
+    total: 200,
+    failed: 3,
+    medianMs: 42,
+    p95Ms: 1530,
+    points: [
+        { at: '2026-07-09T10:00:00Z', total: 0, failed: 0 },
+        { at: '2026-07-09T22:00:00Z', total: 200, failed: 3 },
+    ],
+};
 const page = (row: unknown) => ({
     data: [row],
     pagination: { current_page: 1, last_page: 1, total: 1 },
@@ -105,6 +118,10 @@ beforeEach(() => {
     kinetixFetch.mockImplementation(async (url: string) => {
         if (url.endsWith('/developers')) {
             return access;
+        }
+
+        if (url.includes('/metrics')) {
+            return METRICS;
         }
 
         if (/\/webhooks\/logs\/\d+/.test(url)) {
@@ -203,6 +220,43 @@ describe('KinetixDevelopers', () => {
         await button('retry_run').trigger('click');
         await flushPromises();
         expect(wrapper!.text()).toContain('developers_empty');
+    });
+
+    it('shows the numbers of a period, and of another one when asked', async () => {
+        await open(KinetixDevelopers);
+
+        expect(urls()).toContain('/_kinetix/api-logs/metrics?range=day');
+        expect(wrapper!.text()).toContain('1.5%');
+        expect(wrapper!.text()).toContain('42 ms');
+        expect(wrapper!.text()).toContain('1.5 s');
+        // Only the bars with calls are read out.
+        expect(wrapper!.findAll('ul.sr-only li')).toHaveLength(2);
+
+        kinetixFetch.mockClear();
+        wrapper!
+            .findComponent({ name: 'KinetixSelect' })
+            .vm.$emit('update:value', 'week');
+        await flushPromises();
+
+        expect(urls()).toContain('/_kinetix/api-logs/metrics?range=week');
+        const failures = urls().find((url) => url.includes('result=failed'))!;
+        const from = new URL(failures, 'http://x').searchParams.get('from')!;
+        expect(Date.now() - Date.parse(from)).toBeGreaterThan(6.9 * 86_400_000);
+    });
+
+    it('keeps the failures readable when the numbers do not load', async () => {
+        const answer = kinetixFetch.getMockImplementation()!;
+        kinetixFetch.mockImplementation(async (url: string) => {
+            if (url.includes('/metrics')) {
+                throw new Error('503');
+            }
+
+            return answer(url);
+        });
+        await open(KinetixDevelopers);
+
+        expect(wrapper!.text()).toContain('logs_metrics_failed');
+        expect(wrapper!.text()).toContain('/api/v1/orders');
     });
 
     it('opens a recent failure in the logs and puts it in the URL', async () => {

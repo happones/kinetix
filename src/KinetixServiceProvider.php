@@ -820,6 +820,7 @@ class KinetixServiceProvider extends ServiceProvider
                 __DIR__.'/../database/migrations/2026_01_01_000046_add_team_created_index_to_kinetix_api_logs_table.php' => database_path('migrations/2026_01_01_000046_add_team_created_index_to_kinetix_api_logs_table.php'),
                 __DIR__.'/../database/migrations/2026_01_01_000057_add_user_agent_to_kinetix_api_logs_table.php'         => database_path('migrations/2026_01_01_000057_add_user_agent_to_kinetix_api_logs_table.php'),
                 __DIR__.'/../database/migrations/2026_01_01_000059_add_request_details_to_kinetix_api_logs_table.php'    => database_path('migrations/2026_01_01_000059_add_request_details_to_kinetix_api_logs_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000060_cover_metrics_in_kinetix_api_logs_index.php'          => database_path('migrations/2026_01_01_000060_cover_metrics_in_kinetix_api_logs_index.php'),
             ], 'kinetix-api-logs-migrations');
 
             // Publish the optional PDF Templates settings migration.
@@ -1699,6 +1700,7 @@ class KinetixServiceProvider extends ServiceProvider
                     Route::post('{endpoint}/rotate', [WebhookController::class, 'rotate'])->name('kinetix.webhooks.rotate');
                     Route::post('{endpoint}/test', [WebhookController::class, 'test'])->middleware($throttle)->name('kinetix.webhooks.test');
                     Route::get('logs', [WebhookController::class, 'allLogs'])->name('kinetix.webhooks.all-logs');
+                    Route::get('logs/metrics', [WebhookController::class, 'metrics'])->name('kinetix.webhooks.metrics');
                     Route::get('logs/{log}', [WebhookController::class, 'showLog'])->where('log', LogFilters::ID)->name('kinetix.webhooks.show-log');
                     Route::get('logs/{log}/attempts', [WebhookController::class, 'attempts'])->where('log', LogFilters::ID)->name('kinetix.webhooks.attempts');
                     Route::get('{endpoint}/logs', [WebhookController::class, 'logs'])->name('kinetix.webhooks.logs');
@@ -2072,6 +2074,7 @@ class KinetixServiceProvider extends ServiceProvider
                 ->prefix($prefix)
                 ->group(function (): void {
                     Route::get('api-logs', [ApiLogController::class, 'index'])->name('kinetix.api-logs.index');
+                    Route::get('api-logs/metrics', [ApiLogController::class, 'metrics'])->name('kinetix.api-logs.metrics');
                     Route::get('api-logs/{log}', [ApiLogController::class, 'show'])->where('log', LogFilters::ID)->name('kinetix.api-logs.show');
                 });
         });

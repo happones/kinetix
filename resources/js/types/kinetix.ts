@@ -949,6 +949,27 @@ export interface KinetixApiLog {
     requestHeaders?: Record<string, unknown> | null;
 }
 
+/** One bar of `KinetixLogMetrics`: the calls from `at` until the next bar. */
+export interface KinetixLogMetricsPoint {
+    at: string;
+    total: number;
+    failed: number;
+}
+
+/** A log feed measured over a period that ends now. */
+export interface KinetixLogMetrics {
+    range: 'hour' | 'day' | 'week' | 'month';
+    from: string;
+    to: string;
+    total: number;
+    failed: number;
+    /** Null when no call kept its duration. */
+    medianMs: number | null;
+    p95Ms: number | null;
+    /** Oldest first, empty bars included. */
+    points: KinetixLogMetricsPoint[];
+}
+
 /** What the user may open on `<KinetixDevelopers>`. */
 export interface KinetixDevelopersAccess {
     tokens: boolean;

@@ -54,7 +54,7 @@ their own: [Developer Tokens](/tokens), [Webhooks](/webhooks) and
 
 | Tab | Shown when |
 |---|---|
-| Overview | the user may open either log: what failed in the last 24 hours |
+| Overview | the user may open either log: calls, failures, median and 95th percentile duration, and what failed, over the last hour, 24 hours, 7 or 30 days |
 | API tokens | `kinetix.tokens.enabled`; each user sees only their own |
 | Webhooks | `kinetix.webhooks.enabled` and the user has `webhooks.manage` |
 | Logs | either log is open to the user: `webhooks.manage` for deliveries, `viewKinetixApiLogs` for API requests ([local only until you decide](/integration-logs#who-may-open-it)) |

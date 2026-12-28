@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tests\Integration;
 
 use Happones\Kinetix\Api\ApiLog;
+use Happones\Kinetix\Support\LogMetrics;
 use Happones\Kinetix\Support\OptionalColumns;
 use Happones\Kinetix\Tests\TestCase;
 use Happones\Kinetix\Webhooks\WebhookLog;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -95,5 +98,43 @@ class LogDetailColumnsEngineTest extends TestCase
 
         $migration->down();
         $this->assertFalse(Schema::hasColumn('kinetix_api_logs', 'request_id'));
+    }
+
+    public function test_the_numbers_of_a_period_read_the_same_on_every_engine(): void
+    {
+        $this->migration('2026_01_01_000005_create_kinetix_webhook_logs_table')->up();
+        $this->migration('2026_01_01_000058_add_delivery_to_kinetix_webhook_logs_table')->up();
+
+        Carbon::setTestNow(Carbon::now()->startOfSecond());
+
+        foreach (range(1, 100) as $ms) {
+            WebhookLog::create(['webhook_endpoint_id' => 1, 'event' => 'e', 'success' => $ms > 10, 'duration_ms' => $ms, 'created_at' => now()->subMinutes($ms)]);
+        }
+
+        $metrics = LogMetrics::read(Request::create('/', 'GET', ['range' => 'day']), WebhookLog::query()->latestAttempts(), 'NOT success', 'duration_ms');
+
+        $this->assertSame([100, 10, 50, 95], [$metrics->total, $metrics->failed, $metrics->medianMs, $metrics->p95Ms]);
+        // A call exactly an hour old opens the last bar.
+        $this->assertSame([40, 60], [$metrics->points[22]->total, $metrics->points[23]->total]);
+    }
+
+    public function test_the_metrics_index_takes_the_place_of_the_listing_one_and_gives_it_back(): void
+    {
+        foreach (['000018_create_kinetix_api_logs_table', '000026_add_team_id_to_kinetix_api_logs_table', '000046_add_team_created_index_to_kinetix_api_logs_table'] as $name) {
+            $this->migration('2026_01_01_'.$name)->up();
+        }
+
+        $names     = static fn (): array => array_column(Schema::getIndexes('kinetix_api_logs'), 'name');
+        $migration = $this->migration('2026_01_01_000060_cover_metrics_in_kinetix_api_logs_index');
+
+        $migration->up();
+        $migration->up();
+        $this->assertContains('kinetix_api_logs_metrics_index', $names());
+        $this->assertNotContains('kinetix_api_logs_team_created_index', $names());
+
+        $migration->down();
+        $migration->down();
+        $this->assertNotContains('kinetix_api_logs_metrics_index', $names());
+        $this->assertContains('kinetix_api_logs_team_created_index', $names());
     }
 }

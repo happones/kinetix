@@ -124,6 +124,17 @@ class ApiLogTeamScopingTest extends TestCase
         $this->assertSame(['/api/v1/ours'], $paths);
     }
 
+    public function test_the_numbers_count_only_the_active_teams_traffic(): void
+    {
+        $this->log(7, '/api/v1/ours');
+        $this->log(8, '/api/v1/theirs');
+        $this->log(8, '/api/v1/theirs');
+        $this->log(null, '/api/v1/legacy');
+
+        $this->getJson('/7/_kinetix/api-logs/metrics')->assertOk()->assertJsonPath('total', 1);
+        $this->getJson('/8/_kinetix/api-logs/metrics')->assertOk()->assertJsonPath('total', 2);
+    }
+
     public function test_one_log_of_another_team_is_not_found(): void
     {
         $ours   = $this->log(7, '/api/v1/ours');

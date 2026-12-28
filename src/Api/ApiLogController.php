@@ -8,6 +8,7 @@ use Happones\Kinetix\Data\ApiLogData;
 use Happones\Kinetix\Query\KinetixQuery;
 use Happones\Kinetix\Query\SearchTerm;
 use Happones\Kinetix\Support\LogFilters;
+use Happones\Kinetix\Support\LogMetrics;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -67,6 +68,14 @@ class ApiLogController
                 'total'        => $paginator->total(),
             ],
         ]);
+    }
+
+    /** The feed in numbers over `?range=hour|day|week|month` (default `day`). */
+    public function metrics(Request $request): JsonResponse
+    {
+        Gate::authorize('viewKinetixApiLogs');
+
+        return response()->json(LogMetrics::read($request, ApiLog::query()->forCurrentTeam(), 'status >= 400', 'duration_ms'));
     }
 
     public function show(Request $request): JsonResponse

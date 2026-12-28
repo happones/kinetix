@@ -307,6 +307,7 @@ class WebhooksTest extends TestCase
         [$own, $other] = WebhookLog::query()->orderBy('id')->get()->all();
         $this->getJson("/_kinetix/webhooks/logs/{$own->id}/attempts")->assertOk()->assertJsonCount(1);
         $this->getJson("/_kinetix/webhooks/logs/{$other->id}/attempts")->assertNotFound();
+        $this->getJson('/_kinetix/webhooks/logs/metrics')->assertOk()->assertJsonPath('total', 1);
         // Nor does it hide this team's row.
         $this->getJson('/_kinetix/webhooks/logs?group=delivery')->assertOk()->assertJsonPath('pagination.total', 1);
     }
