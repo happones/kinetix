@@ -1351,6 +1351,7 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
                 'invoice.paid': 'Invoice paid',
             },
             examples: ['order.created', 'order.shipped'],
+            catcher: 'https://webhookcatcher.com',
         },
     },
     {

@@ -17,6 +17,7 @@ import type {
 import KinetixCheckbox from './KinetixCheckbox.vue';
 import KinetixLabel from './KinetixLabel.vue';
 import KinetixBadge from './primitives/KinetixBadge.vue';
+import WebhookCatcherHint from './Webhooks/WebhookCatcherHint.vue';
 import WebhookTestButton from './Webhooks/WebhookTestButton.vue';
 
 /**
@@ -34,6 +35,7 @@ const {
     endpoints,
     availableEvents,
     exampleEvents,
+    catcherUrl,
     load,
     create,
     update,
@@ -375,5 +377,7 @@ const logColor = (success: boolean): KinetixStatusColor =>
                 </div>
             </div>
         </div>
+
+        <WebhookCatcherHint v-if="catcherUrl" :url="catcherUrl" />
     </div>
 </template>

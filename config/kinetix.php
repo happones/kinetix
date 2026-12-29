@@ -570,6 +570,10 @@ return [
             'event'   => 'webhook.test',
             'payload' => null,
         ],
+
+        // The service the webhooks screen recommends to try webhooks with: a
+        // URL of yours, or null to recommend none.
+        'catcher_url' => env('KINETIX_WEBHOOKS_CATCHER_URL', 'https://webhookcatcher.com'),
     ],
 
     // ── Channels (WhatsApp / Telegram lines) ────────────────── docs: channels

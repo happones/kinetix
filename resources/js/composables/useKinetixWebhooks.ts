@@ -19,6 +19,8 @@ export function useKinetixWebhooks() {
     const availableEvents = ref<Record<string, string>>({});
     /** The events a test can send an example of. */
     const exampleEvents = ref<string[]>([]);
+    /** The service recommended to try webhooks; null for none. */
+    const catcherUrl = ref<string | null>(null);
     const loading = ref(false);
 
     async function load(): Promise<void> {
@@ -29,10 +31,12 @@ export function useKinetixWebhooks() {
                 endpoints: KinetixWebhookEndpoint[];
                 events: Record<string, string>;
                 examples?: string[];
+                catcher?: string | null;
             }>(base());
             endpoints.value = data?.endpoints ?? [];
             availableEvents.value = data?.events ?? {};
             exampleEvents.value = data?.examples ?? [];
+            catcherUrl.value = data?.catcher ?? null;
         } finally {
             loading.value = false;
         }
@@ -97,6 +101,7 @@ export function useKinetixWebhooks() {
         endpoints,
         availableEvents,
         exampleEvents,
+        catcherUrl,
         loading,
         load,
         create,

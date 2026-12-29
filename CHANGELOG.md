@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.337.0] - 2026-12-29
+
+### Added
+
+- **Webhooks:** the webhooks screen, also inside the developers one, recommends [webhookcatcher.com](https://webhookcatcher.com) to try webhooks, and reminds people to send it test data only. `kinetix.webhooks.catcher_url` (`KINETIX_WEBHOOKS_CATCHER_URL`) recommends another service; `null` removes the note **(published)**.
+
+To get it: `php artisan kinetix:upgrade`, or re-publish the components and the translations (`--tag=kinetix-components --force`, `--tag=kinetix-translations --force`), and rebuild your frontend.
+
 ## [0.336.0] - 2026-12-29
 
 ### Added

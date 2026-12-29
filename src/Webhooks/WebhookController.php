@@ -37,6 +37,7 @@ class WebhookController
                 ->values(),
             'events'   => app(WebhookEventRegistry::class)->all(),
             'examples' => app(WebhookEventRegistry::class)->withExample(),
+            'catcher'  => $this->catcherUrl(),
         ]);
     }
 
@@ -297,6 +298,14 @@ class WebhookController
             ->whereKey($request->route('log'))
             ->whereIn('webhook_endpoint_id', $this->scopedEndpoints()->select('id'))
             ->firstOrFail();
+    }
+
+    /** The service recommended to try webhooks; null for none. */
+    protected function catcherUrl(): ?string
+    {
+        $url = config('kinetix.webhooks.catcher_url');
+
+        return is_string($url) && preg_match('#\Ahttps?://[^\s/]#i', $url) === 1 ? $url : null;
     }
 
     protected function teamId(): int|string|null

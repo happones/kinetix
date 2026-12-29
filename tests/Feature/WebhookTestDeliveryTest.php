@@ -164,6 +164,19 @@ class WebhookTestDeliveryTest extends TestCase
         Http::recorded()->slice(2)->each(fn (array $pair) => $this->assertFalse($pair[0]->hasHeader('X-Kinetix-Test')));
     }
 
+    public function test_the_screen_recommends_the_configured_catcher_or_none(): void
+    {
+        $this->getJson('/_kinetix/webhooks')->assertJsonPath('catcher', 'https://webhookcatcher.com');
+
+        foreach (['https://hooks.acme.test/try' => 'https://hooks.acme.test/try', '' => null, 'javascript:alert(1)' => null] as $url => $shown) {
+            config(['kinetix.webhooks.catcher_url' => $url]);
+            $this->getJson('/_kinetix/webhooks')->assertJsonPath('catcher', $shown);
+        }
+
+        config(['kinetix.webhooks.catcher_url' => null]);
+        $this->getJson('/_kinetix/webhooks')->assertJsonPath('catcher', null);
+    }
+
     public function test_an_inactive_endpoint_gets_no_test(): void
     {
         $this->postJson("/_kinetix/webhooks/{$this->endpoint(active: false)->id}/test")->assertOk();

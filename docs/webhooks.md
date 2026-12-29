@@ -44,6 +44,8 @@ on a very large table, run it in a maintenance window.
     'header_prefix'    => env('KINETIX_WEBHOOKS_HEADER_PREFIX', 'X-Kinetix'),
     // What "send test" sends. payload: array | callback (endpoint, event) | null.
     'test'             => ['event' => 'webhook.test', 'payload' => null],
+    // The service the screen recommends to try webhooks with; null = none.
+    'catcher_url'      => env('KINETIX_WEBHOOKS_CATCHER_URL', 'https://webhookcatcher.com'),
 ],
 ```
 
@@ -261,6 +263,12 @@ common alternative.)
 Create an endpoint with that URL, hit **Test** in the dashboard (or call
 `KinetixWebhooks::fire(...)`), and inspect the captured request. For a **local**
 catcher, set `KINETIX_WEBHOOKS_ALLOW_PRIVATE=true` so the SSRF guard permits it.
+
+The webhooks screen (also inside [`<KinetixDevelopers>`](/developers)) recommends
+webhookcatcher.com to your customers, with a reminder to send it test data only:
+it is an external service. Set `catcher_url` to recommend another one, or to
+`null` (`KINETIX_WEBHOOKS_CATCHER_URL=` in `.env`) to remove the note. Its texts are
+`webhook_catcher_title`, `webhook_catcher_link` and `webhook_catcher_text`.
 
 ### What a test sends
 

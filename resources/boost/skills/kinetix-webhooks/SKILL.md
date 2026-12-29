@@ -46,6 +46,7 @@ php artisan migrate
     'tries'          => env('KINETIX_WEBHOOKS_TRIES', 3),
     'retention_days' => env('KINETIX_WEBHOOKS_RETENTION_DAYS', 30),
     'header_prefix'  => env('KINETIX_WEBHOOKS_HEADER_PREFIX', 'X-Kinetix'), // -Event, -Signature, -Delivery, -Test
+    'catcher_url'    => env('KINETIX_WEBHOOKS_CATCHER_URL', 'https://webhookcatcher.com'), // recommended on the screen; null hides it
     'test'           => ['event' => 'webhook.test', 'payload' => null], // array | callback (endpoint, event) | null
 ],
 ```
