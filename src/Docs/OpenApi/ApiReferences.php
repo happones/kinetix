@@ -37,6 +37,15 @@ final class ApiReferences
     public function __construct(private readonly ScrambleSource $scramble, private readonly Closure $cache) {}
 
     /**
+     * Where what's written from a document is kept; null when the docs' cache
+     * is off.
+     */
+    public function cache(): ?Repository
+    {
+        return ($this->cache)();
+    }
+
+    /**
      * @return array<string, ApiReference>
      */
     public function all(): array

@@ -44,10 +44,16 @@ markdown syntax (callouts, code groups, highlighting) is in `docs/markdown.md`.
   `docs.reference.watch` file changes; no command after a deploy.
   From a file: `['api' => 'openapi.json']` (OpenAPI 3; YAML needs symfony/yaml).
 - Its options: `include`, `exclude`, `title`, `group`, `locale`, `can` (Gate
-  ability; denied = 404 and hidden from tabs and search), `samples`. One entry
+  ability; denied = 404 and hidden from tabs and search), `samples`, `downloads`. One entry
   per API or version.
 - Request examples: `docs.reference.samples` = `curl`, `php`, `javascript`,
   `python` or a class implementing `Docs\OpenApi\Samples\RequestSample`.
+- Downloads: each page offers a Postman collection (`/docs/{section}/postman.json`,
+  v2.1, folder per tag, credentials always empty) and the OpenAPI document
+  (`openapi.json`). `docs.reference.downloads` (`[]` = off) or per section
+  `downloads`; `docs.reference.postman` = callable array `(array $collection,
+  string $section): array` to change it. Same `can` gate as the pages. In CI:
+  `php artisan kinetix:docs-export {section} --format=postman|openapi --output=`.
 - Translate the API's texts: `php artisan kinetix:docs-translate es` fills
   `resources/docs/es/{section}/_openapi.json` (original => translation). Labels
   already follow the reader's language.

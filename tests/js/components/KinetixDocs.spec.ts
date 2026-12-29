@@ -238,4 +238,35 @@ describe('KinetixDocs', () => {
         expect(menu.open).toBe(false);
         expect(window.location.hash).toBe('#create');
     });
+
+    it('offers an API reference as files, as real links', async () => {
+        const docs = payload({ layout: 'reference' });
+        expect(mountDocs(docs).find('[aria-haspopup="menu"]').exists()).toBe(
+            false,
+        );
+
+        const w = mountDocs({
+            ...docs,
+            section: {
+                ...docs.section,
+                downloads: [
+                    { format: 'postman', url: '/docs/api/postman.json' },
+                    { format: 'openapi', url: '/docs/api/openapi.json' },
+                ],
+            },
+        });
+        await w.find('[aria-haspopup="menu"]').trigger('keydown', {
+            key: 'Enter',
+        });
+        await flushPromises();
+
+        const links = Array.from(
+            document.querySelectorAll<HTMLAnchorElement>('a[role="menuitem"]'),
+        );
+        expect(links.map((link) => link.getAttribute('href'))).toEqual([
+            '/docs/api/postman.json',
+            '/docs/api/openapi.json',
+        ]);
+        expect(links.every((link) => link.hasAttribute('download'))).toBe(true);
+    });
 });

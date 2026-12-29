@@ -14,6 +14,7 @@ use Happones\Kinetix\Docs\OpenApi\ApiReferences;
 use Happones\Kinetix\Docs\OpenApi\ScrambleSource;
 use Happones\Kinetix\Entitlements\Entitlement;
 use Happones\Kinetix\Entitlements\EntitlementRegistry;
+use Happones\Kinetix\Locale\Middleware\SetKinetixLocale;
 use Happones\Kinetix\Maps\KinetixMaps;
 use Happones\Kinetix\Membership\MemberActivationNotification;
 use Happones\Kinetix\Membership\MemberFields;
@@ -68,6 +69,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Inertia\Middleware as InertiaMiddleware;
 use Laravel\Sanctum\Sanctum;
 use Laravel\Socialite\Facades\Socialite;
 use Spatie\Permission\Models\Permission;
@@ -143,6 +145,7 @@ class DoctorCommand extends Command
         $this->checkDiscoveryManifest();
         $this->checkHostKeyColumns();
         $this->checkGlobalData();
+        $this->checkLocaleOrder();
         $this->checkFrontend();
         $this->checkTheme();
         $this->checkTailwindSources();
@@ -1336,6 +1339,25 @@ class DoctorCommand extends Command
         if (is_string($geocoder) && $geocoder !== '' && ! app(KinetixMaps::class)->exists($geocoder)) {
             $this->error_('Maps', "maps.geocoder names [{$geocoder}], which is not in maps.geocoders",
                 'Add it to maps.geocoders, name a Geocoder class, or set maps.geocoder to null to turn the address search off.');
+        }
+    }
+
+    /**
+     * Inertia shares the props as its middleware runs: a language set after
+     * it reaches the server's texts and not the page's.
+     */
+    protected function checkLocaleOrder(): void
+    {
+        if (! config('kinetix.locale.enabled', false)) {
+            return;
+        }
+
+        $group   = array_map(static fn ($middleware): string => is_string($middleware) ? explode(':', $middleware)[0] : '', $this->laravel['router']->getMiddlewareGroups()['web'] ?? []);
+        $locale  = array_key_first(array_filter($group, static fn (string $class): bool => $class === 'kinetix.locale' || is_a($class, SetKinetixLocale::class, true)));
+        $inertia = array_key_first(array_filter($group, static fn (string $class): bool => is_a($class, InertiaMiddleware::class, true)));
+
+        if ($locale !== null && $inertia !== null && $locale > $inertia) {
+            $this->warn_('Locale', 'SetKinetixLocale runs after '.class_basename($group[$inertia]).': a page can show two languages', 'Put it before, in bootstrap/app.php');
         }
     }
 

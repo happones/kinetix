@@ -15,7 +15,8 @@ final readonly class ApiReference
     /**
      * @param array<int, string>      $include
      * @param array<int, string>      $exclude
-     * @param array<int, string>|null $samples null: `docs.reference.samples`
+     * @param array<int, string>|null $samples   null: `docs.reference.samples`
+     * @param array<int, string>|null $downloads null: `docs.reference.downloads`
      */
     public function __construct(
         public string $section,
@@ -28,6 +29,7 @@ final readonly class ApiReference
         public ?string $locale = null,
         public ?string $can = null,
         public ?array $samples = null,
+        public ?array $downloads = null,
     ) {}
 
     public static function fromConfig(string $section, mixed $entry): ?self
@@ -54,6 +56,8 @@ final readonly class ApiReference
             // Not a name of an ability: nobody passes, rather than everybody.
             can: array_key_exists('can', $entry) && $entry['can'] !== null ? ($text('can') ?? 'kinetix.docs.invalid-ability') : null,
             samples: isset($entry['samples']) ? $list('samples') : null,
+            // `false`, like an empty list: none.
+            downloads: isset($entry['downloads']) && $entry['downloads'] !== true ? $list('downloads') : null,
         );
     }
 

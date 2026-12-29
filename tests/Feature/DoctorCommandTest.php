@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Tests\Feature;
 
+use Happones\Kinetix\Locale\Middleware\SetKinetixLocale;
 use Happones\Kinetix\Permissions\KinetixPermissions;
 use Happones\Kinetix\Permissions\PermissionRegistry;
 use Happones\Kinetix\Support\PublishedFiles;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Middleware as InertiaMiddleware;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -688,5 +690,17 @@ class DoctorCommandTest extends TestCase
         } finally {
             File::delete(resource_path('css/app.css'));
         }
+    }
+
+    public function test_a_language_set_after_inertia_shares_the_page_is_a_warning(): void
+    {
+        config()->set('kinetix.locale.enabled', true);
+        $router = $this->app['router'];
+
+        $router->middlewareGroup('web', [SetKinetixLocale::class, InertiaMiddleware::class]);
+        $this->artisan('kinetix:doctor')->doesntExpectOutputToContain('SetKinetixLocale runs after');
+
+        $router->middlewareGroup('web', [InertiaMiddleware::class, 'kinetix.locale']);
+        $this->artisan('kinetix:doctor')->expectsOutputToContain('SetKinetixLocale runs after');
     }
 }

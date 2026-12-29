@@ -13,10 +13,11 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Apply the user's persisted locale to the application for this request (alias
  * `kinetix.locale`). Add it to your web middleware group so every page renders
- * in the selected language:
+ * in the selected language. Before HandleInertiaRequests: that one shares the
+ * language with the page.
  *
  *     // bootstrap/app.php
- *     $middleware->web(append: [\Happones\Kinetix\Locale\Middleware\SetKinetixLocale::class]);
+ *     $middleware->web(append: [\Happones\Kinetix\Locale\Middleware\SetKinetixLocale::class, HandleInertiaRequests::class]);
  *
  * No-ops when the feature is disabled or no locale has been chosen.
  */

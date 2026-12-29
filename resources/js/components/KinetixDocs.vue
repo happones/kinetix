@@ -8,6 +8,7 @@ import { useKinetixLocale } from '@/composables/useKinetixLocale';
 import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
 import type { KinetixDocsPayload } from '@/types/kinetix';
 import ApiReferenceContent from './Docs/ApiReferenceContent.vue';
+import DownloadMenu from './Docs/DownloadMenu.vue';
 import KinetixDocsNav from './KinetixDocsNav.vue';
 import KinetixDocsSearch from './KinetixDocsSearch.vue';
 import KinetixMarkdownContent from './KinetixMarkdownContent.vue';
@@ -252,11 +253,19 @@ watch(() => props.docs.page.html, refresh);
                         >
                             {{ docs.page.group }}
                         </p>
-                        <h1
-                            class="text-3xl font-bold tracking-tight [overflow-wrap:anywhere] text-foreground"
+                        <div
+                            class="gap-3 flex flex-wrap items-start justify-between"
                         >
-                            {{ docs.page.title }}
-                        </h1>
+                            <h1
+                                class="min-w-0 text-3xl font-bold tracking-tight [overflow-wrap:anywhere] text-foreground"
+                            >
+                                {{ docs.page.title }}
+                            </h1>
+                            <DownloadMenu
+                                v-if="docs.section.downloads?.length"
+                                :downloads="docs.section.downloads"
+                            />
+                        </div>
                         <p
                             v-if="docs.page.description"
                             class="mt-2 text-lg text-muted-foreground"

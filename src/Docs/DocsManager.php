@@ -545,7 +545,7 @@ class DocsManager
      */
     protected function markPlaceholders(string $text): string
     {
-        return (string) preg_replace('/\{\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}\}/', 'kxph__$1__kxph', $text);
+        return Placeholders::mark($text);
     }
 
     /**
@@ -598,17 +598,7 @@ class DocsManager
      */
     protected function fill(string $content, array $values, bool $escape): string
     {
-        return (string) preg_replace_callback(
-            '/kxph__([A-Za-z0-9_]+?)__kxph/',
-            static function (array $matches) use ($values, $escape): string {
-                if (! array_key_exists($matches[1], $values)) {
-                    return '{{ '.$matches[1].' }}';
-                }
-
-                return $escape ? e($values[$matches[1]]) : $values[$matches[1]];
-            },
-            $content,
-        );
+        return Placeholders::fill($content, $values, static fn (string $value): string => $escape ? e($value) : $value);
     }
 
     protected function firstHeading(string $markdown): ?string

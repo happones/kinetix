@@ -6,7 +6,6 @@ namespace Happones\Kinetix\Docs\OpenApi;
 
 use Closure;
 use Happones\Kinetix\Docs\OpenApi\Samples\RequestSample;
-use Happones\Kinetix\Docs\OpenApi\Samples\SampleRequest;
 use Happones\Kinetix\Markdown\HeadingSlug;
 use Happones\Kinetix\Markdown\HtmlText;
 use Happones\Kinetix\Markdown\MarkdownRenderer;
@@ -39,6 +38,8 @@ final class ReferenceRenderer
 
     private readonly SchemaReader $schemas;
 
+    private readonly OperationReader $operations;
+
     /** Numbers the pieces rendered apart, to keep their ids unique. */
     private int $piece = 0;
 
@@ -56,7 +57,8 @@ final class ReferenceRenderer
         private readonly Closure $translate,
         private readonly Closure $prepare,
     ) {
-        $this->schemas = new SchemaReader($document);
+        $this->operations = new OperationReader($document);
+        $this->schemas    = $this->operations->schemas;
     }
 
     /**
@@ -150,12 +152,11 @@ final class ReferenceRenderer
         $operations = [];
 
         foreach ($tag['operations'] as $operation) {
-            $summary      = $this->line((string) ($operation['summary'] ?? ''));
-            $fallback     = strtoupper((string) $operation['method']).' '.$operation['path'];
+            $original     = OperationReader::title($operation, static fn (string $text): string => $text);
             $operations[] = [
-                HeadingSlug::unique($summary !== '' ? $summary : $fallback, $taken),
-                // A title is plain text: no Markdown marks around its code.
-                $summary !== '' ? str_replace('`', '', $this->line(($this->translate)((string) $operation['summary']))) : $fallback,
+                // The same address in every language.
+                HeadingSlug::unique($original, $taken),
+                OperationReader::title($operation, $this->translate),
                 $operation,
             ];
         }
@@ -189,7 +190,7 @@ final class ReferenceRenderer
 
         $main .= $this->parameters($operation);
 
-        [$contentType, $media] = $this->content((array) ($operation['requestBody'] ?? []));
+        [$contentType, $media] = $this->operations->content((array) ($operation['requestBody'] ?? []));
 
         if ($media !== null) {
             $main .= $this->part($this->label('request_body'), $contentType)
@@ -208,7 +209,7 @@ final class ReferenceRenderer
     {
         $groups = ['path' => [], 'query' => [], 'header' => [], 'cookie' => []];
 
-        foreach ($this->parameterList($operation) as $parameter) {
+        foreach ($this->operations->parameters($operation) as $parameter) {
             $schema   = (array) ($parameter['schema'] ?? []);
             $describe = $this->schemas->describe($schema);
 
@@ -236,53 +237,6 @@ final class ReferenceRenderer
     }
 
     /**
-     * @param  array<string, mixed>             $operation
-     * @return array<int, array<string, mixed>>
-     */
-    private function parameterList(array $operation): array
-    {
-        $parameters = [];
-
-        foreach ((array) $operation['parameters'] as $parameter) {
-            $parameter = $this->document->resolve((array) $parameter);
-
-            // The operation's own one replaces the path's.
-            if (is_string($parameter['name'] ?? null)) {
-                $parameters[($parameter['in'] ?? '').':'.$parameter['name']] = $parameter;
-            }
-        }
-
-        return array_values($parameters);
-    }
-
-    /**
-     * A body's or a response's content to show: JSON when there is some.
-     *
-     * @param  array<string, mixed>                           $node
-     * @return array{0: string, 1: array<string, mixed>|null}
-     */
-    private function content(array $node): array
-    {
-        $content = (array) ($this->document->resolve($node)['content'] ?? []);
-
-        if ($content === []) {
-            return ['application/json', null];
-        }
-
-        $type = (string) array_key_first($content);
-
-        foreach (array_keys($content) as $candidate) {
-            if (str_contains((string) $candidate, 'json')) {
-                $type = (string) $candidate;
-
-                break;
-            }
-        }
-
-        return [$type, (array) $content[$type]];
-    }
-
-    /**
      * @param  array<string, mixed>        $operation
      * @return array{0: string, 1: string} the list, and the examples
      */
@@ -293,7 +247,7 @@ final class ReferenceRenderer
 
         foreach ((array) ($operation['responses'] ?? []) as $status => $response) {
             $response       = $this->document->resolve((array) $response);
-            [$type, $media] = $this->content($response);
+            [$type, $media] = $this->operations->content($response);
             $fields         = $media !== null ? $this->schemas->fields((array) ($media['schema'] ?? []), 'writeOnly') : [];
             $head           = '<span class="kx-api-status" data-status="'.e(substr((string) $status, 0, 1)).'">'.e((string) $status).'</span>'
                 // Said by the document, else by the status itself ("OK").
@@ -302,14 +256,10 @@ final class ReferenceRenderer
                 ? '<details class="kx-api-response"><summary>'.$head.'</summary>'.$this->fields($fields).'</details>'
                 : '<div class="kx-api-response">'.$head.'</div>';
 
-            if ($media !== null && str_contains($type, 'json')) {
-                $example = $this->schemas->mediaExample($media, 'writeOnly');
-                $json    = (string) json_encode($example, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
+            $example = $this->operations->responseExample($type, $media);
 
-                // An object nobody described: `{}` would say it comes empty.
-                if ($example !== null && $json !== '{}') {
-                    $fences[] = [(string) $status, 'json', $json];
-                }
+            if ($example !== null) {
+                $fences[] = [(string) $status, 'json', $example];
             }
         }
 
@@ -329,110 +279,12 @@ final class ReferenceRenderer
             return '';
         }
 
-        $request = $this->request($operation, $contentType, $media);
+        $request = $this->operations->request($operation, $contentType, $media);
         $fences  = array_map(static fn (RequestSample $sample): array => [$sample->label(), $sample->language(), $sample->code($request)], $this->samples);
 
         // The language chosen in one request is the one shown in all.
         return '<p class="kx-api-code-title">'.e($this->label('example_request')).'</p>'
             .str_replace('class="kx-code-group"', 'class="kx-code-group" data-kx-sync', $this->fences($fences));
-    }
-
-    /**
-     * @param array<string, mixed>      $operation
-     * @param array<string, mixed>|null $media
-     */
-    private function request(array $operation, string $contentType, ?array $media): SampleRequest
-    {
-        $url   = $this->document->baseUrl().$operation['path'];
-        $query = [];
-
-        foreach ($this->parameterList($operation) as $parameter) {
-            if (($parameter['in'] ?? null) !== 'query' || empty($parameter['required'])) {
-                continue;
-            }
-
-            $value   = $parameter['example'] ?? $this->schemas->example((array) ($parameter['schema'] ?? []));
-            $query[] = $parameter['name'].'='.rawurlencode(is_scalar($value) ? (is_bool($value) ? ($value ? '1' : '0') : (string) $value) : 'value');
-        }
-
-        $schema = (array) ($media['schema'] ?? []);
-        $files  = [];
-        $body   = null;
-
-        if ($media !== null) {
-            $body  = json_decode((string) json_encode($this->schemas->mediaExample($media, 'readOnly')), true);
-            $files = $this->files($schema);
-        }
-
-        $bodyType = match (true) {
-            str_contains($contentType, 'multipart')       => SampleRequest::MULTIPART,
-            str_contains($contentType, 'form-urlencoded') => SampleRequest::FORM,
-            default                                       => SampleRequest::JSON,
-        };
-        $headers = ['Accept' => str_contains($contentType, 'json') ? $contentType : 'application/json'];
-
-        // A form's content type (with its boundary) is set by the client.
-        if ($body !== null && $bodyType === SampleRequest::JSON) {
-            $headers['Content-Type'] = $contentType;
-        }
-
-        [$header, $prefix, $variable] = $this->credential($operation);
-
-        return new SampleRequest(
-            method: strtoupper((string) $operation['method']),
-            url: $url.($query !== [] ? '?'.implode('&', $query) : ''),
-            headers: $headers,
-            body: $body,
-            bodyType: $bodyType,
-            files: $bodyType === SampleRequest::JSON ? [] : $files,
-            credentialHeader: $header,
-            credentialPrefix: $prefix,
-            credentialVariable: $variable,
-        );
-    }
-
-    /**
-     * The names of a form's file fields, nested ones as a form sends them.
-     *
-     * @param  array<string, mixed> $schema
-     * @return array<int, string>
-     */
-    private function files(array $schema, string $parent = '', int $depth = 0): array
-    {
-        $files = [];
-
-        foreach ((array) ($this->schemas->schema($schema)['properties'] ?? []) as $name => $property) {
-            $name     = $parent === '' ? (string) $name : "{$parent}[{$name}]";
-            $property = $this->schemas->schema((array) $property);
-
-            if ($this->schemas->isFile($property)) {
-                $files[] = isset($property['items']) ? "{$name}[0]" : $name;
-            } elseif ($depth < 3) {
-                array_push($files, ...$this->files($property, $name, $depth + 1));
-            }
-        }
-
-        return $files;
-    }
-
-    /**
-     * The header the operation's first authentication goes in.
-     *
-     * @param  array<string, mixed>                        $operation
-     * @return array{0: string|null, 1: string, 2: string}
-     */
-    private function credential(array $operation): array
-    {
-        $scheme = $this->document->securityFor($operation)[0] ?? [];
-        $type   = $scheme['type']                             ?? null;
-        $http   = strtolower((string) ($scheme['scheme'] ?? ''));
-
-        return match (true) {
-            $type === 'http' && $http === 'basic'                                                     => ['Authorization', 'Basic ', 'API_CREDENTIALS'],
-            $type === 'http', $type === 'oauth2', $type === 'openIdConnect'                           => ['Authorization', 'Bearer ', 'API_TOKEN'],
-            $type === 'apiKey' && ($scheme['in'] ?? null) === 'header' && isset($scheme['parameter']) => [(string) $scheme['parameter'], '', 'API_KEY'],
-            default                                                                                   => [null, '', 'API_TOKEN'],
-        };
     }
 
     /**

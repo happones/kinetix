@@ -1071,6 +1071,14 @@ return [
             // or a class of yours (Docs\OpenApi\Samples\RequestSample).
             'samples' => ['curl', 'php', 'javascript'],
 
+            // What readers can download: a Postman collection, the OpenAPI
+            // document. An empty list turns the button and its URLs off.
+            'downloads' => ['postman', 'openapi'],
+
+            // Callback given the collection (an array) and its section,
+            // returning the one to send: add scripts, variables, folders…
+            'postman' => null,
+
             // Scramble's document is written again when one of these files
             // or folders changes (paths from the project root).
             'watch' => ['app', 'routes', 'database/migrations', 'composer.lock'],

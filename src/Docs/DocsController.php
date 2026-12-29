@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Docs;
 
+use Happones\Kinetix\Docs\OpenApi\Exports\ReferenceExports;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -14,7 +16,8 @@ use Inertia\Response;
  * The docs pages: `/{prefix}` opens the first section, `/{prefix}/{section}`
  * its landing page (or its first page), `/{prefix}/{section}/{page}` a page,
  * all rendered into the host's `docs.view` page, which mounts `<KinetixDocs>`.
- * `/{prefix}/search.json` feeds the search box.
+ * `/{prefix}/search.json` feeds the search box, and an API reference is also
+ * `/{prefix}/{section}/postman.json` and `openapi.json`.
  */
 class DocsController
 {
@@ -57,6 +60,29 @@ class DocsController
         return $this->render($request, $section, $page ?? abort(404));
     }
 
+    /**
+     * An API reference as a file: `/docs/api/postman.json`, `openapi.json`.
+     */
+    public function download(Request $request, ReferenceExports $exports): HttpResponse
+    {
+        $section = (string) $request->route('section');
+        $format  = (string) $request->route('format');
+
+        // Whoever can't open the section isn't told there is a file of it.
+        abort_unless($this->docs()->readable($section) && in_array($format, $exports->formats($section), true), 404);
+
+        $file = $exports->make($section, $format, request: $request);
+
+        abort_if($file === null, 404);
+
+        return response($file['content'], 200, [
+            'Content-Type'           => 'application/json',
+            'Content-Disposition'    => 'attachment; filename="'.$file['name'].'"',
+            'Vary'                   => 'Accept-Language, Cookie',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function search(Request $request): JsonResponse
     {
         $locale = $this->docs()->locale();
@@ -85,7 +111,7 @@ class DocsController
                     'url'    => $this->docs()->url($each->key),
                     'active' => $each->key === $section->key,
                 ], $this->docs()->readableSections())),
-                'section'    => ['key' => $section->key, 'title' => $section->title],
+                'section'    => ['key' => $section->key, 'title' => $section->title, 'downloads' => $this->downloads($section)],
                 'navigation' => $this->navigation($section, $page),
                 'page'       => [
                     'slug'        => $page->slug,
@@ -115,6 +141,17 @@ class DocsController
             'description' => $page->description !== '' ? $page->description : $section->description,
             'url'         => $request->url(),
         ]]);
+    }
+
+    /**
+     * @return array<int, array{format: string, url: string}>
+     */
+    protected function downloads(DocsSection $section): array
+    {
+        return array_map(fn (string $format): array => [
+            'format' => $format,
+            'url'    => route(config('kinetix.docs.routes.name', 'docs.').'download', ['section' => $section->key, 'format' => $format], false),
+        ], app(ReferenceExports::class)->formats($section->key));
     }
 
     /**

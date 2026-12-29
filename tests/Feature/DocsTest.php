@@ -113,7 +113,7 @@ class DocsTest extends TestCase
         $response = $this->inertia('/docs/guide/configure')->assertOk();
 
         $response->assertJsonPath('component', 'Kinetix/Docs');
-        $response->assertJsonPath('props.docs.section', ['key' => 'guide', 'title' => 'Guide']);
+        $response->assertJsonPath('props.docs.section', ['key' => 'guide', 'title' => 'Guide', 'downloads' => []]);
         $response->assertJsonPath('props.docs.sections.0', ['key' => 'guide', 'title' => 'Guide', 'url' => '/docs/guide', 'active' => true]);
         $response->assertJsonPath('props.docs.navigation.0.title', '');
         $response->assertJsonPath('props.docs.navigation.1.title', 'Basics');

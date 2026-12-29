@@ -59,14 +59,17 @@ language):
 
 ### Apply the locale on every request
 
-Add the `kinetix.locale` middleware to your **web** group so each page renders in
-the selected language:
+Add the `kinetix.locale` middleware to your **web** group, **before**
+`HandleInertiaRequests`. After it, the server answers in the selected language but
+shares the previous one, and a page can show both. `kinetix:doctor` warns about it:
 
 ```php
 // bootstrap/app.php
 ->withMiddleware(function (Middleware $middleware) {
     $middleware->web(append: [
+        // Before Inertia: it shares the language with the page.
         \Happones\Kinetix\Locale\Middleware\SetKinetixLocale::class,
+        \App\Http\Middleware\HandleInertiaRequests::class,
     ]);
 })
 ```

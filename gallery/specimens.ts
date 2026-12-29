@@ -77,7 +77,14 @@ const apiReferenceDocs = (
         { key: 'guide', title: 'Guide', url: '/docs/guide', active: false },
         { key: 'api', title: 'Acme API', url: '/docs/api', active: true },
     ],
-    section: { key: 'api', title: 'Acme API' },
+    section: {
+        key: 'api',
+        title: 'Acme API',
+        downloads: [
+            { format: 'postman', url: '/docs/api/postman.json' },
+            { format: 'openapi', url: '/docs/api/openapi.json' },
+        ],
+    },
     navigation: [
         {
             title: '',

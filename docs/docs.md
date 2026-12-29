@@ -260,6 +260,7 @@ A file is published whole unless you give it an `include` or `exclude`.
         'title'    => 'API v1',         // default: the document's title
         'group'    => 'Endpoints',      // menu heading over the resources
         'locale'   => 'en',             // the language it's written in; default: docs.fallback_locale
+        'downloads' => ['postman'],     // default: docs.reference.downloads
         'can'      => 'read-api-docs',  // default: everyone the docs' middleware lets in
         'samples'  => ['curl', 'php'],  // default: docs.reference.samples
     ],
@@ -299,6 +300,49 @@ class GoSample implements RequestSample
 ```php
 'reference' => ['samples' => ['curl', 'php', GoSample::class]],
 ```
+
+### Downloads: Postman and OpenAPI
+
+Every page of the section has a **Download** menu with two files, written from
+the same document as the pages:
+
+- **Postman collection** (`/docs/api/postman.json`, format v2.1): a folder per
+  resource, each endpoint with its parameters, body and example responses, in the
+  reader's language.
+- **OpenAPI document** (`/docs/api/openapi.json`).
+
+The collection has the variables `base_url` and, depending on how your API
+authenticates, `token`, `username` and `password`, or `api_key`. **The credentials
+are always empty**: the reader fills them in, in their own tool. So are the ids in
+an address (`:product`) your document gives no example of, so running the whole
+collection doesn't delete somebody's first record. Importing the file again
+updates the same collection.
+
+```php
+'reference' => [
+    'downloads' => ['postman', 'openapi'], // an empty list turns them off
+    'postman'   => [App\Docs\Collection::class, 'change'],
+],
+```
+
+`downloads` can also go in one section (`'downloads' => false`). `postman` is a
+callable array given the collection and the section's key, returning the collection
+to send: a place to add scripts, variables or folders.
+
+- The files carry only what the pages publish: the paths you list, the schemas
+  they use and the first server. Webhooks and `x-` extensions are left out.
+- A section with `can` gives its files to whoever has the ability, and a 404 to
+  the rest. A tool that imports from the address needs a public section.
+
+To write a file yourself, for a repository or a pipeline:
+
+```bash
+php artisan kinetix:docs-export api --output=postman/api.json
+php artisan kinetix:docs-export api --format=openapi --language=es
+```
+
+Without `--output` the JSON is printed. The section can be left out when there is
+only one.
 
 ### Other languages
 
@@ -414,6 +458,8 @@ without JavaScript, the same values reach your root Blade view as
     'openapi'      => [],               // ['api' => 'openapi.json'], see API reference
     'reference'    => [
         'samples' => ['curl', 'php', 'javascript'],
+        'downloads' => ['postman', 'openapi'],
+        'postman' => null,
         'watch'   => ['app', 'routes', 'database/migrations', 'composer.lock'],
     ],
     'edit_url'     => null,

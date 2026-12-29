@@ -39,6 +39,7 @@ use Happones\Kinetix\Commands\ConfidentialEncryptExistingCommand;
 use Happones\Kinetix\Commands\ConfidentialRotateKeyCommand;
 use Happones\Kinetix\Commands\DispatchDueReportSchedulesCommand;
 use Happones\Kinetix\Commands\DocsCheckCommand;
+use Happones\Kinetix\Commands\DocsExportCommand;
 use Happones\Kinetix\Commands\DocsTranslateCommand;
 use Happones\Kinetix\Commands\DoctorCommand;
 use Happones\Kinetix\Commands\ExportsPruneCommand;
@@ -96,6 +97,7 @@ use Happones\Kinetix\Dismissals\KinetixDismissals;
 use Happones\Kinetix\Docs\DocsController;
 use Happones\Kinetix\Docs\DocsManager;
 use Happones\Kinetix\Docs\OpenApi\ApiReferences;
+use Happones\Kinetix\Docs\OpenApi\Exports\ReferenceExports;
 use Happones\Kinetix\Docs\OpenApi\ScrambleSource;
 use Happones\Kinetix\Entitlements\EntitlementRegistry;
 use Happones\Kinetix\Entitlements\Middleware\EnsureEntitled;
@@ -580,6 +582,7 @@ class KinetixServiceProvider extends ServiceProvider
                 MakeDocsPageCommand::class,
                 DocsCheckCommand::class,
                 DocsTranslateCommand::class,
+                DocsExportCommand::class,
                 HelpScreenshotsCommand::class,
                 HelpStatusCommand::class,
                 MakeActionCommand::class,
@@ -1615,6 +1618,7 @@ class KinetixServiceProvider extends ServiceProvider
     protected function registerDocs(): void
     {
         $this->app->scoped(DocsManager::class);
+        $this->app->scoped(ReferenceExports::class);
         $this->app->scoped(ApiReferences::class, static fn (): ApiReferences => new ApiReferences(
             app(ScrambleSource::class),
             static fn () => config('kinetix.docs.cache.enabled', true) ? Cache::store(config('kinetix.docs.cache.store') ?: null) : null,
@@ -1641,6 +1645,9 @@ class KinetixServiceProvider extends ServiceProvider
                 Route::get('{section}', [DocsController::class, 'section'])
                     ->where('section', '[\w\-]+')
                     ->name('section');
+                Route::get('{section}/{format}.json', [DocsController::class, 'download'])
+                    ->where(['section' => '[\w\-]+', 'format' => implode('|', ReferenceExports::FORMATS)])
+                    ->name('download');
                 Route::get('{section}/{page}', [DocsController::class, 'show'])
                     ->where(['section' => '[\w\-]+', 'page' => '[\w\-.]+'])
                     ->name('show');

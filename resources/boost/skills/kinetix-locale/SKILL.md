@@ -111,11 +111,15 @@ A `KinetixNumberField` mounted by hand keeps its default unless its config has a
 
 ## Apply the locale per request
 
-Add the always-aliased middleware to the **web** group:
+Add the always-aliased middleware to the **web** group, BEFORE
+`HandleInertiaRequests` (after it, Inertia shares the previous language):
 
 ```php
 // bootstrap/app.php
-$middleware->web(append: [\Happones\Kinetix\Locale\Middleware\SetKinetixLocale::class]);
+$middleware->web(append: [
+    \Happones\Kinetix\Locale\Middleware\SetKinetixLocale::class,
+    \App\Http\Middleware\HandleInertiaRequests::class,
+]);
 ```
 
 ## Persist across devices (optional)

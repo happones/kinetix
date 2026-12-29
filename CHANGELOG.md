@@ -13,6 +13,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.339.0] - 2026-12-29
+
+### Added
+
+- **Docs, API reference:** a Download menu with a **Postman collection** and the **OpenAPI document**. The collection has a folder per resource, variables for the address and the credentials (always empty), bodies and example responses, in the reader's language. The files carry only what the pages publish, and follow the section's `can` **(published)**.
+- **Docs, API reference:** `kinetix:docs-export` writes either file from the console, for a repository or a pipeline.
+- **Docs, API reference:** `docs.reference.downloads` (and `downloads` per section) to choose the files or turn them off, and `docs.reference.postman` to change the collection before it's sent.
+- **Doctor:** warns when the selected language is applied after Inertia has shared the page's.
+
+### Fixed
+
+- **Docs, API reference:** the examples ask for the type the endpoint answers with. A `GET` of a JSON:API asked for `application/json`, which those APIs refuse with a 406.
+- **Locale:** the installation steps put `SetKinetixLocale` after `HandleInertiaRequests`, so a page could show two languages. If yours is there, move it before, in `bootstrap/app.php`.
+
+The downloads are on by default for the API references you already publish. To get the menu: `php artisan kinetix:upgrade`, or re-publish the components and the translations (`--tag=kinetix-components --force`, `--tag=kinetix-translations --force`), and rebuild your frontend. If you cache your routes, cache them again. See [Downloads](docs/docs.md#downloads-postman-and-openapi).
+
 ## [0.338.0] - 2026-12-29
 
 ### Added

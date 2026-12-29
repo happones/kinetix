@@ -2456,9 +2456,16 @@ export interface KinetixDocsPage {
 }
 
 /** The `docs` prop DocsController hands the host's docs page. */
+/** A file of an API reference: a Postman collection or an OpenAPI document. */
+export interface KinetixDocsDownload {
+    format: 'postman' | 'openapi';
+    url: string;
+}
+
 export interface KinetixDocsPayload {
     sections: KinetixDocsSection[];
-    section: { key: string; title: string };
+    /** `downloads`: an API reference's files, on each of its pages. */
+    section: { key: string; title: string; downloads?: KinetixDocsDownload[] };
     navigation: KinetixDocsNavGroup[];
     page: KinetixDocsPage;
     previous: KinetixDocsLink | null;
