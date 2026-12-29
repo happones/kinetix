@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue';
 import { computed, onMounted, useId } from 'vue';
-import { useI18n } from 'vue-i18n';
 import type {
     IntegrationLogFilters,
     IntegrationLogTab,
 } from '@/composables/useKinetixIntegrationLogs';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
+import { useKinetixText } from '@/composables/useKinetixText';
 import { useKinetixWebhooks } from '@/composables/useKinetixWebhooks';
 import type { KinetixSelectOption } from '@/types/kinetix';
 import KinetixLabel from '../KinetixLabel.vue';
@@ -25,7 +25,7 @@ const emit = defineEmits<{
     (e: 'clear'): void;
 }>();
 
-const { t } = useI18n();
+const { t } = useKinetixText();
 const id = useId();
 const { endpoints, load: loadEndpoints } = useKinetixWebhooks();
 

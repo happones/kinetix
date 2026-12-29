@@ -75,6 +75,7 @@ endpoint with `kinetix.module_middleware.developers`.
 | `sectionParam` | `section` | The query param naming the open tab; `false` turns it off |
 | `logParam` | `log` | The query param naming the open log; `false` turns it off |
 | `referenceUrl` | `null` | A link to your API reference. Unset, it is the first [OpenAPI section](/docs) of the Docs module; `false` hides it |
+| `labels` | `null` | [Texts of this screen](/wording#one-use-of-a-component) in place of Kinetix's, by key. They reach every tab |
 
 With both params on, `?section=logs&log=api-9` opens that request: a link you
 can send to someone in the same team.

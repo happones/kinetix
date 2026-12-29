@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import {
     buttonVariants,
     inputClass,
 } from '@/composables/useKinetixShadcnVariants';
+import { useKinetixText } from '@/composables/useKinetixText';
+import type { KinetixLabels } from '@/composables/useKinetixText';
 import { useKinetixTokens } from '@/composables/useKinetixTokens';
 import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
 import type { KinetixToken } from '@/types/kinetix';
@@ -19,7 +20,12 @@ import KinetixLabel from './KinetixLabel.vue';
  * token with a chosen set of scopes, reveal the plaintext value exactly once,
  * and revoke. Requires the User model to use Laravel\Sanctum\HasApiTokens.
  */
-const { t } = useI18n();
+const props = defineProps<{
+    /** Texts of this use in place of Kinetix's, by key (`token_name_placeholder`). */
+    labels?: KinetixLabels | null;
+}>();
+
+const { t } = useKinetixText(() => props.labels);
 const { tokens, scopes, defaultScopes, load, create, remove } =
     useKinetixTokens();
 

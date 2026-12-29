@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n';
 import { statusClass, useKinetixLogTime } from '@/composables/kinetixLogFormat';
+import { useKinetixText } from '@/composables/useKinetixText';
 import type { KinetixWebhookLog } from '@/types/kinetix';
 
 defineProps<{
@@ -10,7 +10,7 @@ defineProps<{
 
 const emit = defineEmits<{ (e: 'select', log: KinetixWebhookLog): void }>();
 
-const { t } = useI18n();
+const { t } = useKinetixText();
 const formatTime = useKinetixLogTime();
 </script>
 

@@ -2,7 +2,6 @@
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { computed, ref, useId, watch } from 'vue';
 import type { Component } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { kinetixFailureMessage } from '@/composables/kinetixThrottle';
 import { useKinetixIntegrationLogs } from '@/composables/useKinetixIntegrationLogs';
@@ -13,6 +12,8 @@ import {
     writeQueryParams,
 } from '@/composables/useKinetixQueryParam';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
+import { useKinetixText } from '@/composables/useKinetixText';
+import type { KinetixLabels } from '@/composables/useKinetixText';
 import type {
     KinetixApiLog,
     KinetixChannelWebhookLog,
@@ -57,6 +58,8 @@ const props = withDefaults(
         logParam?: string | false;
         /** A log (`api-9`) or a feed (`api`) to open first, over the URL's. */
         initialLog?: string | null;
+        /** Texts of this use in place of Kinetix's, by key (`logs_search`). */
+        labels?: KinetixLabels | null;
     }>(),
     {
         only: null,
@@ -64,10 +67,11 @@ const props = withDefaults(
         layout: 'modal',
         logParam: 'log',
         initialLog: null,
+        labels: null,
     },
 );
 
-const { t } = useI18n();
+const { t } = useKinetixText(() => props.labels);
 const filtersOpen = ref(false);
 const filtersId = useId();
 const isWide = useKinetixMediaQuery('(min-width: 1024px)');

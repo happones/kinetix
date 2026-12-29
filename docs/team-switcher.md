@@ -156,6 +156,10 @@ translation keys or plain strings:
 ],
 ```
 
+That names the switcher only. To rename "team" in every Kinetix text, set
+[`kinetix.translations.terms`](/wording#what-you-call-a-team); the switcher
+follows it while `labels` keeps its defaults.
+
 The `#create` slot receives it as `label`, so your own create item says the
 same.
 

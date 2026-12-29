@@ -42,6 +42,7 @@ use Happones\Kinetix\Support\KinetixSchedule;
 use Happones\Kinetix\Support\KinetixSharedProps;
 use Happones\Kinetix\Support\KinetixTeams;
 use Happones\Kinetix\Support\KinetixThrottle;
+use Happones\Kinetix\Support\KinetixWording;
 use Happones\Kinetix\Support\ModuleAccess;
 use Happones\Kinetix\Support\PublishedFiles;
 use Happones\Kinetix\Support\TailwindSourceExclusions;
@@ -118,6 +119,7 @@ class DoctorCommand extends Command
         $this->checkApiLogUserAgent();
         $this->checkLogDetailColumns();
         $this->checkChannelWebhookLog();
+        $this->checkWording();
         $this->checkSchedule();
         $this->checkIndexes();
         $this->checkWebhookSecrets();
@@ -1765,6 +1767,33 @@ class DoctorCommand extends Command
 
         $this->warn_('Channels', 'the webhook log is on but the kinetix_channel_webhook_logs table is missing, so nothing is logged',
             'Run: php artisan vendor:publish --tag=kinetix-channels-migrations && php artisan migrate');
+    }
+
+    /** The app's own words reach the screens only once they are published. */
+    protected function checkWording(): void
+    {
+        foreach (File::directories(dirname(__DIR__, 2).'/resources/lang') as $directory) {
+            $locale    = basename($directory);
+            $published = lang_path("{$locale}/kinetix.php");
+
+            if (! File::exists($published)) {
+                continue;
+            }
+
+            [$lines, $problems] = KinetixWording::lines($locale);
+
+            foreach ($problems as $problem) {
+                $this->warn_('Translations', $problem, 'See docs/wording.md.');
+            }
+
+            $current = File::getRequire($published);
+            $stale   = array_filter($lines, static fn (string $text, string $key): bool => ($current[$key] ?? null) !== $text, ARRAY_FILTER_USE_BOTH);
+
+            if ($stale !== []) {
+                $this->warn_('Translations', count($stale)." of your own texts aren't in lang/{$locale}/kinetix.php yet",
+                    'Run: php artisan kinetix:upgrade');
+            }
+        }
     }
 
     /** The logs leave these out until their columns are there. */

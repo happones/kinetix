@@ -440,6 +440,20 @@ describe('KinetixIntegrationLogs, split', () => {
         expect(wrapper!.text()).toContain('/api/v1/orders');
     });
 
+    it('takes the texts of this use, down to the sections', async () => {
+        window.history.replaceState(null, '', '/developers?section=tokens');
+        await open(KinetixDevelopers, {
+            labels: {
+                tokens_title: 'Llaves',
+                token_name_placeholder: 'p. ej. ERP',
+            },
+        });
+        expect(tabs()).toContain('Llaves');
+        await button('token_add').trigger('click');
+
+        expect(wrapper!.get('input[placeholder="p. ej. ERP"]')).toBeTruthy();
+    });
+
     it.each([
         ['the network', new TypeError('Failed to fetch')],
         ['the server', Object.assign(new Error('Oops'), { status: 500 })],

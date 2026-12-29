@@ -130,6 +130,8 @@ import KinetixWebhookManager from '@/components/kinetix/KinetixWebhookManager.vu
 The **signing secret is shown exactly once** (on create and rotate) and never
 returned again.
 
+Its texts can be [changed](/wording) with the `labels` prop or in the whole app.
+
 ---
 
 ## 3. Verifying signatures (customer side)

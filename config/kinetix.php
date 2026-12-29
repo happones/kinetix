@@ -139,7 +139,7 @@ return [
         'transaction_per_row' => (bool) env('KINETIX_IMPORT_TRANSACTION_PER_ROW', true),
     ],
 
-    // ── Published translations ───────────────────────────────── docs: locale
+    // ── Published translations ───────────────────────────────── docs: locale, wording
     'translations' => [
         // Locales `--tag=kinetix-translations` publishes (and kinetix:upgrade
         // refreshes). null = all. Env: KINETIX_TRANSLATION_LOCALES=en,es
@@ -149,6 +149,14 @@ return [
         // compiles per-locale files must mirror its flags here.
         'vue_i18n_options' => [
             // '--multi-locales' => true,
+        ],
+
+        // What the app calls a team, and the staff who answer conversations.
+        // null = as shipped | 'organization', 'company', 'business' or
+        // 'workspace' | your word per locale. Publish the translations after.
+        'terms' => [
+            'team'  => null, // ['es' => ['one' => 'negocio', 'many' => 'negocios', 'gender' => 'm']]
+            'staff' => null,
         ],
     ],
 

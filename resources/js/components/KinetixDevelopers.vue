@@ -3,7 +3,6 @@ import { usePage } from '@inertiajs/vue3';
 import { ExternalLink } from '@lucide/vue';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import { computed, onMounted, ref, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
 import { parseLogReference } from '@/composables/useKinetixIntegrationLogs';
 import type { IntegrationLogTab } from '@/composables/useKinetixIntegrationLogs';
@@ -16,6 +15,8 @@ import {
     tabsListClass,
     tabsTriggerClass,
 } from '@/composables/useKinetixShadcnVariants';
+import { useKinetixText } from '@/composables/useKinetixText';
+import type { KinetixLabels } from '@/composables/useKinetixText';
 import type {
     KinetixDevelopersAccess,
     KinetixSharedProps,
@@ -47,16 +48,19 @@ const props = withDefaults(
         logParam?: string | false;
         /** The API reference's URL, over the Docs module's; `false` hides it. */
         referenceUrl?: string | false | null;
+        /** Texts of this screen in place of Kinetix's, by key; they reach every section. */
+        labels?: KinetixLabels | null;
     }>(),
     {
         sections: () => ['overview', 'tokens', 'webhooks', 'logs'],
         sectionParam: 'section',
         logParam: 'log',
         referenceUrl: null,
+        labels: null,
     },
 );
 
-const { t } = useI18n();
+const { t } = useKinetixText(() => props.labels);
 const page = usePage<KinetixSharedProps>();
 
 const access = ref<KinetixDevelopersAccess | null>(null);

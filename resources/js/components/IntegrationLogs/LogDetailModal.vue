@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n';
+import { useKinetixText } from '@/composables/useKinetixText';
 import type {
     KinetixApiLog,
     KinetixChannelWebhookLog,
@@ -22,7 +22,7 @@ const emit = defineEmits<{
     (e: 'attempt', log: KinetixWebhookLog): void;
 }>();
 
-const { t } = useI18n();
+const { t } = useKinetixText();
 </script>
 
 <template>

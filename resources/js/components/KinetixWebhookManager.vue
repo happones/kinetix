@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { kinetixFailureMessage } from '@/composables/kinetixThrottle';
 import {
@@ -8,6 +7,8 @@ import {
     inputClass,
 } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixStatusColor } from '@/composables/useKinetixStatusColor';
+import { useKinetixText } from '@/composables/useKinetixText';
+import type { KinetixLabels } from '@/composables/useKinetixText';
 import { useKinetixWebhooks } from '@/composables/useKinetixWebhooks';
 import type {
     KinetixWebhookEndpoint,
@@ -22,7 +23,12 @@ import KinetixBadge from './primitives/KinetixBadge.vue';
  * events, rotate the secret, send a test event, and inspect delivery logs. Gate
  * it behind the `webhooks.manage` ability where you mount it.
  */
-const { t } = useI18n();
+const props = defineProps<{
+    /** Texts of this use in place of Kinetix's, by key (`webhooks_title`). */
+    labels?: KinetixLabels | null;
+}>();
+
+const { t } = useKinetixText(() => props.labels);
 const {
     endpoints,
     availableEvents,

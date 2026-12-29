@@ -125,7 +125,7 @@ Each module ships with a dedicated `docs/<feature>.md` guide, translations
   [Confidential Fields](docs/confidential.md), [Accessibility](docs/accessibility.md),
   [Cookie Consent](docs/cookie-consent.md).
 - **Configuration & localization** — [Settings](docs/settings.md),
-  [Locale](docs/locale.md), [Timezone Picker](docs/timezone-picker.md).
+  [Locale](docs/locale.md), [Your own words](docs/wording.md), [Timezone Picker](docs/timezone-picker.md).
 
 ---
 

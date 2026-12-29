@@ -287,6 +287,8 @@ To put it next to the tokens and the webhooks, use the
   locale, like the rest of the page. `useKinetixLogTime()` from
   `@/composables/kinetixLogFormat` formats them the same way on your own
   pages.
+- **Texts** can be [changed](/wording) with the `labels` prop or in the whole
+  app.
 
 Each feed enforces its own gate server-side (`webhooks.manage` /
 `viewKinetixApiLogs`); mount the component behind the same check for a clean

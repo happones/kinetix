@@ -2,7 +2,6 @@
 import { usePage } from '@inertiajs/vue3';
 import { ArrowRight } from '@lucide/vue';
 import { computed, onBeforeUnmount, reactive, ref, useId, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
 import {
     KINETIX_SUPERSEDED,
     createKinetixLatest,
@@ -11,6 +10,7 @@ import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
 import { INTEGRATION_LOG_FEEDS } from '@/composables/useKinetixIntegrationLogs';
 import type { IntegrationLogTab } from '@/composables/useKinetixIntegrationLogs';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
+import { useKinetixText } from '@/composables/useKinetixText';
 import type {
     KinetixApiLog,
     KinetixChannelWebhookLog,
@@ -31,7 +31,7 @@ const emit = defineEmits<{
     (e: 'open', target: string): void;
 }>();
 
-const { t } = useI18n();
+const { t } = useKinetixText();
 const page = usePage<KinetixSharedProps>();
 const periodId = useId();
 

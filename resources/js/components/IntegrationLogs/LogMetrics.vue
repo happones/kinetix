@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
 import {
     KINETIX_SUPERSEDED,
     createKinetixLatest,
@@ -10,6 +9,7 @@ import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
 import { INTEGRATION_LOG_FEEDS } from '@/composables/useKinetixIntegrationLogs';
 import type { IntegrationLogTab } from '@/composables/useKinetixIntegrationLogs';
 import { useKinetixRegion } from '@/composables/useKinetixRegion';
+import { useKinetixText } from '@/composables/useKinetixText';
 import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
 import type {
     KinetixLogMetrics,
@@ -27,7 +27,7 @@ const props = defineProps<{
     range: KinetixLogMetrics['range'];
 }>();
 
-const { t } = useI18n();
+const { t } = useKinetixText();
 const page = usePage<KinetixSharedProps>();
 const { formatNumber } = useKinetixRegion();
 const zoned = useKinetixZonedTime();

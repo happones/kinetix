@@ -13,6 +13,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.335.0] - 2026-12-29
+
+### Added
+
+- **Translations:** `kinetix.translations.terms.team` says what your app calls a team, in every Kinetix text and with its grammar ("Nueva organización", "este negocio"): `organization`, `company`, `business` or `workspace` in the 8 locales, or your own word per locale. `terms.staff` does the same for the people who answer in the inbox and the flows.
+- **Translations:** any Kinetix text can be changed in `lang/vendor/kinetix/{locale}/kinetix.php`. Both are written into the published translations on every publish, so `--force` and `kinetix:upgrade` keep them.
+- **Developers screen, tokens, webhooks and integration logs:** a `labels` prop changes the texts of one use, placeholders included, and reaches the components inside. `useKinetixText()` lets your own wrappers do the same **(published)**.
+- **Doctor:** warns about a word or a text that can't be applied, or isn't published yet.
+
+### Changed
+
+- **Translations:** five German texts say "Mitglied des Teams" where they had a compound ("Teammitglied"), so the word can be changed **(published)**.
+- **Translations:** if your app already has `lang/vendor/kinetix/{locale}/kinetix.php`, its texts now reach the published translations too. Review it before you publish.
+
+### Fixed
+
+- `kinetix:upgrade` refreshes the translations of an app that publishes only its own locales (`kinetix.translations.locales`) and has no English copy.
+
+To get it: `php artisan kinetix:upgrade`, or re-publish the components and the translations (`--tag=kinetix-components --force`, `--tag=kinetix-translations --force`), and rebuild your frontend. See [Your own words](docs/wording.md).
+
 ## [0.334.1] - 2026-12-28
 
 ### Fixed

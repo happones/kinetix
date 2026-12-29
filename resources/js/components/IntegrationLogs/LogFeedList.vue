@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { statusClass, useKinetixLogTime } from '@/composables/kinetixLogFormat';
+import { useKinetixText } from '@/composables/useKinetixText';
 import type {
     KinetixApiLog,
     KinetixChannelWebhookLog,
@@ -22,7 +22,7 @@ const emit = defineEmits<{
     (e: 'select', log: Log): void;
 }>();
 
-const { t } = useI18n();
+const { t } = useKinetixText();
 const formatTime = useKinetixLogTime();
 
 const rows = computed(() =>

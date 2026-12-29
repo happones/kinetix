@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ListFilter, RefreshCw } from '@lucide/vue';
-import { useI18n } from 'vue-i18n';
 import { INTEGRATION_LOG_FEEDS } from '@/composables/useKinetixIntegrationLogs';
 import type {
     IntegrationLogResult,
@@ -10,6 +9,7 @@ import {
     buttonVariants,
     inputClass,
 } from '@/composables/useKinetixShadcnVariants';
+import { useKinetixText } from '@/composables/useKinetixText';
 import { cn } from '../primitives/cn';
 import KinetixTooltip from '../primitives/KinetixTooltip.vue';
 
@@ -33,7 +33,7 @@ const emit = defineEmits<{
     (e: 'refresh'): void;
 }>();
 
-const { t } = useI18n();
+const { t } = useKinetixText();
 
 const RESULTS: IntegrationLogResult[] = ['all', 'success', 'failed'];
 </script>

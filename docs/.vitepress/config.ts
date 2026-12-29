@@ -142,6 +142,7 @@ export default withMermaid(
           { text: "Icons", link: "/icons" },
           { text: "Accessibility", link: "/accessibility" },
           { text: "Language Switcher", link: "/locale" },
+          { text: "Your Own Words", link: "/wording" },
           { text: "Team Switcher", link: "/team-switcher" },
           { text: "Presence / Online", link: "/presence" },
         ],

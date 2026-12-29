@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Flows;
 
+use Happones\Kinetix\Support\KinetixTrans;
+
 /**
  * The editor's test chat: runs a graph (the unsaved draft, as edited) without
  * a conversation — nothing is sent, waits pass at once — and returns what
@@ -43,7 +45,7 @@ class FlowSimulator
         if ($flowState->status === FlowRunStatus::Failed && $flowState->error !== null) {
             $outbox->system($flowState->error);
         } elseif (! $flowState->status->isActive()) {
-            $outbox->system(__('kinetix::kinetix.flow_sim_finished_'.$flowState->status->value));
+            $outbox->system(KinetixTrans::line('kinetix.flow_sim_finished_'.$flowState->status->value));
         }
 
         return [

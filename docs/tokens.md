@@ -105,7 +105,9 @@ import KinetixTokenManager from "@/components/kinetix/KinetixTokenManager.vue";
 It lists the user's tokens (name, scopes, created, last-used, expiry — stacking
 cleanly on mobile), provides a create form with
 a scope picker, **reveals the plaintext token once** in a copy-able banner, and
-revokes tokens. All strings are localized (`token_*` keys, en/es/fr/pt).
+revokes tokens. Its texts are the `token_*` keys, in every locale. Change one
+where you mount it, such as the name's placeholder, with
+`:labels="{ token_name_placeholder: '…' }"`, or in the [whole app](/wording).
 
 ---
 

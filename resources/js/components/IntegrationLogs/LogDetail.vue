@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useId } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { statusClass, useKinetixLogTime } from '@/composables/kinetixLogFormat';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
+import { useKinetixText } from '@/composables/useKinetixText';
 import type {
     KinetixApiLog,
     KinetixChannelWebhookLog,
@@ -25,7 +25,7 @@ const emit = defineEmits<{
     (e: 'attempt', log: KinetixWebhookLog): void;
 }>();
 
-const { t } = useI18n();
+const { t } = useKinetixText();
 const formatTime = useKinetixLogTime();
 const hintId = useId();
 </script>

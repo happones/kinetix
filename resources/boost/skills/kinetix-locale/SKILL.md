@@ -1,6 +1,6 @@
 ---
 name: kinetix-locale
-description: "A self-service language switcher for Inertia apps, plus how to make Kinetix schemas translatable. List supported locales and mount <KinetixLanguageSwitcher>; the choice persists in session + on the user and applies via App::setLocale(). Activates when adding a language/locale switcher or i18n switching UI, or when localizing labels/headings/placeholders set on Kinetix Tables, Forms, Actions, Infolists or Resources."
+description: "A self-service language switcher for Inertia apps, plus how to make Kinetix schemas translatable. List supported locales and mount <KinetixLanguageSwitcher>; the choice persists in session + on the user and applies via App::setLocale(). Activates when adding a language/locale switcher or i18n switching UI, when renaming \"team\" (business, organization…) or changing any Kinetix text, label or placeholder, or when localizing labels/headings/placeholders set on Kinetix Tables, Forms, Actions, Infolists or Resources."
 license: MIT
 metadata:
   author: happones
@@ -54,6 +54,24 @@ whatever the string resolves to at request time.
 
 Attribute-derived labels (`TextColumn::make('title')` with **no** `->label()`) are
 auto-humanized, so only wrap strings you actually type.
+
+## Changing Kinetix's own texts
+
+Never edit `lang/{locale}/kinetix.php`: every publish overwrites it.
+
+- What a team is called: `kinetix.translations.terms.team` = `'organization'`,
+  `'company'`, `'business'`, `'workspace'`, or per locale
+  `['es' => ['one' => 'negocio', 'many' => 'negocios', 'gender' => 'm']]`
+  (`de` also needs `genitive`; `ru` all its cases). `terms.staff` renames the
+  people who answer in the inbox and flows.
+- Any text, app-wide: `lang/vendor/kinetix/{locale}/kinetix.php` with only the
+  changed keys. Then `php artisan kinetix:upgrade` (publishes + compiles) and
+  rebuild. `kinetix:doctor` tells what isn't applied.
+- One use: `:labels="{ token_name_placeholder: '…' }"` on `KinetixDevelopers`,
+  `KinetixTokenManager`, `KinetixWebhookManager`, `KinetixIntegrationLogs`;
+  labels reach the components inside.
+
+See `docs/wording.md` (https://happones.github.io/kinetix/wording).
 
 ## Documentation
 

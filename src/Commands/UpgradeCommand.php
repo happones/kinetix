@@ -51,7 +51,9 @@ class UpgradeCommand extends Command
 
         // PHP translations — and the compiled Vue i18n bundle when the
         // generator package is installed.
-        if (File::exists(lang_path('en/kinetix.php'))) {
+        // An app that publishes only its own locales may have no English copy.
+        if (File::exists(lang_path('en/kinetix.php'))
+            || (config('kinetix.translations.locales') && File::glob(lang_path('*/kinetix.php')) !== [])) {
             $this->callSilently('vendor:publish', ['--tag' => 'kinetix-translations', '--force' => true]);
             $refreshed[] = 'translations';
 

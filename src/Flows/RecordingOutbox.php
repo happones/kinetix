@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Flows;
 
+use Happones\Kinetix\Support\KinetixTrans;
+
 /**
  * The simulator's outbox: nothing is sent; what the flow would do is kept for
  * the editor's test chat.
@@ -25,7 +27,7 @@ class RecordingOutbox implements FlowOutbox
 
     public function assign(int|string|null $userKey): void
     {
-        $this->system(__('kinetix::kinetix.flow_sim_handoff'));
+        $this->system(KinetixTrans::line('kinetix.flow_sim_handoff'));
     }
 
     /** Something the flow did that isn't a message: a wait, a handoff. */

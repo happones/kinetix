@@ -202,6 +202,7 @@ use Happones\Kinetix\Support\KinetixStateReset;
 use Happones\Kinetix\Support\KinetixTeams;
 use Happones\Kinetix\Support\KinetixThrottle;
 use Happones\Kinetix\Support\KinetixTimezone;
+use Happones\Kinetix\Support\KinetixWording;
 use Happones\Kinetix\Support\LogFilters;
 use Happones\Kinetix\Support\ModuleAccess;
 use Happones\Kinetix\Support\WeeklySchedule;
@@ -241,6 +242,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Events\VendorTagPublished;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Http\Kernel as FoundationHttpKernel;
 use Illuminate\Http\Request;
@@ -654,6 +656,13 @@ class KinetixServiceProvider extends ServiceProvider
             // generators can pick them up — limited to the locales selected in
             // `kinetix.translations.locales` (null/empty = all shipped).
             $this->publishes($this->translationPublishMap(), 'kinetix-translations');
+
+            // The app's own words go back in after every publish.
+            Event::listen(VendorTagPublished::class, static function (VendorTagPublished $event): void {
+                foreach (KinetixWording::applyTo($event->paths) as $problem) {
+                    fwrite(STDERR, "Kinetix translations: {$problem}.".PHP_EOL);
+                }
+            });
 
             // Publish the fallback shadcn design tokens (only needed if the app
             // doesn't already define them, e.g. outside a shadcn-vue starter kit).

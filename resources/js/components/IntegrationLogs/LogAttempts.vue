@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
 import {
     KINETIX_SUPERSEDED,
     createKinetixLatest,
 } from '@/composables/kinetixLatest';
 import { statusClass, useKinetixLogTime } from '@/composables/kinetixLogFormat';
 import { kinetixFetch, kinetixRoutePrefix } from '@/composables/useKinetixHttp';
+import { useKinetixText } from '@/composables/useKinetixText';
 import type { KinetixSharedProps, KinetixWebhookLog } from '@/types/kinetix';
 
 /** Every attempt of the open delivery, to move between them. */
@@ -17,7 +17,7 @@ const emit = defineEmits<{
     (e: 'select', attempt: KinetixWebhookLog): void;
 }>();
 
-const { t } = useI18n();
+const { t } = useKinetixText();
 const page = usePage<KinetixSharedProps>();
 const formatTime = useKinetixLogTime();
 const latest = createKinetixLatest();
