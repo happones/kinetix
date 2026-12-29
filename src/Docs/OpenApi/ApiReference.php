@@ -17,6 +17,7 @@ final readonly class ApiReference
      * @param array<int, string>      $exclude
      * @param array<int, string>|null $samples   null: `docs.reference.samples`
      * @param array<int, string>|null $downloads null: `docs.reference.downloads`
+     * @param bool|null               $console   null: `docs.reference.console`
      */
     public function __construct(
         public string $section,
@@ -30,6 +31,7 @@ final readonly class ApiReference
         public ?string $can = null,
         public ?array $samples = null,
         public ?array $downloads = null,
+        public ?bool $console = null,
     ) {}
 
     public static function fromConfig(string $section, mixed $entry): ?self
@@ -58,6 +60,7 @@ final readonly class ApiReference
             samples: isset($entry['samples']) ? $list('samples') : null,
             // `false`, like an empty list: none.
             downloads: isset($entry['downloads']) && $entry['downloads'] !== true ? $list('downloads') : null,
+            console: isset($entry['console']) ? (bool) $entry['console'] : null,
         );
     }
 

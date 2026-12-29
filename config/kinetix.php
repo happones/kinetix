@@ -1079,6 +1079,14 @@ return [
             // returning the one to send: add scripts, variables, folders…
             'postman' => null,
 
+            // "Try it" on every endpoint: readers send real requests to your
+            // API, from their browser, with their own token.
+            'console' => false,
+
+            // The page of yours with <KinetixDevelopers>, linked from an
+            // answer: a route name, or a callback returning the URL.
+            'developers' => null,
+
             // Scramble's document is written again when one of these files
             // or folders changes (paths from the project root).
             'watch' => ['app', 'routes', 'database/migrations', 'composer.lock'],

@@ -261,6 +261,7 @@ A file is published whole unless you give it an `include` or `exclude`.
         'group'    => 'Endpoints',      // menu heading over the resources
         'locale'   => 'en',             // the language it's written in; default: docs.fallback_locale
         'downloads' => ['postman'],     // default: docs.reference.downloads
+        'console'  => true,             // default: docs.reference.console
         'can'      => 'read-api-docs',  // default: everyone the docs' middleware lets in
         'samples'  => ['curl', 'php'],  // default: docs.reference.samples
     ],
@@ -343,6 +344,46 @@ php artisan kinetix:docs-export api --format=openapi --language=es
 
 Without `--output` the JSON is printed. The section can be left out when there is
 only one.
+
+### Trying an endpoint
+
+Off by default. With it on, every endpoint has a **Try it** button that opens a
+console: fill in the parameters and the body, send the request, read the answer.
+
+```php
+'reference' => [
+    'console'    => true,              // or in one section: 'console' => true
+    'developers' => 'developers.logs', // your page with <KinetixDevelopers>
+],
+```
+
+**These are real requests to your real API**, sent by the reader's browser with
+the reader's token. Your API authorizes them like any other client's. A request
+that can change something (anything but `GET`, `HEAD` and `OPTIONS`) is confirmed
+first, and an id your document gives no example of is left for the reader to fill
+in.
+
+- **The token.** The reader pastes one, or, when they are signed in and
+  [developer tokens](/tokens) are on, creates a test token right there: same
+  scopes, same `tokens.create_middleware`, and it ends the next day. It is kept in
+  memory only: a reload, signing out or changing team forgets it. A token created
+  there can be revoked from the console.
+- **Teams.** A token created here belongs to the reader's current team, and the
+  console names it, when your tokens are tied to a team (`tokens.team_column` or
+  `tokens.team_ability`). Otherwise it names none, because the token acts on
+  whatever your API decides.
+- **The logs.** With `kinetix.api-log` on your API, these requests are logged like
+  the rest. `developers` puts a link to that page beside each answer, for whoever
+  is signed in: a route name (its team parameter is filled in) or a callable array
+  given the request and returning the URL.
+- **Your own session isn't used.** Cookies are never sent, so an answer is what
+  another client would get. In an app with `statefulApi()`, a small middleware on
+  the `api` group keeps Sanctum from asking these requests for a CSRF token.
+- **An API on another domain** has to accept requests from the docs' domain
+  (`config/cors.php` there); when it doesn't, the console says there was no answer.
+  With `statefulApi()` there, leave the docs' domain out of `sanctum.stateful`.
+
+The answer is shown as text, up to 200,000 characters; a file is only described.
 
 ### Other languages
 
@@ -460,6 +501,8 @@ without JavaScript, the same values reach your root Blade view as
         'samples' => ['curl', 'php', 'javascript'],
         'downloads' => ['postman', 'openapi'],
         'postman' => null,
+        'console' => false,
+        'developers' => null,
         'watch'   => ['app', 'routes', 'database/migrations', 'composer.lock'],
     ],
     'edit_url'     => null,

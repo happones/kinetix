@@ -158,10 +158,7 @@ final class PostmanExport
             if (($parameter['in'] ?? null) === 'query') {
                 $query[] = $this->parameter($parameter);
             } elseif (($parameter['in'] ?? null) === 'path') {
-                // Only an example the document gives: a made-up `1` would send
-                // "Delete" to somebody's first record.
-                $given                        = $this->document->resolve((array) ($parameter['schema'] ?? []));
-                $examples[$parameter['name']] = isset($parameter['example']) || isset($given['example']) || isset($given['examples']) ? $this->example($parameter) : '';
+                $examples[$parameter['name']] = $this->operations->given($parameter);
                 $about[$parameter['name']]    = ($this->text)(trim((string) ($parameter['description'] ?? '')));
             }
         }

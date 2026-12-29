@@ -48,6 +48,7 @@ final class ReferenceRenderer
      * @param array<int, RequestSample> $samples
      * @param Closure(string): string   $translate a text of the document in the reader's language
      * @param Closure(string): string   $prepare   applied to the document's markdown and code (placeholders)
+     * @param bool                      $console   a button to try each endpoint, for `<KinetixDocs>` to open
      */
     public function __construct(
         private readonly OpenApiDocument $document,
@@ -56,6 +57,7 @@ final class ReferenceRenderer
         private readonly array $samples,
         private readonly Closure $translate,
         private readonly Closure $prepare,
+        private readonly bool $console = false,
     ) {
         $this->operations = new OperationReader($document);
         $this->schemas    = $this->operations->schemas;
@@ -173,7 +175,8 @@ final class ReferenceRenderer
         $main = '<h2 id="'.e($id).'">'.e($title).$this->anchor($id, $title).'</h2>'
             .'<div class="kx-api-endpoint">'.$this->method((string) $operation['method'])
             .'<code>'.preg_replace('/\{[^}]+\}/', '<var>$0</var>', e($path)).'</code>'
-            .$this->copyButton($this->document->baseUrl().$path).'</div>';
+            .$this->copyButton($this->document->baseUrl().$path)
+            .($this->console ? '<button type="button" class="kx-api-try" data-kx-try="'.e($id).'" aria-label="'.e($this->label('try').': '.$title).'">'.e($this->label('try')).'</button>' : '').'</div>';
 
         if (! empty($operation['deprecated'])) {
             $main .= '<div class="kx-callout kx-callout-warning" role="note"><p class="kx-callout-title">'.e($this->label('deprecated')).'</p>'

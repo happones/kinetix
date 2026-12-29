@@ -455,6 +455,7 @@ class DocsManager
             $this->references()->samples($reference),
             $translations->translate(...),
             $this->markPlaceholders(...),
+            $this->references()->console($reference),
         );
     }
 

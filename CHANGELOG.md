@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.340.0] - 2026-12-29
+
+### Added
+
+- **Docs, API reference:** a console to **try each endpoint** from its page: fill in the request, send it, read the answer. Off by default: `docs.reference.console`, or `console` in one section. The requests are real and go from the reader's browser with their own token; one that can change data is confirmed first **(published)**.
+- **Docs, API reference:** in the console, a signed-in reader can create a test token for their current team when `kinetix.tokens` is on. It ends the next day, stays in memory only and can be revoked there.
+- **Docs, API reference:** `docs.reference.developers` links each answer to your page with the API logs.
+
+To use it: `php artisan kinetix:upgrade`, or re-publish the components, the composables, the types and the translations, then set `docs.reference.console` and rebuild your frontend. If you cache your routes and config, cache them again. See [Trying an endpoint](docs/docs.md#trying-an-endpoint).
+
 ## [0.339.0] - 2026-12-29
 
 ### Added

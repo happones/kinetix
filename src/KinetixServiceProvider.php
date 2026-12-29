@@ -96,6 +96,7 @@ use Happones\Kinetix\Dismissals\DismissalController;
 use Happones\Kinetix\Dismissals\KinetixDismissals;
 use Happones\Kinetix\Docs\DocsController;
 use Happones\Kinetix\Docs\DocsManager;
+use Happones\Kinetix\Docs\Middleware\ServeConsoleRequest;
 use Happones\Kinetix\Docs\OpenApi\ApiReferences;
 use Happones\Kinetix\Docs\OpenApi\Exports\ReferenceExports;
 use Happones\Kinetix\Docs\OpenApi\ScrambleSource;
@@ -1628,6 +1629,14 @@ class KinetixServiceProvider extends ServiceProvider
             return;
         }
 
+        if (config('kinetix.docs.reference.console', false) || array_filter(array_column(array_filter((array) config('kinetix.docs.openapi', []), 'is_array'), 'console'))) {
+            $this->callAfterResolving(HttpKernel::class, static function (mixed $kernel): void {
+                if ($kernel instanceof FoundationHttpKernel && isset($kernel->getMiddlewareGroups()['api'])) {
+                    $kernel->prependMiddlewareToGroup('api', ServeConsoleRequest::class);
+                }
+            });
+        }
+
         $this->routes(function (): void {
             $routes = Route::middleware((array) config('kinetix.docs.routes.middleware', ['web']))
                 ->prefix(trim((string) config('kinetix.docs.routes.prefix', 'docs'), '/'))
@@ -1648,6 +1657,9 @@ class KinetixServiceProvider extends ServiceProvider
                 Route::get('{section}/{format}.json', [DocsController::class, 'download'])
                     ->where(['section' => '[\w\-]+', 'format' => implode('|', ReferenceExports::FORMATS)])
                     ->name('download');
+                Route::get('{section}/{page}/requests.json', [DocsController::class, 'requests'])
+                    ->where(['section' => '[\w\-]+', 'page' => '[\w\-.]+'])
+                    ->name('requests');
                 Route::get('{section}/{page}', [DocsController::class, 'show'])
                     ->where(['section' => '[\w\-]+', 'page' => '[\w\-.]+'])
                     ->name('show');

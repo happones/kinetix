@@ -112,7 +112,16 @@ final class ApiReferences
             @filemtime($translations),
             config('app.url'),
             config('kinetix.docs.reference.samples'),
+            $this->console($reference),
         ]));
+    }
+
+    /**
+     * Whether its endpoints can be tried from their page.
+     */
+    public function console(ApiReference $reference): bool
+    {
+        return $reference->console ?? (bool) config('kinetix.docs.reference.console', false);
     }
 
     /**

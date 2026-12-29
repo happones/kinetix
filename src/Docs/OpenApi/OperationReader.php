@@ -76,6 +76,24 @@ final class OperationReader
     }
 
     /**
+     * A parameter's example when the document gives one, as text; '' when it
+     * doesn't. A made-up id (`1`) would point at somebody's first record.
+     *
+     * @param array<string, mixed> $parameter
+     */
+    public function given(array $parameter): string
+    {
+        $schema = $this->schemas->schema((array) ($parameter['schema'] ?? []));
+        $value  = $parameter['example'] ?? $schema['example'] ?? array_values((array) ($schema['examples'] ?? []))[0] ?? $schema['default'] ?? null;
+
+        return match (true) {
+            is_bool($value)   => $value ? '1' : '0',
+            is_scalar($value) => (string) $value,
+            default           => '',
+        };
+    }
+
+    /**
      * A body's or a response's content to show: JSON when there is some.
      *
      * @param  array<string, mixed>                           $node

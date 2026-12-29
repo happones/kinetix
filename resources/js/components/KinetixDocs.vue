@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight, Menu, Pencil } from '@lucide/vue';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import {
+    computed,
+    defineAsyncComponent,
+    nextTick,
+    onMounted,
+    ref,
+    watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useKinetixHelpToc } from '@/composables/useKinetixHelpToc';
 import { useKinetixLocale } from '@/composables/useKinetixLocale';
@@ -70,6 +77,10 @@ const endpoints = computed(() => {
     }));
 });
 
+/** The console, loaded the first time an endpoint is tried. */
+const ApiConsole = defineAsyncComponent(() => import('./Docs/ApiConsole.vue'));
+const trying = ref<{ endpoint: string; open: boolean } | null>(null);
+
 const menu = ref<HTMLDetailsElement | null>(null);
 
 /** From the narrow screen's menu: close it, then go. */
@@ -106,6 +117,16 @@ function navigate(id: string): void {
  * anything else (other sites, new tabs, modified clicks) keeps its default.
  */
 function onContentClick(event: MouseEvent): void {
+    const endpoint = (event.target as HTMLElement).closest<HTMLElement>(
+        '[data-kx-try]',
+    )?.dataset.kxTry;
+
+    if (endpoint && props.docs.page.console) {
+        trying.value = { endpoint, open: true };
+
+        return;
+    }
+
     const anchor = (event.target as HTMLElement).closest('a');
 
     if (
@@ -147,6 +168,11 @@ async function refresh(): Promise<void> {
 
 onMounted(refresh);
 watch(() => props.docs.page.html, refresh);
+// Another page has other endpoints.
+watch(
+    () => props.docs.page.console?.url,
+    () => (trying.value = null),
+);
 </script>
 
 <template>
@@ -380,5 +406,12 @@ watch(() => props.docs.page.html, refresh);
                 />
             </aside>
         </div>
+
+        <ApiConsole
+            v-if="trying && docs.page.console"
+            v-model:open="trying.open"
+            :endpoint="trying.endpoint"
+            :settings="docs.page.console"
+        />
     </div>
 </template>

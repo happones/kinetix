@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Docs;
 
+use Happones\Kinetix\Docs\OpenApi\ApiConsole;
 use Happones\Kinetix\Docs\OpenApi\Exports\ReferenceExports;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -58,6 +59,20 @@ class DocsController
         $page    = $slug === '' ? null : $this->docs()->find($section->key, $slug);
 
         return $this->render($request, $section, $page ?? abort(404));
+    }
+
+    /**
+     * The page's endpoints as forms, for the console that tries them.
+     */
+    public function requests(Request $request, ApiConsole $console): JsonResponse
+    {
+        $section = (string) $request->route('section');
+        $page    = $this->docs()->readable($section) ? $this->docs()->find($section, (string) $request->route('page')) : null;
+        $forms   = $page !== null ? $console->forms($page, $request) : null;
+
+        abort_if($forms === null, 404);
+
+        return response()->json($forms, headers: ['Vary' => 'Accept-Language, Cookie']);
     }
 
     /**
@@ -126,6 +141,7 @@ class DocsController
                     'fallback'  => $page->fallback,
                     'updatedAt' => $page->updatedAt() !== null ? date(DATE_ATOM, (int) $page->updatedAt()) : null,
                     'editUrl'   => $this->editUrl($page),
+                    'console'   => app(ApiConsole::class)->of($page, $request),
                 ],
                 'previous'  => $link(is_int($position) ? ($section->pages[$position - 1] ?? null) : null),
                 'next'      => $link(is_int($position) ? ($section->pages[$position + 1] ?? null) : null),

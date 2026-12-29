@@ -99,6 +99,27 @@ defineExpose({ el: computed(() => content.value?.el ?? null) });
     --kx-api-color: var(--kx-md-destructive);
 }
 
+.kinetix-markdown .kx-api-try {
+    flex-shrink: 0;
+    min-height: 1.75rem;
+    margin: 0.125rem 0;
+    padding: 0 0.625rem;
+    border: 1px solid var(--kx-md-border);
+    border-radius: 0.375rem;
+    background: var(--kx-md-bg, transparent);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--kx-md-fg);
+    cursor: pointer;
+}
+.kinetix-markdown .kx-api-try:hover {
+    border-color: currentcolor;
+}
+.kinetix-markdown .kx-api-try:focus-visible {
+    outline: 2px solid var(--kx-md-ring);
+    outline-offset: 2px;
+}
+
 /* Titles inside an endpoint */
 .kinetix-markdown .kx-api-title,
 .kinetix-markdown .kx-api-code-title {

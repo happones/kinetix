@@ -2453,15 +2453,63 @@ export interface KinetixDocsPage {
     fallback: boolean;
     updatedAt: string | null;
     editUrl: string | null;
+    /** An API reference with its console on. */
+    console?: KinetixDocsConsole | null;
 }
 
-/** The `docs` prop DocsController hands the host's docs page. */
+/** Trying an API reference's endpoints from their page. */
+export interface KinetixDocsConsole {
+    /** The page's request forms, by the endpoint's id. */
+    url: string;
+    /** Changes with who is signed in and their team; '' for nobody. */
+    reader: string;
+    /** Whether the reader can make a token here. */
+    tokens: boolean;
+    /** The team such a token acts on; null when tokens have none. */
+    team: string | null;
+    /** The app's Developers page, for whoever is signed in. */
+    developersUrl: string | null;
+}
+
+/** An endpoint as a form to fill in and send. */
+export interface KinetixDocsRequestForm {
+    title: string;
+    method: string;
+    baseUrl: string;
+    /** With its variables: `/products/{product}`. */
+    path: string;
+    headers: Record<string, string>;
+    parameters: {
+        in: 'path' | 'query' | 'header';
+        name: string;
+        type: string;
+        required: boolean;
+        description: string;
+        options: string[];
+        value: string;
+        /** The document's example. */
+        hint: string;
+    }[];
+    body: {
+        type: 'json' | 'multipart' | 'form';
+        json: string | null;
+        fields: { name: string; value: string }[];
+        files: string[];
+    } | null;
+    auth: {
+        type: 'bearer' | 'basic' | 'key';
+        in: 'header' | 'query';
+        name: string;
+    } | null;
+}
+
 /** A file of an API reference: a Postman collection or an OpenAPI document. */
 export interface KinetixDocsDownload {
     format: 'postman' | 'openapi';
     url: string;
 }
 
+/** The `docs` prop DocsController hands the host's docs page. */
 export interface KinetixDocsPayload {
     sections: KinetixDocsSection[];
     /** `downloads`: an API reference's files, on each of its pages. */
