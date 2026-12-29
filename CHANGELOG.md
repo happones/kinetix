@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.337.1] - 2026-12-29
+
+### Fixed
+
+- **Tables:** a column the server adds after the page opened shows at once, without a reload, and the columns the user hid stay hidden. In the Reports Center, the parameters column was missing after generating or scheduling the first report **(published)**.
+- **Tables:** the last column on screen can no longer be hidden when another one left the table **(published)**.
+
+To get it: `php artisan kinetix:upgrade`, or re-publish the components (`--tag=kinetix-components --force`), and rebuild your frontend.
+
 ## [0.337.0] - 2026-12-29
 
 ### Added

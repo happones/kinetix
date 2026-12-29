@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Search } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { actionAttributes } from '@/composables/kinetixActionAttributes';
 import { useActionConfirmation } from '@/composables/useKinetixActions';
 import { useKinetixAnnounce } from '@/composables/useKinetixAnnounce';
 import { useKinetixClientTable } from '@/composables/useKinetixClientTable';
+import { useKinetixColumnVisibility } from '@/composables/useKinetixColumnVisibility';
 import { isIconOnlyAction, resolveIcon } from '@/composables/useKinetixIcons';
 import { useKinetixRowClick } from '@/composables/useKinetixRowClick';
 import {
@@ -51,31 +52,8 @@ watch(
 const { t } = useI18n();
 
 // Column visibility (local; client-side has no server round-trip).
-const visibleColumnNames = ref<Set<string>>(
-    new Set(
-        props.table.columns
-            .filter((c) => !c.isToggledHiddenByDefault)
-            .map((c) => c.name),
-    ),
-);
-const isColumnVisible = (name: string) => visibleColumnNames.value.has(name);
-const columnsToRender = computed(() =>
-    props.table.columns.filter((c) => isColumnVisible(c.name)),
-);
-
-const toggleColumn = (name: string) => {
-    const next = new Set(visibleColumnNames.value);
-
-    if (next.has(name)) {
-        if (next.size > 1) {
-            next.delete(name);
-        }
-    } else {
-        next.add(name);
-    }
-
-    visibleColumnNames.value = next;
-};
+const { isColumnVisible, toggleColumn, columnsToRender } =
+    useKinetixColumnVisibility(() => props.table.columns);
 
 const client = useKinetixClientTable({
     records: () => props.table.records,
