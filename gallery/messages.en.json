@@ -708,6 +708,8 @@
         "webhook_logs": "Logs",
         "no_webhooks": "No endpoints yet.",
         "webhook_test_queued": "Test event queued.",
+        "webhook_test_connection": "Connection test",
+        "webhook_test_example": "Example of an event",
         "webhook_secret_shown": "Signing secret (shown once): {secret}",
         "refresh": "Refresh",
         "logs_webhooks_tab": "Webhook deliveries",

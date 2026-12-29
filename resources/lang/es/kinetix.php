@@ -758,6 +758,8 @@ return [
     'webhook_logs'            => 'Registros',
     'no_webhooks'             => 'Aún no hay endpoints.',
     'webhook_test_queued'     => 'Evento de prueba en cola.',
+    'webhook_test_connection' => 'Prueba de conexión',
+    'webhook_test_example'    => 'Ejemplo de un evento',
     'webhook_secret_shown'    => 'Secreto de firma (se muestra una vez): :secret',
     'refresh'                 => 'Actualizar',
     'logs_webhooks_tab'       => 'Entregas de webhooks',

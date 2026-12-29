@@ -251,7 +251,7 @@ class MapPickerTest extends TestCase
         Http::assertSent(fn (Request $request): bool => $request['q'] === 'Zócalo'
             && $request['accept-language']                            === 'es'
             && $request['format']                                     === 'jsonv2'
-            && $request->header('User-Agent')[0]                      === 'Acme (Kinetix; https://acme.test)');
+            && $request->header('User-Agent')[0]                      === 'Acme (https://acme.test)');
     }
 
     public function test_google_and_mapbox_answers_are_read(): void

@@ -8,7 +8,6 @@ use Happones\Kinetix\Permissions\PermissionTeam;
 use Happones\Kinetix\Support\KinetixTeams;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Spatie\WebhookServer\WebhookCall;
 
 /**
@@ -78,23 +77,63 @@ class WebhookDispatcher
      */
     protected function deliver(WebhookEndpoint $endpoint, string $event, array $payload): void
     {
-        if (! $this->usesWebhookServer()) {
-            DispatchWebhookJob::dispatch($endpoint->getKey(), $event, $payload);
-
-            return;
-        }
-
         // The native job re-checks SSRF before sending; spatie delivers directly,
         // so guard here. Endpoints that fail are simply skipped.
-        if (! WebhookUrlGuard::isAllowed($endpoint->url)) {
+        if ($this->usesWebhookServer() && ! WebhookUrlGuard::isAllowed($endpoint->url)) {
             return;
         }
 
-        $deliveryId = (string) Str::uuid();
+        $this->dispatchTo($endpoint, $event, $payload);
+    }
+
+    /**
+     * Send to one endpoint whatever events it subscribed to ("send test",
+     * "redeliver"), through the driver that delivers the real events, so it is
+     * signed the same way. An inactive endpoint gets nothing. A refused URL is
+     * logged: someone is waiting to see the outcome.
+     *
+     * @param array<string, mixed> $payload
+     * @param bool                 $test    Marks the delivery as a test ({@see WebhookHeaders})
+     */
+    public function send(WebhookEndpoint $endpoint, string $event, array $payload, bool $test = false): void
+    {
+        if (! $endpoint->active) {
+            return;
+        }
+
+        if ($this->usesWebhookServer() && ! WebhookUrlGuard::isAllowed($endpoint->url)) {
+            WebhookLog::create([
+                'webhook_endpoint_id' => $endpoint->getKey(),
+                'event'               => $event,
+                'payload'             => config('kinetix.webhooks.log_payloads', true) ? $payload : null,
+                'success'             => false,
+                'attempt'             => 1,
+                'response'            => 'Blocked: URL failed SSRF validation.',
+                ...WebhookLog::deliveryAttributes(WebhookTest::deliveryId($test), null),
+            ]);
+
+            return;
+        }
+
+        $this->dispatchTo($endpoint, $event, $payload, $test);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function dispatchTo(WebhookEndpoint $endpoint, string $event, array $payload, bool $test = false): void
+    {
+        if (! $this->usesWebhookServer()) {
+            DispatchWebhookJob::dispatch($endpoint->getKey(), $event, $payload, $test);
+
+            return;
+        }
+
+        $deliveryId = WebhookTest::deliveryId($test);
 
         $this->webhookCall()
             ->uuid($deliveryId)
-            ->withHeaders(['X-Kinetix-Delivery' => $deliveryId])
+            ->withHeaders(WebhookHeaders::for($event, $deliveryId))
             ->url($endpoint->url)
             ->payload(['event' => $event, 'data' => $payload])
             ->useSecret($endpoint->secret)

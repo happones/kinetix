@@ -1350,6 +1350,7 @@ const fixtures: Array<{ match: RegExp; data: unknown }> = [
                 'order.shipped': 'Order shipped',
                 'invoice.paid': 'Invoice paid',
             },
+            examples: ['order.created', 'order.shipped'],
         },
     },
     {

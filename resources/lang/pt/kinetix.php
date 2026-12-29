@@ -758,6 +758,8 @@ return [
     'webhook_logs'            => 'Registros',
     'no_webhooks'             => 'Ainda não há endpoints.',
     'webhook_test_queued'     => 'Evento de teste enfileirado.',
+    'webhook_test_connection' => 'Teste de conexão',
+    'webhook_test_example'    => 'Exemplo de um evento',
     'webhook_secret_shown'    => 'Segredo de assinatura (exibido uma vez): :secret',
     'refresh'                 => 'Atualizar',
     'logs_webhooks_tab'       => 'Entregas de webhooks',

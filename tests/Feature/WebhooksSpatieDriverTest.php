@@ -11,6 +11,7 @@ use GuzzleHttp\TransferStats;
 use Happones\Kinetix\Support\BlockedOutboundUrl;
 use Happones\Kinetix\Support\OptionalColumns;
 use Happones\Kinetix\Tests\TestCase;
+use Happones\Kinetix\Webhooks\DispatchWebhookJob;
 use Happones\Kinetix\Webhooks\HostResolver;
 use Happones\Kinetix\Webhooks\KinetixCallWebhookJob;
 use Happones\Kinetix\Webhooks\KinetixWebhooks;
@@ -18,8 +19,10 @@ use Happones\Kinetix\Webhooks\WebhookDispatcher;
 use Happones\Kinetix\Webhooks\WebhookEndpoint;
 use Happones\Kinetix\Webhooks\WebhookLog;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Client\Response as ClientResponse;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Spatie\WebhookServer\CallWebhookJob;
@@ -168,6 +171,51 @@ class WebhooksSpatieDriverTest extends TestCase
         $this->assertSame('order.created', $log->event);
         $this->assertTrue($log->success);
         $this->assertSame(200, $log->status_code);
+    }
+
+    public function test_a_test_and_a_redelivery_are_signed_like_the_real_events(): void
+    {
+        Bus::fake();
+        Gate::define('webhooks.manage', static fn (): bool => true);
+        $this->actingAs(new class extends User
+        {
+            protected $attributes = ['id' => 1];
+        });
+
+        $endpoint = $this->endpoint();
+        $log      = WebhookLog::create([
+            'webhook_endpoint_id' => $endpoint->getKey(),
+            'event'               => 'order.created',
+            'payload'             => ['id' => 7],
+        ]);
+
+        $this->postJson(route('kinetix.webhooks.test', ['endpoint' => $endpoint->getKey()]))->assertOk();
+        $this->postJson(route('kinetix.webhooks.redeliver', ['log' => $log->getKey()]))->assertOk();
+
+        Bus::assertNotDispatched(DispatchWebhookJob::class);
+        Bus::assertDispatchedTimes(KinetixCallWebhookJob::class, 2);
+        Bus::assertDispatched(KinetixCallWebhookJob::class, static fn (KinetixCallWebhookJob $job): bool => $job->payload === ['event' => 'order.created', 'data' => ['id' => 7]]
+            && isset($job->headers['Signature']));
+    }
+
+    public function test_a_test_carries_the_configured_headers_and_a_blocked_one_is_logged(): void
+    {
+        Bus::fake();
+        config(['kinetix.webhooks.header_prefix' => 'X-Acme']);
+        $webhooks = app(WebhookDispatcher::class);
+
+        $webhooks->send($this->endpoint(), 'order.created', ['id' => 1], test: true);
+        Bus::assertDispatched(KinetixCallWebhookJob::class, static fn (KinetixCallWebhookJob $job): bool => $job->headers['X-Acme-Test'] === '1'
+            && $job->headers['X-Acme-Event']                                                                                             === 'order.created'
+            && $job->headers['X-Acme-Delivery']                                                                                          === $job->uuid
+            && ! isset($job->headers['X-Acme-Signature']));
+
+        $webhooks->send($this->endpoint(['active' => false]), 'order.created', []);
+        $this->assertSame(0, WebhookLog::count());
+
+        $webhooks->send($this->endpoint(['url' => 'http://10.0.0.1/hook']), 'order.created', []);
+        Bus::assertDispatchedTimes(KinetixCallWebhookJob::class, 1);
+        $this->assertStringContainsString('Blocked', (string) WebhookLog::firstOrFail()->response);
     }
 
     public function test_a_spatie_delivery_carries_its_id_through_its_retries(): void

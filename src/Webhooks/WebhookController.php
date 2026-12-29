@@ -35,7 +35,8 @@ class WebhookController
                 ->get()
                 ->map(static fn (WebhookEndpoint $e): WebhookEndpointData => WebhookEndpointData::fromModel($e))
                 ->values(),
-            'events' => app(WebhookEventRegistry::class)->all(),
+            'events'   => app(WebhookEventRegistry::class)->all(),
+            'examples' => app(WebhookEventRegistry::class)->withExample(),
         ]);
     }
 
@@ -100,15 +101,23 @@ class WebhookController
         return response()->json(['secret' => $secret]);
     }
 
-    public function test(Request $request): JsonResponse
+    /**
+     * Queue a test: the `kinetix.webhooks.test` one, or the example of the
+     * registered event named in `event`.
+     */
+    public function test(Request $request, WebhookDispatcher $webhooks, WebhookEventRegistry $events): JsonResponse
     {
         Gate::authorize('webhooks.manage');
 
         $endpoint = $this->findEndpoint($request);
 
-        DispatchWebhookJob::dispatch($endpoint->getKey(), 'webhook.test', [
-            'message' => 'This is a test event from Kinetix.',
-        ]);
+        $event = $request->validate([
+            'event' => ['nullable', 'string', Rule::in($events->withExample())],
+        ])['event'] ?? null;
+
+        $event === null
+            ? $webhooks->send($endpoint, WebhookTest::event(), WebhookTest::payload($endpoint), test: true)
+            : $webhooks->send($endpoint, $event, $events->example($event, $endpoint), test: true);
 
         return response()->json(['status' => 'queued']);
     }
@@ -229,7 +238,7 @@ class WebhookController
         return response()->json($attempts->map(static fn (WebhookLog $attempt): WebhookLogData => WebhookLogData::fromModel($attempt))->values());
     }
 
-    public function redeliver(Request $request): JsonResponse
+    public function redeliver(Request $request, WebhookDispatcher $webhooks): JsonResponse
     {
         Gate::authorize('webhooks.manage');
 
@@ -239,7 +248,12 @@ class WebhookController
         // event would reach the customer as a real one.
         abort_if($log->payload === null, 422, __('kinetix.logs_payload_missing'));
 
-        DispatchWebhookJob::dispatch($log->webhook_endpoint_id, $log->event, $log->payload);
+        $webhooks->send(
+            $log->endpoint ?? abort(404),
+            $log->event,
+            $log->payload,
+            test: WebhookTest::isTest($log->getAttributes()['delivery_id'] ?? null),
+        );
 
         return response()->json(['status' => 'queued']);
     }

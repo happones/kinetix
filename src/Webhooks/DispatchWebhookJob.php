@@ -17,13 +17,13 @@ use RuntimeException;
 
 /**
  * Delivers one event to one endpoint: re-checks SSRF, signs the body with the
- * endpoint secret (HMAC-SHA256, `X-Kinetix-Signature`), POSTs it — pinned to
+ * endpoint secret (HMAC-SHA256, {@see WebhookHeaders}), POSTs it — pinned to
  * the validated address, following redirects only up to
  * `kinetix.webhooks.follow_redirects`, each one re-checked
  * ({@see OutboundHttp}) — and logs the attempt. Non-2xx / transport errors
  * throw so the queue retries with backoff; a refused URL is logged and dropped.
  *
- * Every attempt of a delivery carries the same `X-Kinetix-Delivery` id, so the
+ * Every attempt of a delivery carries the same delivery id, so the
  * receiver can tell a retry from a new event.
  */
 class DispatchWebhookJob implements ShouldQueue
@@ -49,8 +49,9 @@ class DispatchWebhookJob implements ShouldQueue
         public int|string $endpointId,
         public string $event,
         public array $payload,
+        bool $test = false,
     ) {
-        $this->deliveryId = (string) Str::uuid();
+        $this->deliveryId = WebhookTest::deliveryId($test);
     }
 
     public function tries(): int
@@ -89,11 +90,7 @@ class DispatchWebhookJob implements ShouldQueue
         try {
             $response = OutboundHttp::send(
                 Http::timeout((int) config('kinetix.webhooks.timeout', 10))
-                    ->withHeaders(array_filter([
-                        'X-Kinetix-Event'     => $this->event,
-                        'X-Kinetix-Signature' => $signature,
-                        'X-Kinetix-Delivery'  => $this->deliveryId,
-                    ], static fn (?string $value): bool => $value !== null))
+                    ->withHeaders(WebhookHeaders::for($this->event, $this->deliveryId, $signature))
                     ->withBody($body, 'application/json'),
                 'POST',
                 $endpoint->url,

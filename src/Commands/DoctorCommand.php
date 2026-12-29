@@ -48,6 +48,7 @@ use Happones\Kinetix\Support\PublishedFiles;
 use Happones\Kinetix\Support\TailwindSourceExclusions;
 use Happones\Kinetix\Tokens\KinetixTokens;
 use Happones\Kinetix\Webhooks\WebhookEndpoint;
+use Happones\Kinetix\Webhooks\WebhookHeaders;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\DatabaseStore;
 use Illuminate\Console\Command;
@@ -123,6 +124,7 @@ class DoctorCommand extends Command
         $this->checkSchedule();
         $this->checkIndexes();
         $this->checkWebhookSecrets();
+        $this->checkWebhookHeaders();
         $this->checkChannelPhoneCountries();
         $this->checkMaps();
         $this->checkCookieConsent();
@@ -1867,6 +1869,16 @@ class DoctorCommand extends Command
         $this->warn_('Indexes', count($missing).' table(s) lack the index their listing query uses',
             'Each page of the feed sorts every row of the tenant without it. Publish the tag, then run migrate '
             .'(idempotent; on a very large table, in a maintenance window).', $missing);
+    }
+
+    protected function checkWebhookHeaders(): void
+    {
+        $prefix = WebhookHeaders::configured();
+
+        if (config('kinetix.webhooks.enabled', false) && ! WebhookHeaders::isValid($prefix)) {
+            $this->warn_('Webhooks', "webhooks.header_prefix [{$prefix}] can't name a header, so ".WebhookHeaders::DEFAULT_PREFIX.' is used',
+                'Use letters, digits and hyphens, starting with a letter: X-Acme.');
+        }
     }
 
     /**

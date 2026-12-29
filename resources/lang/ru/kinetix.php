@@ -715,6 +715,8 @@ return [
     'webhook_logs'                          => 'Журнал',
     'no_webhooks'                           => 'Endpoint\'ов пока нет.',
     'webhook_test_queued'                   => 'Тестовое событие поставлено в очередь.',
+    'webhook_test_connection'               => 'Проверка соединения',
+    'webhook_test_example'                  => 'Пример события',
     'webhook_secret_shown'                  => 'Секрет подписи (показывается один раз): :secret',
     'refresh'                               => 'Обновить',
     'logs_webhooks_tab'                     => 'Доставки вебхуков',

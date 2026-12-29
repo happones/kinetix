@@ -715,6 +715,8 @@ return [
     'webhook_logs'                          => '日志',
     'no_webhooks'                           => '暂无端点。',
     'webhook_test_queued'                   => '测试事件已加入队列。',
+    'webhook_test_connection'               => '连接测试',
+    'webhook_test_example'                  => '事件示例',
     'webhook_secret_shown'                  => '签名密钥（仅显示一次）：:secret',
     'refresh'                               => '刷新',
     'logs_webhooks_tab'                     => 'Webhook 投递',

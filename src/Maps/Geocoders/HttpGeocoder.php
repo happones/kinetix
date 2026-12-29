@@ -58,7 +58,7 @@ abstract class HttpGeocoder implements Geocoder
         $app = trim((string) config('app.name', 'Laravel'));
         $url = trim((string) config('app.url', ''));
 
-        return $url === '' ? "{$app} (Kinetix)" : "{$app} (Kinetix; {$url})";
+        return $url === '' ? $app : "{$app} ({$url})";
     }
 
     /**

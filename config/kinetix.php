@@ -558,6 +558,18 @@ return [
 
         // "Send test" and "redeliver" (one counter).
         'test_throttle' => '6,1',
+
+        // Names the headers: X-Kinetix-Event, -Signature, -Delivery, -Test.
+        // Receivers read them by name: tell your customers before changing it.
+        'header_prefix' => env('KINETIX_WEBHOOKS_HEADER_PREFIX', 'X-Kinetix'),
+
+        // What "send test" sends: {"event": ..., "data": ...}. payload: an
+        // array, a callback given (endpoint, event), or null for a message
+        // with the app's name.
+        'test' => [
+            'event'   => 'webhook.test',
+            'payload' => null,
+        ],
     ],
 
     // ── Channels (WhatsApp / Telegram lines) ────────────────── docs: channels

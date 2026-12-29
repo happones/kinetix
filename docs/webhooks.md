@@ -40,6 +40,10 @@ on a very large table, run it in a maintenance window.
     'follow_redirects' => 0,
     // Rate limit of "send test" and "redeliver", "attempts,minutes" per user.
     'test_throttle'    => '6,1',
+    // Names the headers: X-Kinetix-Event, -Signature, -Delivery, -Test.
+    'header_prefix'    => env('KINETIX_WEBHOOKS_HEADER_PREFIX', 'X-Kinetix'),
+    // What "send test" sends. payload: array | callback (endpoint, event) | null.
+    'test'             => ['event' => 'webhook.test', 'payload' => null],
 ],
 ```
 
@@ -54,6 +58,7 @@ domain code:
 
 ```php
 use Happones\Kinetix\Webhooks\KinetixWebhooks;
+use Happones\Kinetix\Webhooks\WebhookEndpoint;
 
 // Provider boot()
 KinetixWebhooks::events([
@@ -68,6 +73,30 @@ KinetixWebhooks::fire('order.created', ['id' => $order->id, 'total' => $order->t
 Only **registered** events can be subscribed to or fired. Firing queues a signed
 delivery to each active endpoint subscribed to that event (in the current team
 scope).
+
+### Examples for testing
+
+Give an event an example and your customers can test it with realistic data: the
+**Test** button becomes a menu with the examples of the events the endpoint
+receives.
+
+```php
+KinetixWebhooks::events([
+    'order.created' => [
+        'label'   => 'Order created',
+        'example' => ['id' => 1042, 'total' => 99.5],
+    ],
+    'order.shipped' => [
+        'label'   => 'Order shipped',
+        // Or built for the endpoint: $endpoint->team_id is its team.
+        'example' => fn (WebhookEndpoint $endpoint) => ['id' => 1042, 'carrier' => 'DHL'],
+    ],
+    'order.paid' => 'Order paid', // no example
+]);
+```
+
+The example is sent as `data`. It goes to the customer's system, so use made-up
+values, never a real record.
 
 ### Firing outside a team's request
 
@@ -136,8 +165,10 @@ Its texts can be [changed](/wording) with the `labels` prop or in the whole app.
 
 ## 3. Verifying signatures (customer side)
 
-Each delivery carries `X-Kinetix-Event` and an `X-Kinetix-Signature` —
-`hash_hmac('sha256', rawBody, secret)`. The receiver verifies it:
+With the native driver, each delivery carries `X-Kinetix-Event` and an
+`X-Kinetix-Signature` — `hash_hmac('sha256', rawBody, secret)`. The receiver
+verifies it ([with the spatie driver](#_7-delivery-driver) the signature header
+is another one):
 
 ```php
 $expected = hash_hmac('sha256', $request->getContent(), $endpointSecret);
@@ -146,6 +177,18 @@ abort_unless(hash_equals($expected, $request->header('X-Kinetix-Signature')), 40
 ```
 
 The body is `{"event": "...", "data": { ... }}`.
+
+### Your own header names
+
+`header_prefix` names the headers after your app: with `X-Acme` they are
+`X-Acme-Event`, `X-Acme-Signature`, `X-Acme-Delivery` and `X-Acme-Test`. It is
+one prefix for the whole app, of letters, digits and hyphens; `kinetix:doctor`
+warns about one that can't name a header, and `X-Kinetix` is used.
+
+::: warning
+Your customers' code reads these headers by name. Once webhooks are in use, a
+new prefix breaks their signature check until they change it: tell them first.
+:::
 
 ---
 
@@ -219,6 +262,31 @@ Create an endpoint with that URL, hit **Test** in the dashboard (or call
 `KinetixWebhooks::fire(...)`), and inspect the captured request. For a **local**
 catcher, set `KINETIX_WEBHOOKS_ALLOW_PRIVATE=true` so the SSRF guard permits it.
 
+### What a test sends
+
+`{"event": "webhook.test", "data": {"message": "This is a test event from <app.name>."}}`,
+or what you set in `webhooks.test`:
+
+```php
+'webhooks' => [
+    'test' => [
+        'event'   => 'acme.ping',
+        'payload' => ['hello' => 'world'],
+        // Or built for the endpoint and its team ($endpoint->team_id):
+        // 'payload' => [App\Webhooks\TestPayload::class, 'build'], // (endpoint, event)
+    ],
+],
+```
+
+To test with the data of a real event, give the event
+[an example](#examples-for-testing).
+
+Every test carries `X-Kinetix-Test: 1`, also when it is redelivered from the log,
+so a receiver can tell the example of an order from an order. (A test logged
+before you ran the migration that adds `delivery_id` loses the mark when it is
+redelivered.) A test is signed like a real event, and an inactive endpoint gets
+none.
+
 ---
 
 ## 6. Endpoints
@@ -227,12 +295,12 @@ Team-aware, under the Kinetix route prefix, gated by `webhooks.manage`:
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `{prefix}/webhooks` | List endpoints + available events |
+| `GET` | `{prefix}/webhooks` | List endpoints, available events and the events with an example |
 | `POST` | `{prefix}/webhooks` | Create (returns the secret once) |
 | `PUT` | `{prefix}/webhooks/{endpoint}` | Update |
 | `DELETE` | `{prefix}/webhooks/{endpoint}` | Delete |
 | `POST` | `{prefix}/webhooks/{endpoint}/rotate` | New signing secret |
-| `POST` | `{prefix}/webhooks/{endpoint}/test` | Queue a test delivery |
+| `POST` | `{prefix}/webhooks/{endpoint}/test` | Queue a test delivery (`event`: the example of that event) |
 | `GET` | `{prefix}/webhooks/logs` | Delivery logs across all endpoints (`?result=`, `?search=`) |
 | `GET` | `{prefix}/webhooks/{endpoint}/logs` | Delivery logs |
 | `POST` | `{prefix}/webhooks/logs/{log}/redeliver` | Re-queue a delivery |
@@ -252,7 +320,8 @@ before every delivery**. Two driver-specific differences to know:
 - **Signature header**: the native driver sends `X-Kinetix-Signature`; the spatie
   driver uses spatie's `Signature` header (configurable via
   `config('webhook-server.signature_header_name')`). Both are HMAC-SHA256 of the
-  raw body — verify against whichever your driver sends.
+  raw body — verify against whichever your driver sends. "Send test" and
+  "redeliver" use the same driver, so they carry the same signature.
 - **Retries/timeout**: with the spatie driver these come from spatie's own config
   (`webhook-server.tries` / `timeout_in_seconds`), not `kinetix.webhooks.*`.
 - **Redirects**: the spatie driver never follows them (`follow_redirects` only

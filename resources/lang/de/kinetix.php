@@ -711,6 +711,8 @@ return [
     'webhook_logs'                                   => 'Protokolle',
     'no_webhooks'                                    => 'Noch keine Endpoints.',
     'webhook_test_queued'                            => 'Testereignis in der Warteschlange.',
+    'webhook_test_connection'                        => 'Verbindungstest',
+    'webhook_test_example'                           => 'Beispiel eines Ereignisses',
     'webhook_secret_shown'                           => 'Signatur-Secret (wird nur einmal angezeigt): :secret',
     'refresh'                                        => 'Aktualisieren',
     'logs_webhooks_tab'                              => 'Webhook-Zustellungen',

@@ -17,6 +17,8 @@ export function useKinetixWebhooks() {
 
     const endpoints = ref<KinetixWebhookEndpoint[]>([]);
     const availableEvents = ref<Record<string, string>>({});
+    /** The events a test can send an example of. */
+    const exampleEvents = ref<string[]>([]);
     const loading = ref(false);
 
     async function load(): Promise<void> {
@@ -26,9 +28,11 @@ export function useKinetixWebhooks() {
             const data = await kinetixFetch<{
                 endpoints: KinetixWebhookEndpoint[];
                 events: Record<string, string>;
+                examples?: string[];
             }>(base());
             endpoints.value = data?.endpoints ?? [];
             availableEvents.value = data?.events ?? {};
+            exampleEvents.value = data?.examples ?? [];
         } finally {
             loading.value = false;
         }
@@ -68,9 +72,14 @@ export function useKinetixWebhooks() {
         );
     }
 
-    async function test(endpoint: KinetixWebhookEndpoint): Promise<unknown> {
+    /** Queue a test; with `event`, the example of that event. */
+    async function test(
+        endpoint: KinetixWebhookEndpoint,
+        event?: string | null,
+    ): Promise<unknown> {
         return kinetixFetch(`${base()}/${endpoint.id}/test`, {
             method: 'POST',
+            ...(event ? { body: { event } } : {}),
         });
     }
 
@@ -87,6 +96,7 @@ export function useKinetixWebhooks() {
     return {
         endpoints,
         availableEvents,
+        exampleEvents,
         loading,
         load,
         create,

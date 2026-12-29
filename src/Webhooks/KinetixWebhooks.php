@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Webhooks;
 
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -30,7 +31,10 @@ class KinetixWebhooks
     }
 
     /**
-     * @param array<int|string, string> $events
+     * Name => label, or name => `['label' => ..., 'example' => [...]]` to let
+     * customers test the event with realistic data.
+     *
+     * @param array<int|string, string|array{label?: string, example?: array<string, mixed>|Closure}> $events
      */
     public static function events(array $events): void
     {

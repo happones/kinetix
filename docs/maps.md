@@ -209,7 +209,7 @@ it.
 ```
 
 - **Nominatim** (OpenStreetMap) needs no key. Kinetix identifies your app to it
-  (`User-Agent: <app.name> (Kinetix; <app.url>)`), as its
+  (`User-Agent: <app.name> (<app.url>)`), as its
   [usage policy](https://operations.osmfoundation.org/policies/nominatim/)
   requires. The public instance allows about one search per second: point
   `url` at your own instance, or another geocoder, for real traffic.

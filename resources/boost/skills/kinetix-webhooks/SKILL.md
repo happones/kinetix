@@ -45,6 +45,8 @@ php artisan migrate
     'timeout'        => env('KINETIX_WEBHOOKS_TIMEOUT', 10),
     'tries'          => env('KINETIX_WEBHOOKS_TRIES', 3),
     'retention_days' => env('KINETIX_WEBHOOKS_RETENTION_DAYS', 30),
+    'header_prefix'  => env('KINETIX_WEBHOOKS_HEADER_PREFIX', 'X-Kinetix'), // -Event, -Signature, -Delivery, -Test
+    'test'           => ['event' => 'webhook.test', 'payload' => null], // array | callback (endpoint, event) | null
 ],
 ```
 
@@ -72,6 +74,8 @@ if ($order->team_id !== null) {                                  // jobs, consol
   behaviour). Use `fireFor($team, ...)` there; the auth user's `currentTeam` outside a routed request is NOT used; `fireFor(null, ...)` is the
   explicit platform path. A Model passed to `fireFor` is the team; beware
   `fireFor($record->team_id, ...)` on a nullable column (null = platform).
+- **Test data**: `events(['order.created' => ['label' => '...', 'example' => [...]]])` (array or closure given the endpoint) lets customers send that event as a test (`POST {endpoint}/test` with `event`; 422 without an example). Made-up values only. Tests carry `X-Kinetix-Test: 1` (kept on redelivery). To send to one endpoint use `WebhookDispatcher::send()`, never `DispatchWebhookJob` directly: it picks the driver, so the signature matches the real events.
+- **Header names** follow `webhooks.header_prefix`; changing it breaks receivers already checking signatures.
 - **Signing**: `X-Kinetix-Signature: hmac_sha256(rawBody, secret)`, `X-Kinetix-Event`.
 - **Deliveries**: every attempt carries the same `X-Kinetix-Delivery` id (both drivers); `kinetix_webhook_logs` keeps it with `duration_ms` once the tag's newest migration ran (`kinetix:doctor` warns until then). `logs?group=delivery` = latest attempt per delivery; `logs/{log}/attempts` = all of them. A redelivery is a new delivery.
   Body = `{"event": "...", "data": {...}}`. Secret shown once (create/rotate).

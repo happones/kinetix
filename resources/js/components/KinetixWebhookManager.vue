@@ -17,6 +17,7 @@ import type {
 import KinetixCheckbox from './KinetixCheckbox.vue';
 import KinetixLabel from './KinetixLabel.vue';
 import KinetixBadge from './primitives/KinetixBadge.vue';
+import WebhookTestButton from './Webhooks/WebhookTestButton.vue';
 
 /**
  * Drop-in customer webhook dashboard: register/edit endpoints, pick subscribed
@@ -32,6 +33,7 @@ const { t } = useKinetixText(() => props.labels);
 const {
     endpoints,
     availableEvents,
+    exampleEvents,
     load,
     create,
     update,
@@ -138,9 +140,24 @@ async function onRotate(endpoint: KinetixWebhookEndpoint): Promise<void> {
     }
 }
 
-async function onTest(endpoint: KinetixWebhookEndpoint): Promise<void> {
+/** The events an endpoint receives that a test can send an example of. */
+function examplesOf(
+    endpoint: KinetixWebhookEndpoint,
+): Array<{ name: string; label: string }> {
+    return exampleEvents.value
+        .filter((name) => endpoint.events.includes(name))
+        .map((name) => ({
+            name,
+            label: availableEvents.value[name] ?? name,
+        }));
+}
+
+async function onTest(
+    endpoint: KinetixWebhookEndpoint,
+    event: string | null,
+): Promise<void> {
     try {
-        await test(endpoint);
+        await test(endpoint, event);
         toast.success(t('kinetix.webhook_test_queued'));
     } catch (error) {
         // A throttle says when to try again; anything else stays generic.
@@ -293,14 +310,10 @@ const logColor = (success: boolean): KinetixStatusColor =>
                         >
                             {{ t('kinetix.webhook_inactive') }}
                         </span>
-                        <button
-                            :class="
-                                buttonVariants({ variant: 'ghost', size: 'sm' })
-                            "
-                            @click="onTest(endpoint)"
-                        >
-                            {{ t('kinetix.webhook_test') }}
-                        </button>
+                        <WebhookTestButton
+                            :examples="examplesOf(endpoint)"
+                            @test="onTest(endpoint, $event)"
+                        />
                         <button
                             :class="
                                 buttonVariants({ variant: 'ghost', size: 'sm' })

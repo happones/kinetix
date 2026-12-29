@@ -13,6 +13,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.336.0] - 2026-12-29
+
+### Added
+
+- **Webhooks:** `kinetix.webhooks.test` sets the event and the JSON that "send test" sends: an array, or a callback given the endpoint and the event.
+- **Webhooks:** an event can declare an example (`KinetixWebhooks::events(['order.created' => ['label' => 'Order created', 'example' => [...]]])`), and the Test button lets the customer pick it. Existing declarations work as before **(published)**.
+- **Webhooks:** tests carry an `X-Kinetix-Test: 1` header, also when redelivered from the log.
+- **Webhooks:** `kinetix.webhooks.header_prefix` (`KINETIX_WEBHOOKS_HEADER_PREFIX`) names the headers after your app: `X-Acme-Signature`. The default stays `X-Kinetix`. Changing it breaks receivers that already check the signature, so tell your customers first.
+
+### Changed
+
+- **Webhooks:** the default test message names your app (`app.name`) instead of Kinetix.
+- **Webhooks:** with the spatie driver, deliveries also carry the `X-Kinetix-Event` header.
+- **Maps:** the geocoders identify your app as `<app.name> (<app.url>)`, without naming Kinetix.
+
+### Fixed
+
+- **Webhooks:** with `spatie/laravel-webhook-server`, "send test" and "redeliver" are delivered and signed like the real events (its `Signature` header). They were sent by the native job with `X-Kinetix-Signature`, so a receiver could accept the test and refuse the events. If a receiver of yours checks `X-Kinetix-Signature` on tests with that driver, check `Signature` instead.
+
+To get it: `php artisan kinetix:upgrade`, or re-publish the components and the translations (`--tag=kinetix-components --force`, `--tag=kinetix-translations --force`), and rebuild your frontend. The new settings have defaults: add them to your `config/kinetix.php` only to change them. See [Webhooks](docs/webhooks.md).
+
 ## [0.335.0] - 2026-12-29
 
 ### Added

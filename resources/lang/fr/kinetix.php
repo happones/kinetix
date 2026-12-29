@@ -758,6 +758,8 @@ return [
     'webhook_logs'            => 'Journaux',
     'no_webhooks'             => 'Aucun endpoint pour le moment.',
     'webhook_test_queued'     => 'Événement de test mis en file.',
+    'webhook_test_connection' => 'Test de connexion',
+    'webhook_test_example'    => 'Exemple d’un événement',
     'webhook_secret_shown'    => 'Secret de signature (affiché une fois) : :secret',
     'refresh'                 => 'Actualiser',
     'logs_webhooks_tab'       => 'Livraisons de webhooks',

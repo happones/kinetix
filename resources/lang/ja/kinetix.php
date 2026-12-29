@@ -715,6 +715,8 @@ return [
     'webhook_logs'                          => 'ログ',
     'no_webhooks'                           => 'エンドポイントはまだありません。',
     'webhook_test_queued'                   => 'テストイベントをキューに追加しました。',
+    'webhook_test_connection'               => '接続テスト',
+    'webhook_test_example'                  => 'イベントの例',
     'webhook_secret_shown'                  => '署名シークレット（一度だけ表示）：:secret',
     'refresh'                               => '更新',
     'logs_webhooks_tab'                     => 'Webhook 配信',
