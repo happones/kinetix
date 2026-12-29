@@ -123,7 +123,8 @@ i18n `teams_switch/select/new`.
 
 - `keep-page` (or `switchTeam(team, { keepPage: true })`): after switching, reopen
   the same page for the new team (`/acme/x` → `/beta/x`); each team carries its
-  route `key`.
+  route `key`. An app served from a folder keeps it (`/portal/acme/x` →
+  `/portal/beta/x`, from `kinetix_config.base_path`).
 - Truncated list → the menu opens on a labelled search box (debounced, aborts
   the previous request, announces the result count, ArrowDown into the list,
   typed keys never reach the menu's type-ahead). Not truncated → the plain

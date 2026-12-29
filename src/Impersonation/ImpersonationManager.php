@@ -7,6 +7,7 @@ namespace Happones\Kinetix\Impersonation;
 use Happones\Kinetix\Activity\KinetixActivity;
 use Happones\Kinetix\Permissions\SuperAdmin;
 use Happones\Kinetix\Permissions\TakeoverGuard;
+use Happones\Kinetix\Support\KinetixTeams;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -57,8 +58,12 @@ class ImpersonationManager
         session()->forget($this->sessionKey);
 
         if ($original !== null) {
+            // Logged before the swap: the URL carries the impersonated user's
+            // team, which the original user may not belong to. If that user has
+            // left it too, the entry goes without a team instead of a 404.
+            KinetixTeams::withoutAborting(fn () => $this->log('impersonate.stop', $original, $original));
+
             auth()->login($original);
-            $this->log('impersonate.stop', $original, $original);
         }
     }
 

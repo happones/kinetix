@@ -13,6 +13,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.340.1] - 2026-12-29
+
+### Fixed
+
+- **GDPR:** with `gdpr.deletion` set to `delete`, an account with a remember token was inserted again while its session was closed.
+- **Impersonation:** leaving it answered 404 to someone outside the team in the URL (a super-admin) when the activity log is on. The entry is now recorded before the swap, in that team.
+- **Billing, usage meters:** `meteredUsage()` counts the credits already spent in the limit. It said the limit was reached with credits left.
+- **API logs:** the path includes the folder the app is served from. New rows only.
+- **Team switcher:** `keep-page` also keeps the page of an app served from a folder. `kinetix_config` carries it in `base_path` **(published)**.
+- **Query string:** two writes in a row no longer lose the first one. Opening a failure from the developers overview dropped `section` from the URL **(published)**.
+- **Mail templates:** the body field shows several lines instead of one **(published)**.
+- **Online users:** the group has a role, so screen readers read its label **(published)**.
+
+To get the published fixes: `php artisan kinetix:upgrade`, or re-publish the components, the composables and the types, and rebuild your frontend.
+
 ## [0.340.0] - 2026-12-29
 
 ### Added

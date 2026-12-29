@@ -46,6 +46,18 @@ describe('useKinetixTeams', () => {
             );
         });
 
+        it('keeps the page of an app served from a folder', () => {
+            props.kinetix_config = { team: 'acme', base_path: '/portal' };
+            window.history.pushState({}, '', '/portal/acme/products/7');
+
+            useKinetixTeams().switchTeam(beta, { keepPage: true });
+
+            visit.mock.calls[0][1].onSuccess();
+            expect(visit).toHaveBeenLastCalledWith('/portal/beta/products/7', {
+                replace: true,
+            });
+        });
+
         it('visits a POST-only switch route with POST', () => {
             props.kinetix_config = { team: 'acme' };
             props.kinetix_teams = { switchMethod: 'post' };

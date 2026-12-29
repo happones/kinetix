@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Gdpr;
 
 use Happones\Kinetix\Gdpr\Jobs\GdprExportJob;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,6 +47,12 @@ class GdprController
         }
 
         $this->manager->purge($user);
+
+        // logout() renews the remember token by saving the user, and saving a
+        // deleted model inserts it again: with no token there is nothing to renew.
+        if (! $user->exists && $user instanceof Authenticatable) {
+            $user->setRememberToken('');
+        }
 
         // End the session so the deleted/anonymized account is logged out.
         Auth::logout();

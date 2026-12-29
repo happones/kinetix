@@ -23,15 +23,28 @@ export function writeQueryParam(param: string, value: string): void {
 }
 
 /**
- * Write several params at once (null removes one). One call, not several: each
- * reads the current URL, and a pending replace isn't in it yet.
+ * The replace still on its way: Inertia applies it later, so until then the
+ * browser's URL lacks it. `from` holds the URLs it may still be seen from.
+ */
+let pending: { target: string; from: string[] } | null = null;
+
+/** The current URL with the pending replace, if any, already in it. */
+function latestUrl(): URL {
+    const { href } = window.location;
+
+    return new URL(pending?.from.includes(href) ? pending.target : href);
+}
+
+/**
+ * Write several params at once (null removes one). Writes in a row add up,
+ * also before Inertia applies the first one.
  */
 export function writeQueryParams(params: Record<string, string | null>): void {
     if (typeof window === 'undefined') {
         return;
     }
 
-    const url = new URL(window.location.href);
+    const url = latestUrl();
     const changes = Object.entries(params).filter(
         ([param, value]) => url.searchParams.get(param) !== value,
     );
@@ -49,14 +62,28 @@ export function writeQueryParams(params: Record<string, string | null>): void {
     }
 
     const target = url.pathname + url.search + url.hash;
+    const { href } = window.location;
+    const write = {
+        target: url.href,
+        from: pending?.from.includes(href)
+            ? [...pending.from, pending.target]
+            : [href],
+    };
+    pending = write;
 
     try {
         router.replace({
             url: target,
             preserveScroll: true,
             preserveState: true,
+            onFinish: () => {
+                if (pending === write) {
+                    pending = null;
+                }
+            },
         });
     } catch {
+        pending = null;
         window.history.replaceState(window.history.state, '', target);
     }
 }

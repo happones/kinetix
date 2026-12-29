@@ -131,6 +131,36 @@ class GdprTest extends TestCase
         $this->assertNull(GdprUser::find($id));
     }
 
+    public function test_a_deleted_account_with_a_remember_token_is_not_saved_again(): void
+    {
+        config()->set('kinetix.gdpr.deletion', 'delete');
+        Schema::table('users', fn (Blueprint $table) => $table->rememberToken());
+
+        $user = $this->user();
+        $user->forceFill(['remember_token' => 'remembered'])->save();
+
+        $this->actingAs($user)
+            ->postJson('/_kinetix/gdpr/delete', ['password' => 'secret-password'])
+            ->assertOk();
+
+        $this->assertSame(0, GdprUser::query()->count());
+        $this->assertGuest();
+    }
+
+    public function test_an_anonymized_account_still_renews_its_remember_token(): void
+    {
+        Schema::table('users', fn (Blueprint $table) => $table->rememberToken());
+
+        $user = $this->user();
+        $user->forceFill(['remember_token' => 'remembered'])->save();
+
+        $this->actingAs($user)
+            ->postJson('/_kinetix/gdpr/delete', ['password' => 'secret-password'])
+            ->assertOk();
+
+        $this->assertNotSame('remembered', $user->fresh()->remember_token);
+    }
+
     public function test_custom_delete_handler_takes_over(): void
     {
         KinetixGdpr::deleteUsing(function (GdprUser $user) {

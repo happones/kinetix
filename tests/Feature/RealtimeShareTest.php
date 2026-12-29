@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Tests\Feature;
 
 use Happones\Kinetix\Tests\TestCase;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -87,14 +88,27 @@ class RealtimeShareTest extends TestCase
         $this->assertIsInt($spotlight['min_chars']);
     }
 
+    public function test_the_folder_the_app_is_served_from_is_shared(): void
+    {
+        $this->assertSame('', $this->sharedConfig()['base_path']);
+
+        $this->app->instance('request', Request::create('/portal/acme/products', server: [
+            'SCRIPT_NAME'     => '/portal/index.php',
+            'SCRIPT_FILENAME' => public_path('index.php'),
+            'PHP_SELF'        => '/portal/index.php',
+        ]));
+
+        $this->assertSame('/portal', $this->sharedConfig()['base_path']);
+    }
+
     /**
-     * @return array{realtime: bool, spotlight: array{min_chars: int, enabled: bool}}
+     * @return array{realtime: bool, base_path: string, spotlight: array{min_chars: int, enabled: bool}}
      */
     private function sharedConfig(): array
     {
         $shared = Inertia::getShared('kinetix_config');
 
-        /** @var array{realtime: bool, spotlight: array{min_chars: int, enabled: bool}} $resolved */
+        /** @var array{realtime: bool, base_path: string, spotlight: array{min_chars: int, enabled: bool}} $resolved */
         $resolved = is_callable($shared) ? $shared() : $shared;
 
         return $resolved;

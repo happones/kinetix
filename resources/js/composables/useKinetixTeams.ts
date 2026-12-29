@@ -108,7 +108,11 @@ export function useKinetixTeams() {
 
         const samePage =
             options.keepPage && typeof window !== 'undefined'
-                ? samePageFor(team, currentTeamKey.value)
+                ? samePageFor(
+                      team,
+                      currentTeamKey.value,
+                      page.props.kinetix_config?.base_path ?? '',
+                  )
                 : null;
 
         const method = state.value?.switchMethod ?? 'get';
@@ -282,17 +286,19 @@ export function useKinetixTeamSearch(
 
 /**
  * The current page with the team's URL segment swapped for another team's,
- * or null when the page doesn't carry the current team in its path.
+ * or null when the page doesn't carry the current team in its path. An app
+ * served from a folder has it before the segment (`basePath`).
  */
 function samePageFor(
     team: KinetixTeamOption,
     currentKey: string | number | null,
+    basePath: string,
 ): string | null {
     if (currentKey === null || team.key == null) {
         return null;
     }
 
-    const segment = `/${encodeURIComponent(String(currentKey))}`;
+    const segment = `${basePath}/${encodeURIComponent(String(currentKey))}`;
     const { pathname, search, hash } = window.location;
 
     if (pathname !== segment && !pathname.startsWith(`${segment}/`)) {
@@ -301,7 +307,7 @@ function samePageFor(
 
     const rest = pathname.slice(segment.length);
 
-    return `/${encodeURIComponent(String(team.key))}${rest}${search}${hash}`;
+    return `${basePath}/${encodeURIComponent(String(team.key))}${rest}${search}${hash}`;
 }
 
 /**

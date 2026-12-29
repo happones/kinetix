@@ -76,6 +76,15 @@ describe('KinetixMailTemplates', () => {
         expect(w.html()).toContain('Hello Ada');
     });
 
+    it('gives the body room for several lines', async () => {
+        const w = mount(KinetixMailTemplates, { global: { plugins: [i18n] } });
+        await flushPromises();
+
+        const classes = w.find('textarea').classes();
+        expect(classes).not.toContain('h-9');
+        expect(classes).toContain('min-h-36');
+    });
+
     it('drops a pending preview when unmounted mid-debounce', async () => {
         vi.useFakeTimers();
         const w = mount(KinetixMailTemplates, { global: { plugins: [i18n] } });

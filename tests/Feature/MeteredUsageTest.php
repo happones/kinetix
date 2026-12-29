@@ -197,4 +197,24 @@ class MeteredUsageTest extends TestCase
         $this->assertSame(0.0, $metrics['exports']->used);
         $this->assertSame(5.0, $metrics['exports']->limit);
     }
+
+    public function test_the_meter_limit_counts_the_credits_already_spent(): void
+    {
+        config()->set('kinetix.billing.enabled', true);
+        config()->set('kinetix.billing.billable', MuUser::class);
+
+        $this->planWith(['ai_messages' => 2]);
+        $user = MuUser::create(['name' => 'Jane']);
+        $user->addCredits('ai_messages', 5);
+        $limit = fn (): ?float => collect(BillingManager::for($user)->usage())->keyBy('key')['ai_messages']->limit;
+
+        // 2 of the allowance and 4 credits: 6 used, 1 left.
+        $user->consume('ai_messages', 6);
+        $this->assertSame(1, $user->remainingUsage('ai_messages'));
+        $this->assertSame(7.0, $limit());
+
+        // The last credit: full, not past its limit.
+        $user->consume('ai_messages');
+        $this->assertSame(7.0, $limit());
+    }
 }

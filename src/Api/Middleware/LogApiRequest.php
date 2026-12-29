@@ -63,7 +63,7 @@ class LogApiRequest
                 'token_id'    => $this->tokenId($request),
                 'token_name'  => $this->tokenName($request),
                 'method'      => $request->getMethod(),
-                'path'        => '/'.ltrim($request->path(), '/'),
+                'path'        => $request->getBaseUrl().'/'.ltrim($request->path(), '/'),
                 'status'      => $response->getStatusCode(),
                 'duration_ms' => is_float($startedAt = $request->attributes->get('kinetix_api_log_started_at'))
                     ? (int) round((microtime(true) - $startedAt) * 1000)

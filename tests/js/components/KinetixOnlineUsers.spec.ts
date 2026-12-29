@@ -129,5 +129,8 @@ describe('KinetixOnlineUsers', () => {
         expect(w.text()).toContain('AL');
         expect(w.text()).toContain('+1');
         expect(w.text()).toContain('3 online');
+        // A label on a bare div is ignored by screen readers.
+        expect(w.attributes('role')).toBe('group');
+        expect(w.attributes('aria-label')).toBe('3 online');
     });
 });

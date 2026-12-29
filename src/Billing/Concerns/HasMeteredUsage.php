@@ -156,10 +156,12 @@ trait HasMeteredUsage
 
     /**
      * Default `ProvidesUsageMetrics` implementation: one metric per plan
-     * `usage.*` key with the REAL tracked count. With credits on a key, the
-     * meter's limit becomes `allowance + credits` so the purchased headroom
-     * shows; without them, `BillingManager::usage()` falls back to the plan
-     * limit as usual. Override for custom labels/units or computed metrics.
+     * `usage.*` key with the REAL tracked count. With credits on a key, or
+     * already spent past the allowance, the meter's limit is what was used
+     * plus what is left ({@see remainingUsage()}): the balance shrinks as
+     * credits are spent, so `allowance + balance` alone would fall short.
+     * Otherwise `BillingManager::usage()` falls back to the plan limit as
+     * usual. Override for custom labels/units or computed metrics.
      *
      * @return array<int, UsageMetric>
      */
@@ -168,13 +170,14 @@ trait HasMeteredUsage
         $keys = array_keys((array) data_get($plan?->features, 'usage', []));
 
         return array_map(function (string $key): UsageMetric {
-            $metric = UsageMetric::make($key)->used($this->currentUsage($key));
+            $used   = $this->currentUsage($key);
+            $metric = UsageMetric::make($key)->used($used);
 
             $allowance = $this->usageAllowance($key);
             $credits   = $this->creditsFor($key);
 
-            if ($allowance !== null && $credits > 0) {
-                $metric->limit($allowance + $credits);
+            if ($allowance !== null && ($credits > 0 || $used > $allowance)) {
+                $metric->limit(max($allowance, $used) + $credits);
             }
 
             return $metric;

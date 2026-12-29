@@ -2913,6 +2913,9 @@ class KinetixServiceProvider extends ServiceProvider
                 // Whether the team rides in the host: teamUrl() then leaves
                 // app paths as they are instead of prefixing the team key.
                 'team_in_host' => KinetixTeams::inHost(),
+                // The folder the app is served from ('/portal'), '' at the
+                // root: what precedes the team segment in the browser's URL.
+                'base_path' => request()->getBaseUrl(),
                 // Laravel's app timezone — the implicit timezone of every naive
                 // date/time string the pickers produce. Their Today/Now presets
                 // ask the clock HERE, never in the browser's timezone.

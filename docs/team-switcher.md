@@ -210,7 +210,8 @@ Unset, your own default (the second argument) applies.
 
 Each team in `kinetix_teams` carries its `key` (its route key, as it appears in
 URLs), and `useKinetixTeams().switchTeam(team, { keepPage: true })` does the
-same from your own component.
+same from your own component. An app served from a folder keeps it:
+`/portal/acme/products` becomes `/portal/beta/products`.
 
 ## Someone with no team {#no-team}
 

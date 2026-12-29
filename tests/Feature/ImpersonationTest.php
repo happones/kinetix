@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Tests\Feature;
 
+use Happones\Kinetix\Activity\Activity;
 use Happones\Kinetix\Impersonation\ImpersonationManager;
 use Happones\Kinetix\Permissions\KinetixPermissions;
+use Happones\Kinetix\Permissions\Middleware\SetPermissionsTeam;
 use Happones\Kinetix\Permissions\SuperAdmin;
 use Happones\Kinetix\Permissions\TeamOwner;
 use Happones\Kinetix\Support\KinetixTeams;
@@ -413,6 +415,70 @@ class ImpersonationTest extends TestCase
         app(PermissionRegistrar::class)->setPermissionsTeamId($team->id);
 
         $this->assertFalse(app(ImpersonationManager::class)->canImpersonate($admin, $root));
+    }
+
+    /**
+     * @param Application $app
+     */
+    protected function withOwnedTeamsAndActivity($app): void
+    {
+        $this->withOwnedTeams($app);
+        $app['config']->set('kinetix.activity.enabled', true);
+        $app['config']->set('kinetix.activity.driver', 'native');
+    }
+
+    #[DefineEnvironment('withOwnedTeamsAndActivity')]
+    public function test_a_super_admin_gets_back_from_a_team_that_is_not_theirs(): void
+    {
+        [$root, , $team] = $this->impersonatedAcrossTeams();
+
+        $this->delete("/{$team->id}/_kinetix/impersonate")->assertRedirect();
+
+        $this->assertSame($root->id, auth()->id());
+
+        $entry = Activity::query()->where('event', 'impersonate.stop')->firstOrFail();
+        $this->assertSame($root->id, (int) $entry->causer_id);
+        $this->assertSame($team->id, (int) $entry->team_id);
+    }
+
+    #[DefineEnvironment('withOwnedTeamsAndActivity')]
+    public function test_leaving_works_after_the_impersonated_user_left_the_team(): void
+    {
+        [$root, $member, $team] = $this->impersonatedAcrossTeams();
+        $member->teams()->detach($team->id);
+
+        // An app without the permission layer, whose middleware refuses the
+        // team before the controller runs.
+        $this->withoutMiddleware(SetPermissionsTeam::class);
+
+        $this->delete("/{$team->id}/_kinetix/impersonate")->assertRedirect();
+
+        $this->assertSame($root->id, auth()->id());
+        $this->assertNull(Activity::query()->where('event', 'impersonate.stop')->firstOrFail()->team_id);
+    }
+
+    /**
+     * A super-admin outside the team, already in as one of its members.
+     *
+     * @return array{0: ImpUser, 1: ImpUser, 2: ImpTeam}
+     */
+    private function impersonatedAcrossTeams(): array
+    {
+        foreach (glob(__DIR__.'/../../database/migrations/*activit*.php') ?: [] as $migration) {
+            (require $migration)->up();
+        }
+
+        $team   = ImpTeam::create(['owner_id' => 999]);
+        $member = $this->teamUser('Member', $team);
+        $home   = ImpTeam::create(['owner_id' => 999]);
+        $root   = $this->teamUser('Root', $home);
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+        $root->assignRole('super-admin');
+
+        $this->actingAs($root)->post("/{$home->id}/_kinetix/impersonate/{$member->id}")->assertRedirect();
+        $this->assertSame($member->id, auth()->id());
+
+        return [$root, $member, $team];
     }
 
     /**

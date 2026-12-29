@@ -40,6 +40,7 @@ function initials(name: string): string {
     <div
         v-if="channel"
         class="gap-2 flex items-center"
+        role="group"
         :aria-label="t('kinetix.presence_online', { count })"
     >
         <div class="-space-x-2 flex">

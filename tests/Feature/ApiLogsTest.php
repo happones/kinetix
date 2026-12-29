@@ -73,6 +73,17 @@ class ApiLogsTest extends TestCase
         $this->assertNull($log->response_body);
     }
 
+    public function test_the_logged_path_includes_the_folder_the_app_is_served_from(): void
+    {
+        $this->call('POST', '/portal/api/v1/orders', server: [
+            'SCRIPT_NAME'     => '/portal/index.php',
+            'SCRIPT_FILENAME' => public_path('index.php'),
+            'PHP_SELF'        => '/portal/index.php',
+        ])->assertCreated();
+
+        $this->assertSame('/portal/api/v1/orders', ApiLog::query()->firstOrFail()->path);
+    }
+
     public function test_bodies_are_captured_when_enabled_and_sensitive_keys_are_redacted(): void
     {
         config()->set('kinetix.api_logs.log_request_body', true);

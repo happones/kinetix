@@ -7,9 +7,11 @@ import { useKinetixMailTemplates } from '@/composables/useKinetixMailTemplates';
 import {
     buttonVariants,
     inputClass,
+    textareaClass,
 } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixMailTemplate } from '@/types/kinetix';
 import KinetixButton from './KinetixButton.vue';
+import { cn } from './primitives/cn';
 import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
 /**
@@ -310,7 +312,7 @@ const tooltipArea = ref<HTMLElement | null>(null);
                 <textarea
                     v-model="draft.body"
                     rows="8"
-                    :class="[inputClass, 'font-mono text-xs']"
+                    :class="cn(textareaClass, 'min-h-36 font-mono text-xs')"
                     :placeholder="t('kinetix.mail_body_hint')"
                 />
             </label>
