@@ -39,6 +39,7 @@ use Happones\Kinetix\Commands\ConfidentialEncryptExistingCommand;
 use Happones\Kinetix\Commands\ConfidentialRotateKeyCommand;
 use Happones\Kinetix\Commands\DispatchDueReportSchedulesCommand;
 use Happones\Kinetix\Commands\DocsCheckCommand;
+use Happones\Kinetix\Commands\DocsTranslateCommand;
 use Happones\Kinetix\Commands\DoctorCommand;
 use Happones\Kinetix\Commands\ExportsPruneCommand;
 use Happones\Kinetix\Commands\FixKeyColumnsCommand;
@@ -94,6 +95,8 @@ use Happones\Kinetix\Dismissals\DismissalController;
 use Happones\Kinetix\Dismissals\KinetixDismissals;
 use Happones\Kinetix\Docs\DocsController;
 use Happones\Kinetix\Docs\DocsManager;
+use Happones\Kinetix\Docs\OpenApi\ApiReferences;
+use Happones\Kinetix\Docs\OpenApi\ScrambleSource;
 use Happones\Kinetix\Entitlements\EntitlementRegistry;
 use Happones\Kinetix\Entitlements\Middleware\EnsureEntitled;
 use Happones\Kinetix\Exports\ExportController;
@@ -251,6 +254,7 @@ use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -575,6 +579,7 @@ class KinetixServiceProvider extends ServiceProvider
                 MakeHelpPageCommand::class,
                 MakeDocsPageCommand::class,
                 DocsCheckCommand::class,
+                DocsTranslateCommand::class,
                 HelpScreenshotsCommand::class,
                 HelpStatusCommand::class,
                 MakeActionCommand::class,
@@ -1610,6 +1615,10 @@ class KinetixServiceProvider extends ServiceProvider
     protected function registerDocs(): void
     {
         $this->app->scoped(DocsManager::class);
+        $this->app->scoped(ApiReferences::class, static fn (): ApiReferences => new ApiReferences(
+            app(ScrambleSource::class),
+            static fn () => config('kinetix.docs.cache.enabled', true) ? Cache::store(config('kinetix.docs.cache.store') ?: null) : null,
+        ));
 
         if (! config('kinetix.docs.enabled', false) || ! config('kinetix.docs.routes.enabled', true)) {
             return;

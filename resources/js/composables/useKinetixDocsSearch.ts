@@ -96,8 +96,8 @@ function excerptFor(
 /**
  * Ranks docs pages for a query. Every word must appear in the page (its
  * title, a heading or its text, accents ignored); a word in the title counts
- * most, then one in a heading — and a heading that matches is where the
- * result links.
+ * most, then one in a heading — and the heading with the most words of the
+ * query (the first one, on a tie) is where the result links.
  */
 export function searchKinetixDocs(
     entries: KinetixDocsSearchEntry[],
@@ -128,9 +128,20 @@ export function searchKinetixDocs(
             continue;
         }
 
-        const heading = entry.headings.find((candidate) =>
-            terms.some((term) => contains(candidate.text, term)),
-        );
+        let heading: (typeof entry.headings)[number] | undefined;
+        let most = 0;
+
+        for (const candidate of entry.headings) {
+            const matches = terms.filter((term) =>
+                contains(candidate.text, term),
+            ).length;
+
+            if (matches > most) {
+                heading = candidate;
+                most = matches;
+            }
+        }
+
         const score = terms.reduce(
             (total, term) =>
                 total +

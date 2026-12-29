@@ -26,6 +26,10 @@ final readonly class DocsPage
         public bool $openApi = false,
         /** The OpenAPI tag the page lists (null: the section's landing page). */
         public ?string $tag = null,
+        /** The language of Kinetix's own labels in a generated page. */
+        public string $labels = '',
+        /** What a generated page was written from, to cache it by. */
+        public string $version = '',
     ) {}
 
     public function isLanding(): bool

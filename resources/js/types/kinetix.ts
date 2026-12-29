@@ -2443,7 +2443,10 @@ export interface KinetixDocsPage {
     description: string;
     group: string;
     html: string;
-    toc: Array<{ level: number; id: string; text: string }>;
+    /** `method`: the HTTP method of an API reference's endpoint. */
+    toc: Array<{ level: number; id: string; text: string; method?: string }>;
+    /** `reference`: an API's endpoints, with the code beside the text. */
+    layout?: 'article' | 'reference';
     /** The language the page is written in. */
     locale: string;
     /** Served in the fallback language: no translation yet. */

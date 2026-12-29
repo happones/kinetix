@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Commands;
 
 use Happones\Kinetix\Docs\DocsManager;
-use Happones\Kinetix\Docs\OpenApi\OpenApiDocument;
+use Happones\Kinetix\Docs\DocsPage;
+use Happones\Kinetix\Docs\OpenApi\ApiReferences;
+use Happones\Kinetix\Docs\OpenApi\ReferenceTranslations;
 use Illuminate\Console\Command;
-use RuntimeException;
 
 class DocsCheckCommand extends Command
 {
@@ -21,7 +22,7 @@ class DocsCheckCommand extends Command
      */
     protected $description = 'Check the docs: links to pages and headings that don\'t exist, and pages each language is missing';
 
-    public function handle(DocsManager $docs): int
+    public function handle(DocsManager $docs, ApiReferences $references): int
     {
         $prefix  = '/'.trim((string) config('kinetix.docs.routes.prefix', 'docs'), '/').'/';
         $broken  = [];
@@ -42,7 +43,7 @@ class DocsCheckCommand extends Command
                     $pages[]       = [$page, $url, $html];
 
                     if ($page->fallback) {
-                        $missing[$locale][] = ltrim(substr($page->path, strlen($docs->path())), '/');
+                        $missing[$locale][] = $this->nameOf($page, $docs);
                     }
                 }
             }
@@ -69,7 +70,7 @@ class DocsCheckCommand extends Command
                     }
 
                     if (! isset($targets[$path]) || ($fragment !== '' && ! isset($targets[$path][$fragment]))) {
-                        $broken[] = [$locale, ltrim(substr($page->path, strlen($docs->path())), '/'), $href];
+                        $broken[] = [$locale, $this->nameOf($page, $docs), $href];
                     }
                 }
             }
@@ -77,13 +78,26 @@ class DocsCheckCommand extends Command
 
         // A document that can't be read leaves its section empty without a
         // word on the page: say why here.
-        $unreadable = [];
+        $unreadable   = [];
+        $untranslated = [];
 
-        foreach ($docs->openApiSections() as $section => $spec) {
-            try {
-                OpenApiDocument::fromFile($spec);
-            } catch (RuntimeException $exception) {
-                $unreadable[] = [$section, $exception->getMessage()];
+        foreach ($references->all() as $section => $reference) {
+            $problem = $references->problem($reference);
+
+            if ($problem !== null) {
+                $unreadable[] = [$section, $problem];
+
+                continue;
+            }
+
+            // A language someone started translating the API to.
+            foreach ($docs->locales() as $locale) {
+                $translations = ReferenceTranslations::read(ReferenceTranslations::path($docs->path(), $locale, $section));
+                $texts        = $translations->exists ? $translations->missing($references->document($reference)?->texts() ?? []) : [];
+
+                if ($texts !== []) {
+                    $untranslated[] = [$locale, $section, count($texts)];
+                }
             }
         }
 
@@ -105,10 +119,25 @@ class DocsCheckCommand extends Command
             }
         }
 
-        if ($broken === [] && $missing === [] && $unreadable === []) {
+        if ($untranslated !== []) {
+            $this->warn('API reference texts not translated yet (kinetix:docs-translate {locale} lists them):');
+            $this->table(['Language', 'Section', 'Texts'], $untranslated);
+        }
+
+        if ($broken === [] && $missing === [] && $unreadable === [] && $untranslated === []) {
             $this->info('The docs check out: every link lands, every page is translated.');
         }
 
-        return $broken !== [] || $unreadable !== [] || ($this->option('strict') && $missing !== []) ? self::FAILURE : self::SUCCESS;
+        return $broken !== [] || $unreadable !== [] || ($this->option('strict') && [...$missing, ...$untranslated] !== []) ? self::FAILURE : self::SUCCESS;
+    }
+
+    /**
+     * The page's file; for a generated one, its address in the docs.
+     */
+    private function nameOf(DocsPage $page, DocsManager $docs): string
+    {
+        return $page->openApi
+            ? rtrim("{$page->section}/{$page->slug}", '/').' (API reference)'
+            : ltrim(substr($page->path, strlen($docs->path())), '/');
     }
 }

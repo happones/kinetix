@@ -1,6 +1,6 @@
 ---
 name: kinetix-docs
-description: "Technical documentation from markdown files: sections, grouped navigation, on-this-page rail, search, translations with a marked fallback, per-request placeholders and a link checker. Activates when writing docs pages under resources/docs, enabling kinetix.docs, mounting KinetixDocs, or wiring docs placeholders / the docs check in CI."
+description: "Technical documentation from markdown files: sections, grouped navigation, on-this-page rail, search, translations with a marked fallback, per-request placeholders and a link checker. Activates when writing docs pages under resources/docs, enabling kinetix.docs, mounting KinetixDocs, or wiring docs placeholders / the docs check in CI, or publishing an API reference from Scramble or an OpenAPI file."
 license: MIT
 metadata:
   author: happones
@@ -37,12 +37,25 @@ markdown syntax (callouts, code groups, highlighting) is in `docs/markdown.md`.
   the Request) — never a closure (config:cache).
 - Translations: same path under another locale directory; missing pages are
   served in `fallback_locale` and marked (`page.fallback`), never silently.
-- API reference: `docs.openapi = ['reference' => 'openapi.json']` generates a
-  landing page + one page per tag (params, body, responses, curl/PHP/JS
-  samples) from an OpenAPI 3 document (Scramble: `php artisan scramble:export`).
-  Written `index.md` / `{tag-slug}.md` in that section replace generated pages.
+- API reference: `docs.openapi = ['api' => ['scramble' => 'default', 'include' => ['v1/*']]]`
+  writes a landing page + one page per tag from the routes (needs `dedoc/scramble`,
+  nothing to export). `include` is REQUIRED with Scramble: unlisted paths, and
+  the schemas only they use, are never published. Cached until a
+  `docs.reference.watch` file changes; no command after a deploy.
+  From a file: `['api' => 'openapi.json']` (OpenAPI 3; YAML needs symfony/yaml).
+- Its options: `include`, `exclude`, `title`, `group`, `locale`, `can` (Gate
+  ability; denied = 404 and hidden from tabs and search), `samples`. One entry
+  per API or version.
+- Request examples: `docs.reference.samples` = `curl`, `php`, `javascript`,
+  `python` or a class implementing `Docs\OpenApi\Samples\RequestSample`.
+- Translate the API's texts: `php artisan kinetix:docs-translate es` fills
+  `resources/docs/es/{section}/_openapi.json` (original => translation). Labels
+  already follow the reader's language.
+- Scramble's own page is `docs/api`: call `Scramble::ignoreDefaultRoutes()` when
+  a section is named `api`.
+- Written `index.md` / `{tag-slug}.md` in that section replace generated pages.
 - Run `php artisan kinetix:docs-check` (`--strict` also fails untranslated pages;
-  it also reports OpenAPI documents that can't be read).
+  it also reports API documents that can't be read and untranslated API texts).
 
 ## Page
 

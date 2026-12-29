@@ -7,6 +7,7 @@ import { useKinetixHelpToc } from '@/composables/useKinetixHelpToc';
 import { useKinetixLocale } from '@/composables/useKinetixLocale';
 import { useKinetixZonedTime } from '@/composables/useKinetixZonedTime';
 import type { KinetixDocsPayload } from '@/types/kinetix';
+import ApiReferenceContent from './Docs/ApiReferenceContent.vue';
 import KinetixDocsNav from './KinetixDocsNav.vue';
 import KinetixDocsSearch from './KinetixDocsSearch.vue';
 import KinetixMarkdownContent from './KinetixMarkdownContent.vue';
@@ -25,6 +26,10 @@ import AlertDescription from './primitives/AlertDescription.vue';
  * Links between docs pages (in the navigation and in the page body) are
  * Inertia visits. A page served in the fallback language says so, and its
  * body carries its real `lang`.
+ *
+ * An API reference (`page.layout === 'reference'`) takes the whole width: the
+ * code beside the text, and its endpoints in the menu instead of the
+ * "on this page" rail.
  */
 const props = withDefaults(
     defineProps<{
@@ -45,9 +50,35 @@ const props = withDefaults(
 const { t } = useI18n();
 const { locales } = useKinetixLocale();
 
-const markdown = ref<InstanceType<typeof KinetixMarkdownContent> | null>(null);
+const markdown = ref<{ el: HTMLElement | null } | null>(null);
+const isReference = computed(() => props.docs.page.layout === 'reference');
 const contentEl = computed(() => markdown.value?.el ?? null);
 const { toc, activeId, build, scrollTo } = useKinetixHelpToc(contentEl);
+
+/** The headings of an API reference, listed under its page in the menu. */
+const endpoints = computed(() => {
+    if (!isReference.value) {
+        return undefined;
+    }
+
+    const known = new Map(props.docs.page.toc.map((each) => [each.id, each]));
+
+    return toc.value.map((entry) => ({
+        ...entry,
+        method: known.get(entry.id)?.method,
+    }));
+});
+
+const menu = ref<HTMLDetailsElement | null>(null);
+
+/** From the narrow screen's menu: close it, then go. */
+function navigateFromMenu(id: string): void {
+    if (menu.value) {
+        menu.value.open = false;
+    }
+
+    void nextTick(() => navigate(id));
+}
 
 const languageName = computed(
     () =>
@@ -172,37 +203,48 @@ watch(() => props.docs.page.html, refresh);
                     <KinetixDocsNav
                         :groups="docs.navigation"
                         :label="t('kinetix.docs_pages')"
+                        :endpoints="endpoints"
+                        :active-id="activeId"
+                        @navigate="navigate"
                     />
                 </div>
             </aside>
 
             <div class="min-w-0 flex-1">
                 <div class="mb-6 space-y-3 lg:hidden">
-                    <details class="rounded-lg border border-border bg-card">
+                    <details
+                        ref="menu"
+                        class="rounded-lg border border-border bg-card"
+                    >
                         <summary
                             class="gap-2 px-4 py-2.5 text-sm font-medium flex cursor-pointer items-center select-none"
                         >
                             <Menu class="size-4 text-muted-foreground" />
                             {{ t('kinetix.docs_menu') }}
                         </summary>
-                        <div class="p-2 border-t border-border">
+                        <div
+                            class="p-2 max-h-[60vh] overflow-y-auto border-t border-border"
+                        >
                             <KinetixDocsNav
                                 :groups="docs.navigation"
                                 :label="t('kinetix.docs_pages')"
+                                :endpoints="endpoints"
+                                :active-id="activeId"
+                                @navigate="navigateFromMenu"
                             />
                         </div>
                     </details>
                 </div>
 
                 <KinetixPageToc
-                    v-if="toc.length"
+                    v-if="toc.length && !isReference"
                     class="mb-6 xl:hidden"
                     variant="disclosure"
                     :entries="toc"
                     @navigate="navigate"
                 />
 
-                <div class="max-w-3xl mx-auto">
+                <div :class="isReference ? '' : 'max-w-3xl mx-auto'">
                     <header class="mb-8">
                         <p
                             v-if="docs.page.group"
@@ -233,7 +275,12 @@ watch(() => props.docs.page.html, refresh);
                         </AlertDescription>
                     </Alert>
 
-                    <KinetixMarkdownContent
+                    <component
+                        :is="
+                            isReference
+                                ? ApiReferenceContent
+                                : KinetixMarkdownContent
+                        "
                         ref="markdown"
                         class="[&_:is(h1,h2,h3,h4,h5,h6)]:scroll-mt-[var(--kinetix-sticky-top,0px)]"
                         as="article"
@@ -313,7 +360,10 @@ watch(() => props.docs.page.html, refresh);
             </div>
 
             <!-- Right: on this page (xl+) -->
-            <aside v-if="toc.length" class="w-56 xl:block hidden shrink-0">
+            <aside
+                v-if="toc.length && !isReference"
+                class="w-56 xl:block hidden shrink-0"
+            >
                 <KinetixPageToc
                     :entries="toc"
                     :active-id="activeId"

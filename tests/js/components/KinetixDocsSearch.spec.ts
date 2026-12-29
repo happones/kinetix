@@ -9,7 +9,10 @@ const { routerMock } = vi.hoisted(() => ({
 vi.mock('@inertiajs/vue3', () => ({ router: routerMock }));
 
 import KinetixDocsSearch from '@/components/KinetixDocsSearch.vue';
-import { clearKinetixDocsSearchCache } from '@/composables/useKinetixDocsSearch';
+import {
+    clearKinetixDocsSearchCache,
+    searchKinetixDocs,
+} from '@/composables/useKinetixDocsSearch';
 
 const i18n = createI18n({
     legacy: false,
@@ -134,6 +137,33 @@ describe('KinetixDocsSearch', () => {
         expect(routerMock.visit.mock.calls[0][0]).toMatch(
             /^\/docs\/guide\/(install|tokens#cli)$/,
         );
+    });
+
+    it('goes to the heading with the most words of the query', () => {
+        const search = (query: string) =>
+            searchKinetixDocs(
+                [
+                    {
+                        section: 'api',
+                        sectionTitle: 'API',
+                        slug: 'products',
+                        title: 'Catalog',
+                        group: '',
+                        url: '/docs/api/products',
+                        headings: [
+                            { id: 'list', text: 'List products' },
+                            { id: 'create', text: 'Create products' },
+                        ],
+                        text: '',
+                    },
+                ],
+                query,
+            )[0].url;
+
+        expect(search('create products')).toBe('/docs/api/products#create');
+        // A tie goes to the first one.
+        expect(search('products')).toBe('/docs/api/products#list');
+        expect(search('catalog')).toBe('/docs/api/products');
     });
 
     it('says when nothing matches', async () => {

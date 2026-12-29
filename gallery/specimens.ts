@@ -13,6 +13,7 @@ import KinetixMarkdownContent from '@/components/KinetixMarkdownContent.vue';
 import KinetixFilePreview from '@/components/KinetixFilePreview.vue';
 import KinetixLightboxImage from '@/components/KinetixLightboxImage.vue';
 import KinetixDocs from '@/components/KinetixDocs.vue';
+import type { KinetixDocsPayload } from '@/types/kinetix';
 import KinetixBusinessHours from '@/components/KinetixBusinessHours.vue';
 import KinetixGenerator from '@/components/KinetixGenerator.vue';
 import KinetixGdprPanel from '@/components/KinetixGdprPanel.vue';
@@ -65,6 +66,54 @@ import ImporterOptions from '@/components/Importer/ImporterOptions.vue';
 import KinetixPageFooter from '@/components/KinetixPageFooter.vue';
 import ImporterMapping from '@/components/Importer/ImporterMapping.vue';
 import ImporterMode from '@/components/Importer/ImporterMode.vue';
+
+/** A docs payload around a page of the API reference fixture. */
+const apiReferenceDocs = (
+    slug: string,
+    title: string,
+    page: Pick<KinetixDocsPayload['page'], 'html' | 'toc'>,
+): KinetixDocsPayload => ({
+    sections: [
+        { key: 'guide', title: 'Guide', url: '/docs/guide', active: false },
+        { key: 'api', title: 'Acme API', url: '/docs/api', active: true },
+    ],
+    section: { key: 'api', title: 'Acme API' },
+    navigation: [
+        {
+            title: '',
+            pages: [
+                { title: 'Acme API', url: '/docs/api', active: slug === '' },
+            ],
+        },
+        {
+            title: 'Endpoints',
+            pages: [
+                {
+                    title: 'Products',
+                    url: '/docs/api/products',
+                    active: slug === 'products',
+                },
+                { title: 'Orders', url: '/docs/api/orders', active: false },
+            ],
+        },
+    ],
+    page: {
+        ...page,
+        slug,
+        title,
+        description: '',
+        group: slug === '' ? '' : 'Endpoints',
+        layout: 'reference',
+        locale: 'en',
+        fallback: false,
+        updatedAt: null,
+        editUrl: null,
+    },
+    previous: null,
+    next: null,
+    searchUrl: '/docs/search.json',
+    meta: { title, description: '', url: '' },
+});
 
 // The onboarding checklist's `sidebar` variant is sized for a navigation rail,
 // so the specimens frame it in a mock one — nav rows above, the account row
@@ -376,6 +425,7 @@ import KinetixDevelopers from '@/components/KinetixDevelopers.vue';
 import KinetixIntegrationLogs from '@/components/KinetixIntegrationLogs.vue';
 import KinetixPdfTemplate from '@/components/KinetixPdfTemplate.vue';
 import KinetixPermissionMatrix from '@/components/KinetixPermissionMatrix.vue';
+import apiReference from './fixtures/api-reference.json';
 import { markdownSample } from './fixtures/markdown';
 import KinetixActivityLog from '@/components/KinetixActivityLog.vue';
 import KinetixRoleManager from '@/components/KinetixRoleManager.vue';
@@ -2868,6 +2918,28 @@ export const specimens: Specimen[] = [
         title: 'Help Center — localized index',
         component: KinetixHelpCenter,
         width: 880,
+    },
+    {
+        name: 'api-reference',
+        title: 'API reference — endpoints of a resource',
+        component: KinetixDocs,
+        width: 1400,
+        props: {
+            docs: apiReferenceDocs(
+                'products',
+                'Products',
+                apiReference.products,
+            ),
+        },
+    },
+    {
+        name: 'api-reference-landing',
+        title: 'API reference — landing page',
+        component: KinetixDocs,
+        width: 1400,
+        props: {
+            docs: apiReferenceDocs('', 'Acme API', apiReference.landing),
+        },
     },
     {
         name: 'docs-page',

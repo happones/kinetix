@@ -13,6 +13,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.338.0] - 2026-12-29
+
+### Added
+
+- **Docs, API reference:** it can be written straight from your routes with [Scramble](https://scramble.dedoc.co) (optional): `'openapi' => ['api' => ['scramble' => 'default', 'include' => ['v1/*']]]`. Nothing to export, and it follows your code by itself. Only the paths you list are published.
+- **Docs, API reference:** a new design. The code sits beside the text, the menu lists each endpoint with its method, nested fields and responses open in place, and the language picked for one request shows in all of them **(published)**.
+- **Docs, API reference:** its titles are in the reader's language, in the 8 locales. `kinetix:docs-translate es` prepares the file to translate your own descriptions.
+- **Docs, API reference:** options per section: `include`, `exclude`, `title`, `locale`, `samples`, and `can`, a Gate ability to open it.
+- **Docs, API reference:** Python examples (`docs.reference.samples`), and `RequestSample` to add a language of your own.
+- **Doctor and `kinetix:docs-check`:** say why a reference is empty, which ability nobody defined, and which texts are not translated.
+
+### Changed
+
+- **Docs, API reference:** the pages have new HTML. Re-publish the components with this version: without them the content is there, but unstyled. `DocsManager::openApiDocument()`, not documented, is gone.
+
+### Fixed
+
+- **Docs, API reference:** the examples of an endpoint that takes a form or a file send a form. They sent JSON with the form's content type. Nested fields go as `contact[email]`, which is what Laravel validates.
+- **Docs, search:** a result opens at the heading with the most words of the search. It opened at the first one with any of them **(published)**.
+- **Docs, API reference:** a response whose body nobody described no longer shows `{}` as its example, and a response with no description shows its status text.
+- **Docs, API reference:** the examples with HTTP Basic authentication carry it, and a required query parameter is in the URL.
+
+To get it: `php artisan kinetix:upgrade`, or re-publish the components and the translations (`--tag=kinetix-components --force`, `--tag=kinetix-translations --force`), and rebuild your frontend. See [API reference](docs/docs.md#_6-api-reference).
+
 ## [0.337.1] - 2026-12-29
 
 ### Fixed

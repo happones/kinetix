@@ -29,7 +29,7 @@ class DocsController
 
     public function index(): RedirectResponse
     {
-        $first = array_key_first($this->docs()->sections());
+        $first = array_key_first($this->docs()->readableSections());
 
         abort_if($first === null, 404);
 
@@ -38,7 +38,7 @@ class DocsController
 
     public function section(Request $request): Response|RedirectResponse
     {
-        $section = $this->docs()->section((string) $request->route('section')) ?? abort(404);
+        $section = $this->docs()->readableSections()[(string) $request->route('section')] ?? abort(404);
         $landing = $section->landing();
 
         if ($landing === null) {
@@ -50,7 +50,7 @@ class DocsController
 
     public function show(Request $request): Response
     {
-        $section = $this->docs()->section((string) $request->route('section')) ?? abort(404);
+        $section = $this->docs()->readableSections()[(string) $request->route('section')] ?? abort(404);
         $slug    = (string) $request->route('page');
         $page    = $slug === '' ? null : $this->docs()->find($section->key, $slug);
 
@@ -84,7 +84,7 @@ class DocsController
                     'title'  => $each->title,
                     'url'    => $this->docs()->url($each->key),
                     'active' => $each->key === $section->key,
-                ], $this->docs()->sections())),
+                ], $this->docs()->readableSections())),
                 'section'    => ['key' => $section->key, 'title' => $section->title],
                 'navigation' => $this->navigation($section, $page),
                 'page'       => [
@@ -94,14 +94,16 @@ class DocsController
                     'group'       => $page->group,
                     'html'        => $rendered->html,
                     'toc'         => $rendered->toc,
-                    'locale'      => $page->locale,
-                    'fallback'    => $page->fallback,
-                    'updatedAt'   => $page->updatedAt() !== null ? date(DATE_ATOM, (int) $page->updatedAt()) : null,
-                    'editUrl'     => $this->editUrl($page),
+                    // An API reference: code beside the text, endpoints in the menu.
+                    'layout'    => $page->openApi ? 'reference' : 'article',
+                    'locale'    => $page->locale,
+                    'fallback'  => $page->fallback,
+                    'updatedAt' => $page->updatedAt() !== null ? date(DATE_ATOM, (int) $page->updatedAt()) : null,
+                    'editUrl'   => $this->editUrl($page),
                 ],
                 'previous'  => $link(is_int($position) ? ($section->pages[$position - 1] ?? null) : null),
                 'next'      => $link(is_int($position) ? ($section->pages[$position + 1] ?? null) : null),
-                'searchUrl' => route(config('kinetix.docs.routes.name', 'docs.').'search', [], false),
+                'searchUrl' => $this->searchUrl(),
                 'meta'      => [
                     'title'       => $title,
                     'description' => $page->description !== '' ? $page->description : $section->description,
@@ -113,6 +115,18 @@ class DocsController
             'description' => $page->description !== '' ? $page->description : $section->description,
             'url'         => $request->url(),
         ]]);
+    }
+
+    /**
+     * The search index's URL. The browser keeps the index by its URL, so what
+     * a signed-in reader may search isn't left to whoever comes next.
+     */
+    protected function searchUrl(): string
+    {
+        $url    = route(config('kinetix.docs.routes.name', 'docs.').'search', [], false);
+        $hidden = array_diff_key($this->docs()->sections(), $this->docs()->readableSections());
+
+        return $hidden === [] ? $url : $url.'?v='.substr(md5(implode(',', array_keys($hidden))), 0, 8);
     }
 
     /**

@@ -208,4 +208,34 @@ describe('KinetixDocs', () => {
                 .length,
         ).toBeGreaterThan(0);
     });
+
+    it('lists the endpoints of an API reference in the menu, not in a rail', async () => {
+        const w = mountDocs(
+            payload({
+                layout: 'reference',
+                html: '<div class="kx-api"><h2 id="list">Listar</h2><h2 id="create">Crear</h2></div>',
+                toc: [
+                    { level: 2, id: 'list', text: 'Listar', method: 'GET' },
+                    { level: 2, id: 'create', text: 'Crear', method: 'DELETE' },
+                ],
+            }),
+        );
+        await flushPromises();
+
+        const links = w.findAll('aside a[href^="#"]');
+        expect(links.map((link) => link.attributes('href'))).toEqual([
+            '#list',
+            '#create',
+        ]);
+        // Shortened for the eye, whole for a screen reader.
+        expect(links[1].find('.sr-only').text()).toBe('DELETE');
+        expect(w.findAll('aside')).toHaveLength(1);
+
+        const menu = w.find('details').element as HTMLDetailsElement;
+        menu.open = true;
+        await w.find('details a[href="#create"]').trigger('click');
+        await flushPromises();
+        expect(menu.open).toBe(false);
+        expect(window.location.hash).toBe('#create');
+    });
 });

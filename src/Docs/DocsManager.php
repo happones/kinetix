@@ -5,19 +5,23 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Docs;
 
 use Composer\InstalledVersions;
+use Happones\Kinetix\Docs\OpenApi\ApiReference;
+use Happones\Kinetix\Docs\OpenApi\ApiReferences;
 use Happones\Kinetix\Docs\OpenApi\OpenApiDocument;
-use Happones\Kinetix\Docs\OpenApi\OpenApiMarkdown;
+use Happones\Kinetix\Docs\OpenApi\ReferenceRenderer;
+use Happones\Kinetix\Docs\OpenApi\ReferenceTranslations;
 use Happones\Kinetix\Markdown\FrontMatter;
 use Happones\Kinetix\Markdown\MarkdownRenderer;
 use Happones\Kinetix\Markdown\RenderedMarkdown;
+use Happones\Kinetix\Support\KinetixTrans;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use OutOfBoundsException;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
-use RuntimeException;
 
 /**
  * Reads the docs: markdown files in `{path}/{locale}/{section}/{page}.md`.
@@ -38,7 +42,7 @@ use RuntimeException;
 class DocsManager
 {
     /** Bump when the rendered output changes shape, to drop cached pages. */
-    protected const RENDER_VERSION = 1;
+    protected const RENDER_VERSION = 2;
 
     /** @var array<string, array<string, DocsSection>> */
     protected array $memo = [];
@@ -48,8 +52,8 @@ class DocsManager
     /** @var array<string, string>|null this request's placeholder values */
     protected ?array $values = null;
 
-    /** @var array<string, OpenApiDocument|null> loaded OpenAPI documents by path */
-    protected array $documents = [];
+    /** @var array<string, ReferenceTranslations> an API document's translations, by path */
+    protected array $translations = [];
 
     public function __construct(protected MarkdownRenderer $renderer) {}
 
@@ -112,9 +116,27 @@ class DocsManager
     public function sections(?string $locale = null): array
     {
         $locale = $this->locale($locale);
-        $key    = $locale.'@'.$this->fingerprint();
+        $key    = $locale.'@'.$this->labelsLocale($locale).'@'.$this->fingerprint();
 
         return $this->memo[$key] ??= $this->buildSections($locale);
+    }
+
+    /**
+     * The sections the current reader may open: all but the API references
+     * whose `can` ability the Gate denies them.
+     *
+     * @return array<string, DocsSection>
+     */
+    public function readableSections(?string $locale = null): array
+    {
+        return array_filter($this->sections($locale), fn (DocsSection $section): bool => $this->readable($section->key));
+    }
+
+    public function readable(string $section): bool
+    {
+        $ability = $this->references()->get($section)?->can;
+
+        return $ability === null || Gate::allows($ability);
     }
 
     public function section(string $key, ?string $locale = null): ?DocsSection
@@ -153,8 +175,8 @@ class DocsManager
     }
 
     /**
-     * Every page of every section with its headings and text: what the docs
-     * search reads.
+     * Every page the current reader may open with its headings and text: what
+     * the docs search reads.
      *
      * @return array<int, array{section: string, sectionTitle: string, slug: string, title: string, group: string, url: string, headings: array<int, array{id: string, text: string}>, text: string}>
      */
@@ -162,7 +184,7 @@ class DocsManager
     {
         $index = [];
 
-        foreach ($this->sections($locale) as $section) {
+        foreach ($this->readableSections($locale) as $section) {
             foreach ($section->pages as $page) {
                 $rendered = $this->render($page, $request);
 
@@ -243,7 +265,7 @@ class DocsManager
             $landing = $pages[0]->isLanding() ? $pages[0] : null;
             $meta    = match (true) {
                 $landing === null => [],
-                $landing->openApi => array_filter(['section' => (string) ($this->openApiDocument($landing->path)?->info()['title'] ?? '')]),
+                $landing->openApi => ['section' => $landing->title],
                 default           => FrontMatter::parse((string) file_get_contents($landing->path)),
             };
 
@@ -278,7 +300,7 @@ class DocsManager
             }
         }
 
-        $keys = array_values(array_unique([...$keys, ...array_keys($this->openApiSections())]));
+        $keys = array_values(array_unique([...$keys, ...array_keys($this->references()->all())]));
         sort($keys);
 
         return $keys;
@@ -335,45 +357,18 @@ class DocsManager
     }
 
     /**
-     * Sections generated from OpenAPI documents (`docs.openapi`): section key
-     * => the document's path (relative paths are from the project root).
+     * Sections generated from API documents (`docs.openapi`): section key =>
+     * the document's path, or `scramble:default`.
      *
      * @return array<string, string>
      */
     public function openApiSections(): array
     {
-        $sections = [];
-
-        foreach ((array) config('kinetix.docs.openapi', []) as $key => $spec) {
-            $spec = is_array($spec) ? ($spec['spec'] ?? null) : $spec;
-
-            if (is_string($key) && is_string($spec) && $spec !== '') {
-                $sections[$key] = str_starts_with($spec, '/') ? $spec : base_path($spec);
-            }
-        }
-
-        return $sections;
+        return array_map(static fn (ApiReference $reference): string => $reference->source(), $this->references()->all());
     }
 
     /**
-     * The OpenAPI document at a path, read once per request (null when it
-     * can't be read — `kinetix:docs-check` says why).
-     */
-    public function openApiDocument(string $path): ?OpenApiDocument
-    {
-        if (! array_key_exists($path, $this->documents)) {
-            try {
-                $this->documents[$path] = OpenApiDocument::fromFile($path);
-            } catch (RuntimeException) {
-                $this->documents[$path] = null;
-            }
-        }
-
-        return $this->documents[$path];
-    }
-
-    /**
-     * A section's pages generated from its OpenAPI document: a landing page
+     * A section's pages generated from its API document: a landing page
      * (unless an `index.md` is written) and one page per tag, after the
      * written pages; a written page with a tag's slug wins over it.
      *
@@ -382,42 +377,85 @@ class DocsManager
      */
     protected function openApiPages(string $section, array $written, string $locale, string $fallback): array
     {
-        $spec     = $this->openApiSections()[$section] ?? null;
-        $document = $spec !== null ? $this->openApiDocument($spec) : null;
+        $reference = $this->references()->get($section);
+        $document  = $reference !== null ? $this->references()->document($reference) : null;
 
-        if ($document === null) {
+        if ($reference === null || $document === null) {
             return [];
         }
 
-        $taken = array_flip(array_map(static fn (DocsPage $page): string => $page->slug, $written));
-        $group = config("kinetix.docs.openapi.{$section}.group");
-        $pages = [];
-        $page  = fn (string $slug, string $title, string $description, int $order, ?string $tag): DocsPage => new DocsPage(
+        $taken      = array_flip(array_map(static fn (DocsPage $page): string => $page->slug, $written));
+        $original   = $reference->locale ?? $fallback;
+        $file       = ReferenceTranslations::path($this->path(), $locale, $section);
+        $translated = $locale !== $original && $this->translations($file)->exists;
+        $labels     = $this->labelsLocale($locale);
+        $version    = $this->references()->version($reference, $file);
+        $renderer   = $this->referenceRenderer($reference, $document, $locale, $labels);
+        $pages      = [];
+        $page       = static fn (string $slug, string $title, string $description, int $order, ?string $tag): DocsPage => new DocsPage(
             section: $section,
             slug: $slug,
             title: $title,
             description: $description,
-            group: $tag !== null && is_string($group) ? $group : '',
+            group: $tag !== null ? KinetixTrans::line($reference->group) : '',
             order: $order,
-            path: $spec,
-            locale: $fallback,
-            fallback: $fallback !== $locale,
+            path: $reference->source(),
+            locale: $translated ? $locale : $original,
+            fallback: $locale !== $original && ! $translated,
             openApi: true,
             tag: $tag,
+            labels: $labels,
+            version: $version,
         );
 
         if (! isset($taken[''])) {
             $info    = $document->info();
-            $pages[] = $page('', (string) ($info['title'] ?? Str::headline($section)), (string) ($info['summary'] ?? ''), PHP_INT_MIN, null);
+            $text    = fn (string $key): string => $this->translations($file)->translate((string) ($info[$key] ?? ''));
+            $title   = $reference->title !== null ? KinetixTrans::line($reference->title) : $text('title');
+            $pages[] = $page('', $title !== '' ? $title : Str::headline($section), $text('summary'), PHP_INT_MIN, null);
         }
 
         foreach ($document->tags() as $tag) {
             if (! isset($taken[$tag['slug']])) {
-                $pages[] = $page($tag['slug'], $tag['name'], '', PHP_INT_MAX, $tag['slug']);
+                $pages[] = $page($tag['slug'], $renderer->tagName($tag), '', PHP_INT_MAX, $tag['slug']);
             }
         }
 
         return $pages;
+    }
+
+    /**
+     * The language of the labels in a generated page. Docs written in one
+     * language still greet each reader with labels in theirs, like the rest
+     * of the screen.
+     */
+    protected function labelsLocale(string $locale): string
+    {
+        return $locale === $this->fallbackLocale() ? app()->getLocale() : $locale;
+    }
+
+    protected function references(): ApiReferences
+    {
+        return app(ApiReferences::class);
+    }
+
+    protected function translations(string $path): ReferenceTranslations
+    {
+        return $this->translations[$path] ??= ReferenceTranslations::read($path);
+    }
+
+    protected function referenceRenderer(ApiReference $reference, OpenApiDocument $document, string $locale, string $labels): ReferenceRenderer
+    {
+        $translations = $this->translations(ReferenceTranslations::path($this->path(), $locale, $reference->section));
+
+        return new ReferenceRenderer(
+            $document,
+            $this->renderer,
+            $labels,
+            $this->references()->samples($reference),
+            $translations->translate(...),
+            $this->markPlaceholders(...),
+        );
     }
 
     /**
@@ -452,11 +490,9 @@ class DocsManager
     protected function renderCached(DocsPage $page): RenderedMarkdown
     {
         $render = function () use ($page): array {
-            $markdown = $page->openApi ? $this->openApiMarkdown($page) : FrontMatter::strip((string) file_get_contents($page->path));
-            // Placeholders travel through rendering as one word, so a
-            // highlighter can't split them; they're filled per request.
-            $markdown = (string) preg_replace('/\{\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}\}/', 'kxph__$1__kxph', $markdown);
-            $rendered = $this->renderer->render($markdown, $page->locale, anchors: true);
+            $rendered = $page->openApi
+                ? $this->renderReference($page)
+                : $this->renderer->render($this->markPlaceholders(FrontMatter::strip((string) file_get_contents($page->path))), $page->locale, anchors: true);
 
             return [...$rendered->toArray(), 'html' => $this->resolveLinks($rendered->html, $page)];
         };
@@ -467,35 +503,49 @@ class DocsManager
 
         // Keyed on Kinetix's version too: an upgrade that changes how pages
         // render must not serve what the previous version cached.
-        $key = sprintf('kinetix.docs.page:%d:%s:%s:%s:%d', static::RENDER_VERSION, $this->kinetixVersion(), md5($page->path.'#'.$page->section.'/'.$page->slug), $page->locale, (int) $page->updatedAt());
+        $key = sprintf('kinetix.docs.page:%d:%s:%s:%s:%s', static::RENDER_VERSION, $this->kinetixVersion(), md5($page->path.'#'.$page->section.'/'.$page->slug), $page->locale, (int) $page->updatedAt());
 
-        /** @var array{html: string, toc: array<int, array{level: int, id: string, text: string}>, text: string} $data */
+        if ($page->openApi) {
+            $key .= ":{$page->labels}:{$page->version}";
+        }
+
+        /** @var array{html: string, toc: array<int, array{level: int, id: string, text: string, method?: string}>, text: string} $data */
         $data = $this->cache()->rememberForever($key, $render);
 
         return RenderedMarkdown::fromArray($data);
     }
 
-    protected function openApiMarkdown(DocsPage $page): string
+    protected function renderReference(DocsPage $page): RenderedMarkdown
     {
-        $document = $this->openApiDocument($page->path);
+        $reference = $this->references()->get($page->section);
+        $document  = $reference !== null ? $this->references()->document($reference) : null;
 
-        if ($document === null) {
-            return '';
+        if ($reference === null || $document === null) {
+            return new RenderedMarkdown('', [], '');
         }
 
-        $markdown = new OpenApiMarkdown($document);
+        $renderer = $this->referenceRenderer($reference, $document, $page->locale, $page->labels);
 
         if ($page->tag === null) {
-            return $markdown->landing(fn (string $slug): string => $this->url($page->section, $slug));
+            return $renderer->landing(fn (string $slug): string => $this->url($page->section, $slug));
         }
 
         foreach ($document->tags() as $tag) {
             if ($tag['slug'] === $page->tag) {
-                return $markdown->tag($tag);
+                return $renderer->tag($tag);
             }
         }
 
-        return '';
+        return new RenderedMarkdown('', [], '');
+    }
+
+    /**
+     * Placeholders travel through rendering as one word, so a highlighter
+     * can't split them; they're filled per request.
+     */
+    protected function markPlaceholders(string $text): string
+    {
+        return (string) preg_replace('/\{\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}\}/', 'kxph__$1__kxph', $text);
     }
 
     /**
@@ -540,7 +590,7 @@ class DocsManager
 
         $this->values ??= $this->placeholders();
 
-        return $this->fill((string) preg_replace('/\{\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}\}/', 'kxph__$1__kxph', $text), $this->values, escape: false);
+        return $this->fill($this->markPlaceholders($text), $this->values, escape: false);
     }
 
     /**
@@ -581,14 +631,14 @@ class DocsManager
             $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->path(), RecursiveDirectoryIterator::SKIP_DOTS));
 
             foreach ($files as $file) {
-                if ($file->getExtension() === 'md') {
+                if ($file->getExtension() === 'md' || $file->getFilename() === '_openapi.json') {
                     $parts[] = $file->getPathname().':'.$file->getMTime();
                 }
             }
         }
 
-        foreach ($this->openApiSections() as $spec) {
-            $parts[] = $spec.':'.(@filemtime($spec) ?: 0);
+        foreach ($this->references()->all() as $reference) {
+            $parts[] = $this->references()->version($reference, '');
         }
 
         sort($parts);

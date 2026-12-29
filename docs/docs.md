@@ -187,40 +187,157 @@ It renders every page in every language and reports links to pages or
 headings that don't exist, and the pages each language is missing. Run it in
 CI.
 
-## 6. API reference from OpenAPI
+## 6. API reference
 
-Point a section at an OpenAPI 3 document and Kinetix writes its pages: a
-landing page (the API's description, base URL, authentication and resources)
-and one page per tag, with every operation's parameters, request body,
-responses and a ready-to-run request in curl, PHP and JavaScript.
+A section can be written from your API: a landing page (description, base URL,
+authentication, every endpoint) and one page per resource, with each endpoint's
+parameters, body and responses beside the code to call it. The menu lists the
+endpoints of the open page, and the language a reader picks for one request is
+the one shown in all of them.
+
+### From your routes, with Scramble
+
+[Scramble](https://scramble.dedoc.co) reads your routes, form requests and
+resources, so there is nothing to write or export:
+
+```bash
+composer require dedoc/scramble
+```
 
 ```php
 'docs' => [
     'openapi' => [
-        'reference' => 'openapi.json',   // relative to the project root
+        'api' => ['scramble' => 'default', 'include' => ['v1/*']],
     ],
 ],
 ```
 
-Any generator's output works. With [Scramble](https://scramble.dedoc.co):
+`scramble` is the name of a Scramble API (`default`, or one of yours from
+`Scramble::registerApi()`). **Only the paths in `include` are published**, and
+only the schemas they use: without the list the section stays empty, and
+`kinetix:docs-check` says so. `['*']` publishes all of them.
 
-```bash
-php artisan scramble:export --path=openapi.json
+Generating takes a moment, so the document is kept in the cache until a file in
+`docs.reference.watch` changes. An edit or a deploy shows up on the next visit,
+with no command to run. Add your folders if your API lives outside `app`:
+
+```php
+'reference' => [
+    'watch' => ['app', 'routes', 'database/migrations', 'composer.lock', 'modules'],
+],
 ```
 
-YAML documents need `symfony/yaml`. The generated pages behave like written
-ones — table of contents, search, highlighted examples, `docs-check` — and
-you can mix both:
+- A document written within a minute of an edit or a deploy is written once more
+  after it, in case PHP was still running the code from before. If your servers
+  take longer than that to reload PHP, run `php artisan cache:clear` once they did.
+- Scramble reads the columns of your models from the database, so the first
+  visit needs it migrated.
+- The document is written for `app.url`, whatever address the visitor used.
+- With `docs.cache.enabled` off, it's generated on every request.
+- Scramble has a page of its own at `docs/api`. For a section named `api` under
+  `/docs`, call `Scramble::ignoreDefaultRoutes()` in a service provider's
+  `register()`. `kinetix:doctor` warns about it.
 
-- an `index.md` in `{locale}/reference/` replaces the generated landing page;
-- a written `{locale}/reference/{tag}.md` replaces that tag's page (the slug is
-  the tag name, slugged: `Order items` → `order-items`);
-- other written pages in the section stay alongside the generated ones.
+### From a file
 
-A schema's nested objects are spelled out (`dimensions.width`, `items[].sku`,
-three levels deep); a schema that contains itself is named, not opened again.
-Examples come from the document's `example`/`examples`, else from each
-field's type.
+Any OpenAPI 3 document works (relative to the project root). YAML needs
+`symfony/yaml`:
+
+```php
+'openapi' => ['api' => 'openapi.json'],
+```
+
+A file is published whole unless you give it an `include` or `exclude`.
+
+### Options
+
+```php
+'openapi' => [
+    'api' => [
+        'scramble' => 'default',        // or 'spec' => 'openapi.json'
+        'include'  => ['v1/*'],         // paths, with or without the server's own (api/v1/*)
+        'exclude'  => ['v1/admin/*'],
+        'title'    => 'API v1',         // default: the document's title
+        'group'    => 'Endpoints',      // menu heading over the resources
+        'locale'   => 'en',             // the language it's written in; default: docs.fallback_locale
+        'can'      => 'read-api-docs',  // default: everyone the docs' middleware lets in
+        'samples'  => ['curl', 'php'],  // default: docs.reference.samples
+    ],
+],
+```
+
+- **Several APIs or versions:** one entry each (`v1`, `v2`…), each a section with
+  its own `title`.
+- **`can`** names a Gate ability. Whoever doesn't have it gets a 404, and doesn't
+  see the section in the tabs or in the search. For guests to be allowed, the
+  ability has to accept a null user. An ability nobody defined lets nobody in.
+- The reference is the same for every team, like the rest of the docs.
+
+### Request examples
+
+`docs.reference.samples` sets the languages and their order: `curl`, `php`
+(Laravel's HTTP client), `javascript` (fetch) and `python` (requests). Python is
+off by default. For another one, list a class of yours:
+
+```php
+use Happones\Kinetix\Docs\OpenApi\Samples\RequestSample;
+use Happones\Kinetix\Docs\OpenApi\Samples\SampleRequest;
+
+class GoSample implements RequestSample
+{
+    public function label(): string { return 'Go'; }
+
+    public function language(): string { return 'go'; }
+
+    public function code(SampleRequest $request): string
+    {
+        // $request->method, url, headers, body, files, credentialHeader…
+    }
+}
+```
+
+```php
+'reference' => ['samples' => ['curl', 'php', GoSample::class]],
+```
+
+### Other languages
+
+The titles ("Request body", "Required"…) are in the reader's language, in the 8
+Kinetix ships. The descriptions come from your code, in the language you wrote
+them. To translate them:
+
+```bash
+php artisan kinetix:docs-translate es
+```
+
+It writes the texts to `resources/docs/es/api/_openapi.json`, with the original as
+the key, like Laravel's `lang/es.json`:
+
+```json
+{
+    "List products": "Listar productos",
+    "The product's id.": ""
+}
+```
+
+An empty text shows the original. Run it again when the API changes: it adds what's
+new and keeps your work. A text whose original changed is a new one, so a
+translation never describes what the API used to do. Addresses stay the same in
+every language. `kinetix:docs-check --strict` fails while texts are missing.
+
+### Your own pages
+
+The generated pages behave like written ones (table of contents, search,
+`{{ placeholders }}`, `docs-check`), and you can mix both:
+
+- an `index.md` in `{locale}/api/` replaces the generated landing page;
+- a written `{locale}/api/{tag}.md` replaces that resource's page (the slug is the
+  tag name, slugged: `Order items` → `order-items`);
+- other written pages in the section stay before the generated ones.
+
+Nested objects open under their field, four levels deep; a schema that contains
+itself is named, not opened again. Examples come from the document's
+`example`/`examples`, else from each field's type.
 
 ## 7. The page
 
@@ -294,7 +411,11 @@ without JavaScript, the same values reach your root Blade view as
     ],
     'view'         => 'Kinetix/Docs',
     'placeholders' => null,             // [Class::class, 'method']
-    'openapi'      => [],               // ['reference' => 'openapi.json']
+    'openapi'      => [],               // ['api' => 'openapi.json'], see API reference
+    'reference'    => [
+        'samples' => ['curl', 'php', 'javascript'],
+        'watch'   => ['app', 'routes', 'database/migrations', 'composer.lock'],
+    ],
     'edit_url'     => null,
     'cache'        => [
         'enabled' => true,              // rendered pages, keyed by path + mtime

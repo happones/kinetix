@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Markdown;
 
 use Happones\Kinetix\Markdown\Highlighting\CodeHighlighter;
+use Happones\Kinetix\Support\KinetixTrans;
 use Happones\Kinetix\Support\SafeMarkdown;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
@@ -82,9 +83,7 @@ class MarkdownRenderer
      */
     protected function translate(string $key, string $locale): string
     {
-        $published = "kinetix.{$key}";
-
-        return (string) (trans()->has($published, $locale) ? __($published, [], $locale) : __("kinetix::{$published}", [], $locale));
+        return KinetixTrans::own($key, $locale);
     }
 
     /**
@@ -93,9 +92,6 @@ class MarkdownRenderer
      */
     protected function plainText(string $html): string
     {
-        $html = (string) preg_replace('/<a [^>]*class="kx-md-anchor"[^>]*>.*?<\/a>|<span class="kx-code-label">.*?<\/span>|<button\b.*?<\/button>/s', ' ', $html);
-        $text = html_entity_decode(strip_tags(str_replace('<', ' <', $html)), ENT_QUOTES|ENT_HTML5);
-
-        return trim((string) preg_replace('/\s+/u', ' ', $text));
+        return HtmlText::from($html);
     }
 }

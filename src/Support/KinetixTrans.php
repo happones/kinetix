@@ -26,4 +26,19 @@ class KinetixTrans
 
         return is_string($translated) && $translated !== 'kinetix::'.$label ? $translated : $label;
     }
+
+    /**
+     * One of Kinetix's own texts (`docs_menu`) in a given language, for what
+     * the server renders: the app's published copy, else the package's.
+     *
+     * @param array<string, string> $replace
+     */
+    public static function own(string $key, string $locale, array $replace = []): string
+    {
+        $published = "kinetix.{$key}";
+
+        return (string) (trans()->has($published, $locale)
+            ? __($published, $replace, $locale)
+            : __("kinetix::{$published}", $replace, $locale));
+    }
 }

@@ -1061,9 +1061,20 @@ return [
         // Callback given the request, returning extra `{{ name }}` values.
         'placeholders' => null,
 
-        // OpenAPI 3 sections: ['reference' => 'openapi.json'] (path from the
-        // project root), or ['spec' => ..., 'group' => 'Endpoints'].
+        // API reference sections, from a file (['api' => 'openapi.json']) or
+        // from Scramble, which publishes only the paths you list
+        // (['api' => ['scramble' => 'default', 'include' => ['v1/*']]]).
         'openapi' => [],
+
+        'reference' => [
+            // Request examples, in this order: curl, php, javascript, python,
+            // or a class of yours (Docs\OpenApi\Samples\RequestSample).
+            'samples' => ['curl', 'php', 'javascript'],
+
+            // Scramble's document is written again when one of these files
+            // or folders changes (paths from the project root).
+            'watch' => ['app', 'routes', 'database/migrations', 'composer.lock'],
+        ],
 
         // "Edit this page"; `{path}` is the file inside `path`.
         'edit_url' => null,

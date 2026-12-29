@@ -75,13 +75,17 @@ const root = ref<HTMLElement | null>(null);
 const timers = new Set<ReturnType<typeof setTimeout>>();
 
 async function copyCode(button: HTMLElement): Promise<void> {
+    // A button that says what it copies (an endpoint's URL).
+    const text = button.dataset.kxCopy;
     const block = button.closest<HTMLElement>('.kx-code-group, .kx-code');
     // A group copies the panel on show; a single block, its own code.
     const pre =
         block?.querySelector<HTMLElement>('.kx-code:not([hidden]) pre') ??
         block?.querySelector<HTMLElement>('pre');
 
-    if (!pre || !(await writeToClipboard(pre.textContent ?? ''))) {
+    const copied = text || pre?.textContent;
+
+    if (!copied || !(await writeToClipboard(copied))) {
         return;
     }
 
@@ -102,6 +106,68 @@ function tabsOf(tab: HTMLElement): HTMLElement[] {
             .closest('[role="tablist"]')
             ?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [],
     );
+}
+
+const LANGUAGE_KEY = 'kinetix.docs.request-language';
+
+/**
+ * Shows one language in every request example of the page, so it's chosen
+ * once. Remembered in this browser: a preference about code, the same for
+ * every user and team.
+ */
+function syncLanguage(name: string): void {
+    root.value
+        ?.querySelectorAll<HTMLElement>('.kx-code-group[data-kx-sync]')
+        .forEach((group) => {
+            const tab = Array.from(
+                group.querySelectorAll<HTMLElement>('[role="tab"]'),
+            ).find((each) => each.textContent?.trim() === name);
+
+            if (tab) {
+                selectTab(tab);
+            }
+        });
+}
+
+function chooseTab(tab: HTMLElement, focus = false): void {
+    if (!tab.closest('[data-kx-sync]')) {
+        selectTab(tab, focus);
+
+        return;
+    }
+
+    const name = tab.textContent?.trim() ?? '';
+    const before = tab.getBoundingClientRect().top;
+
+    syncLanguage(name);
+
+    // The examples above changed height too: keep this one where it was.
+    window.scrollBy({
+        top: tab.getBoundingClientRect().top - before,
+        behavior: 'instant',
+    });
+
+    if (focus) {
+        tab.focus({ preventScroll: true });
+    }
+
+    try {
+        localStorage.setItem(LANGUAGE_KEY, name);
+    } catch {
+        // Storage off: the choice lasts as long as the page.
+    }
+}
+
+function restoreLanguage(): void {
+    try {
+        const name = localStorage.getItem(LANGUAGE_KEY);
+
+        if (name) {
+            syncLanguage(name);
+        }
+    } catch {
+        // Storage off: the first language shows.
+    }
 }
 
 function selectTab(tab: HTMLElement, focus = false): void {
@@ -218,7 +284,7 @@ function onClick(event: MouseEvent): void {
     const tab = target.closest<HTMLElement>('.kx-code-tabs [role="tab"]');
 
     if (tab && root.value?.contains(tab)) {
-        selectTab(tab);
+        chooseTab(tab);
     }
 }
 
@@ -251,15 +317,20 @@ function onKeydown(event: KeyboardEvent): void {
 
     if (next) {
         event.preventDefault();
-        selectTab(next, true);
+        chooseTab(next, true);
     }
 }
 
-onMounted(enhanceImages);
+onMounted(() => {
+    enhanceImages();
+    restoreLanguage();
+});
 watch(
     () => [props.html, lightboxEnabled.value],
     () => nextTick(enhanceImages),
 );
+// As soon as the new page is in, before anyone scrolls to a heading of it.
+watch(() => props.html, restoreLanguage, { flush: 'post' });
 
 onBeforeUnmount(() => {
     timers.forEach(clearTimeout);

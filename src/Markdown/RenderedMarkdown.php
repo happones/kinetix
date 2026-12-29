@@ -11,7 +11,7 @@ namespace Happones\Kinetix\Markdown;
 final readonly class RenderedMarkdown
 {
     /**
-     * @param array<int, array{level: int, id: string, text: string}> $toc
+     * @param array<int, array{level: int, id: string, text: string, method?: string}> $toc
      */
     public function __construct(
         public string $html,
@@ -20,7 +20,7 @@ final readonly class RenderedMarkdown
     ) {}
 
     /**
-     * @return array{html: string, toc: array<int, array{level: int, id: string, text: string}>, text: string}
+     * @return array{html: string, toc: array<int, array{level: int, id: string, text: string, method?: string}>, text: string}
      */
     public function toArray(): array
     {
@@ -28,7 +28,7 @@ final readonly class RenderedMarkdown
     }
 
     /**
-     * @param array{html: string, toc: array<int, array{level: int, id: string, text: string}>, text: string} $data
+     * @param array{html: string, toc: array<int, array{level: int, id: string, text: string, method?: string}>, text: string} $data
      */
     public static function fromArray(array $data): self
     {

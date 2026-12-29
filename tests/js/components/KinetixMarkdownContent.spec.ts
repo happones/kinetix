@@ -51,6 +51,57 @@ const visible = (w: ReturnType<typeof mountContent>) =>
         .filter((panel) => panel.attributes('hidden') === undefined)
         .map((panel) => panel.text());
 
+const requestGroup = (id: string): string =>
+    `<div class="kx-code-group" data-kx-sync><div class="kx-code-tabs" role="tablist">${[
+        'curl',
+        'PHP',
+    ]
+        .map(
+            (name, i) =>
+                `<button type="button" role="tab" id="${id}-${i}" aria-controls="${id}-${i}-panel" aria-selected="${i === 0}">${name}</button>`,
+        )
+        .join('')}</div>${[0, 1]
+        .map(
+            (i) =>
+                `<div class="kx-code" role="tabpanel" id="${id}-${i}-panel"${i ? ' hidden' : ''}><pre>${id}${i}</pre></div>`,
+        )
+        .join('')}</div>`;
+
+describe('request examples of an API reference', () => {
+    const selected = (w: ReturnType<typeof mount>): string[] =>
+        w.findAll('[aria-selected="true"]').map((tab) => tab.text());
+
+    const page = () =>
+        mount(KinetixMarkdownContent, {
+            props: { html: requestGroup('a') + requestGroup('b') },
+            global: { plugins: [i18n] },
+            attachTo: document.body,
+        });
+
+    beforeEach(() => localStorage.clear());
+
+    it('show the language picked in one in all of them, and keep it', async () => {
+        const w = page();
+        expect(selected(w)).toEqual(['curl', 'curl']);
+
+        await w.find('#b-1').trigger('click');
+        expect(selected(w)).toEqual(['PHP', 'PHP']);
+        expect(w.find('#a-1-panel').attributes('hidden')).toBeUndefined();
+        expect(w.find('#a-0-panel').attributes('hidden')).toBeDefined();
+
+        // Another page, and another visit.
+        await w.setProps({ html: requestGroup('c') });
+        expect(selected(w)).toEqual(['PHP']);
+        w.unmount();
+        expect(selected(page())).toEqual(['PHP', 'PHP']);
+    });
+
+    it('ignore a remembered language the page does not have', () => {
+        localStorage.setItem('kinetix.docs.request-language', 'Ruby');
+        expect(selected(page())).toEqual(['curl', 'curl']);
+    });
+});
+
 describe('KinetixMarkdownContent', () => {
     it('renders the html on the element it is asked for, with fallthrough attributes', () => {
         const w = mountContent('<p>Hola</p>');

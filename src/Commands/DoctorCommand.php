@@ -10,6 +10,8 @@ use Happones\Kinetix\Confidential\Casts\ConfidentialCast;
 use Happones\Kinetix\Confidential\Concerns\HasConfidentialAttributes;
 use Happones\Kinetix\Credentials\IdentityResolver;
 use Happones\Kinetix\Credentials\PasswordPolicy;
+use Happones\Kinetix\Docs\OpenApi\ApiReferences;
+use Happones\Kinetix\Docs\OpenApi\ScrambleSource;
 use Happones\Kinetix\Entitlements\Entitlement;
 use Happones\Kinetix\Entitlements\EntitlementRegistry;
 use Happones\Kinetix\Maps\KinetixMaps;
@@ -127,6 +129,7 @@ class DoctorCommand extends Command
         $this->checkWebhookHeaders();
         $this->checkChannelPhoneCountries();
         $this->checkMaps();
+        $this->checkApiReference();
         $this->checkCookieConsent();
         $this->checkTokenTeamColumn();
         $this->checkNoTeamRedirect();
@@ -1333,6 +1336,40 @@ class DoctorCommand extends Command
         if (is_string($geocoder) && $geocoder !== '' && ! app(KinetixMaps::class)->exists($geocoder)) {
             $this->error_('Maps', "maps.geocoder names [{$geocoder}], which is not in maps.geocoders",
                 'Add it to maps.geocoders, name a Geocoder class, or set maps.geocoder to null to turn the address search off.');
+        }
+    }
+
+    /**
+     * An API reference that would show nothing, or that nobody can open.
+     */
+    protected function checkApiReference(): void
+    {
+        if (! config('kinetix.docs.enabled', false)) {
+            return;
+        }
+
+        $prefix = trim((string) config('kinetix.docs.routes.prefix', 'docs'), '/');
+
+        foreach (app(ApiReferences::class)->all() as $reference) {
+            if ($reference->scramble !== null && ! ScrambleSource::installed()) {
+                $this->error_('API reference', "docs.openapi.{$reference->section} reads Scramble, which is not installed", 'composer require dedoc/scramble');
+            } elseif ($reference->scramble !== null && $reference->include === []) {
+                $this->warn_('API reference', "docs.openapi.{$reference->section} publishes nothing: it has no include list",
+                    "List the paths your readers may see: 'include' => ['v1/*'].");
+            }
+
+            if ($reference->can !== null && ! Gate::has($reference->can)) {
+                $this->warn_('API reference', "docs.openapi.{$reference->section} needs [{$reference->can}], an ability the Gate doesn't define",
+                    'Nobody can open it, unless a Gate::before() or a permission package grants it.');
+            }
+
+            // Scramble's own viewer is at docs/api: the first route wins.
+            $taken = Route::getRoutes()->getByName('scramble.docs.ui');
+
+            if ($taken !== null && trim($taken->uri(), '/') === "{$prefix}/{$reference->section}") {
+                $this->warn_('API reference', "Scramble's own page is at {$taken->uri()}, the address of docs.openapi.{$reference->section}",
+                    'Call Scramble::ignoreDefaultRoutes() in a service provider\'s register(), or name the section differently.');
+            }
         }
     }
 

@@ -6,8 +6,10 @@ namespace Happones\Kinetix\Developers;
 
 use Happones\Kinetix\Channels\ChannelWebhookLog;
 use Happones\Kinetix\Data\DevelopersData;
+use Happones\Kinetix\Docs\DocsManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 
@@ -29,13 +31,19 @@ class DevelopersController
         ));
     }
 
-    /** The first OpenAPI section of the Docs module, when its routes are on. */
+    /** The first API reference of the Docs module the user may open. */
     private function referenceUrl(): ?string
     {
-        $section = array_key_first((array) config('kinetix.docs.openapi', []));
-        $route   = config('kinetix.docs.routes.name', 'docs.').'section';
+        $route = config('kinetix.docs.routes.name', 'docs.').'section';
 
-        if (! config('kinetix.docs.enabled', false) || ! is_string($section) || ! Route::has($route)) {
+        if (! config('kinetix.docs.enabled', false) || ! Route::has($route)) {
+            return null;
+        }
+
+        $docs    = app(DocsManager::class);
+        $section = Arr::first(array_keys($docs->openApiSections()), static fn (string $key): bool => $docs->readable($key));
+
+        if ($section === null) {
             return null;
         }
 
