@@ -173,7 +173,7 @@ class DismissalsTest extends TestCase
         $paths = ServiceProvider::pathsToPublish(KinetixServiceProvider::class, 'kinetix-dismissals-migrations');
 
         $this->assertSame(
-            ['2026_01_01_000036_create_kinetix_dismissals_table.php'],
+            ['2026_01_01_000036_create_kinetix_dismissals_table.php', '2026_01_01_000066_add_user_type_to_kinetix_dismissals_table.php'],
             array_map('basename', array_values($paths)),
         );
     }

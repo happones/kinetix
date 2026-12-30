@@ -7,6 +7,7 @@ namespace Happones\Kinetix\Onboarding;
 use Happones\Kinetix\Data\OnboardingData;
 use Happones\Kinetix\Data\OnboardingStepData;
 use Happones\Kinetix\Support\KinetixTeams;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -60,7 +61,7 @@ class OnboardingManager
         if (! in_array($stepKey, $completed, true)) {
             $completed[]         = $stepKey;
             $progress->completed = array_values($completed);
-            $progress->save();
+            $this->save($user, $progress);
         }
     }
 
@@ -70,27 +71,32 @@ class OnboardingManager
         $completed = $progress->completed ?? [];
 
         $progress->completed = array_values(array_filter($completed, static fn (string $k): bool => $k !== $stepKey));
-        $progress->save();
+        $this->save($user, $progress);
     }
 
     public function dismiss(Model $user): void
     {
         $progress            = $this->progressFor($user);
         $progress->dismissed = true;
-        $progress->save();
+        $this->save($user, $progress);
     }
 
     /**
-     * `firstOrNew`, not `firstOrCreate`: `for()` is a pure read, and it now runs
+     * An unsaved row when there is none: `for()` is a pure read, and it runs
      * on every Inertia response when `onboarding.share` is on — a row is written
      * only once the user actually ticks a step off or dismisses the checklist.
      */
     protected function progressFor(Model $user): OnboardingProgress
     {
-        return OnboardingProgress::firstOrNew([
-            'user_id' => $user->getKey(),
-            'team_id' => $this->teamId($user),
-        ]);
+        $team = $this->teamId($user);
+
+        return OnboardingProgress::ownedRows($user, static fn (Builder $rows): Builder => $rows->where('team_id', $team))->first()
+            ?? new OnboardingProgress(['user_id' => $user->getKey(), 'team_id' => $team]);
+    }
+
+    protected function save(Model $user, OnboardingProgress $progress): void
+    {
+        $progress->fill(OnboardingProgress::ownerAttributes($user))->save();
     }
 
     /**

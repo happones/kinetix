@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Commands;
 
+use Happones\Kinetix\Billing\PlanCatalog;
 use Happones\Kinetix\Channels\Channel;
 use Happones\Kinetix\Channels\ChannelWebhookLog;
 use Happones\Kinetix\Confidential\Casts\ConfidentialCast;
 use Happones\Kinetix\Confidential\Concerns\HasConfidentialAttributes;
+use Happones\Kinetix\ConnectedAccounts\ConnectedAccount;
 use Happones\Kinetix\Credentials\IdentityResolver;
 use Happones\Kinetix\Credentials\PasswordPolicy;
 use Happones\Kinetix\Docs\OpenApi\ApiReferences;
@@ -47,6 +49,8 @@ use Happones\Kinetix\Support\KinetixTeams;
 use Happones\Kinetix\Support\KinetixThrottle;
 use Happones\Kinetix\Support\KinetixWording;
 use Happones\Kinetix\Support\ModuleAccess;
+use Happones\Kinetix\Support\OptionalColumns;
+use Happones\Kinetix\Support\OwnerTypeColumn;
 use Happones\Kinetix\Support\PublishedFiles;
 use Happones\Kinetix\Support\TailwindSourceExclusions;
 use Happones\Kinetix\Tokens\KinetixTokens;
@@ -70,6 +74,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Middleware as InertiaMiddleware;
+use Laravel\Cashier\Cashier;
 use Laravel\Sanctum\Sanctum;
 use Laravel\Socialite\Facades\Socialite;
 use Spatie\Permission\Models\Permission;
@@ -111,6 +116,7 @@ class DoctorCommand extends Command
         $this->checkPolicyDelegation();
         $this->checkEntitlements();
         $this->checkBilling();
+        $this->checkSubscribedPrices();
         $this->checkCredentials();
         $this->checkSocialLogin();
         $this->checkMembershipDelivery();
@@ -120,6 +126,7 @@ class DoctorCommand extends Command
         $this->checkNotificationRouting();
         $this->checkConfigCallbacks();
         $this->checkTenantColumns();
+        $this->checkAccountTypes();
         $this->checkExportHistory();
         $this->checkApiLogUserAgent();
         $this->checkLogDetailColumns();
@@ -1601,6 +1608,47 @@ class DoctorCommand extends Command
     }
 
     /**
+     * Subscriptions being paid at a Stripe price no plan recognises: their
+     * billable falls to the free plan, or to none, and every plan gate closes
+     * on someone who pays. It is what replacing a plan's price id leaves
+     * behind when the old one wasn't remembered.
+     */
+    protected function checkSubscribedPrices(): void
+    {
+        if (! config('kinetix.billing.enabled', false) || ! class_exists(Cashier::class)) {
+            return;
+        }
+
+        /** @var class-string<Model> $model */
+        $model = Cashier::$subscriptionModel;
+
+        try {
+            $prices = $model::query()
+                ->where('type', (string) config('kinetix.billing.subscription', 'default'))
+                ->whereIn('stripe_status', ['active', 'trialing', 'past_due'])
+                ->where(static fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+                ->whereNotNull('stripe_price')
+                ->toBase()
+                ->selectRaw('stripe_price, count(*) as subscriptions')
+                ->groupBy('stripe_price')
+                ->pluck('subscriptions', 'stripe_price');
+
+            $unknown = $prices->reject(static fn (mixed $count, string $price): bool => PlanCatalog::byPriceId($price) !== null);
+        } catch (QueryException) {
+            return;
+        }
+
+        if ($unknown->isEmpty()) {
+            return;
+        }
+
+        $this->warn_('Billing', 'subscriptions are paid at a Stripe price no plan recognises',
+            'Those customers get the free plan, or none, while they pay. If the price is an old one of a plan, run '
+            ."\$plan->rememberPrice('price_…', 'monthly', 29.00)->save() on it.",
+            $unknown->map(static fn (mixed $count, string $price): string => "{$price} ({$count})")->values()->all());
+    }
+
+    /**
      * Team billing where nobody can change the plan: the billing endpoints ask
      * for `billing.manage` (or ownership), and a setup that grants it to no
      * one answers 403 to every subscribe, cancel and card change.
@@ -1734,6 +1782,81 @@ class DoctorCommand extends Command
         $this->error_('Tenancy', count($pending).' table(s) are missing their team_id column',
             'The module is team-scoped but the table predates the tenant migration, so rows are neither '
             .'stamped nor filtered. Publish the tag and run migrate.', $pending);
+    }
+
+    /**
+     * In an app where two models sign in, what each person closed, saw or
+     * linked needs the account's type beside its key. With one model the key
+     * is enough, so nothing is said.
+     */
+    protected function checkAccountTypes(): void
+    {
+        $models = HostKeys::accountModels();
+
+        if (count($models) < 2) {
+            return;
+        }
+
+        $pending = [];
+
+        foreach ([
+            ['accessibility.enabled', 'kinetix_accessibility', 'kinetix-accessibility-migrations'],
+            ['announcements.enabled', 'kinetix_announcement_views', 'kinetix-announcements-migrations'],
+            ['announcements.enabled', 'kinetix_announcement_dismissals', 'kinetix-announcements-migrations'],
+            ['tours.enabled', 'kinetix_tour_state', 'kinetix-tours-migrations'],
+            ['onboarding.enabled', 'kinetix_onboarding', 'kinetix-onboarding-migrations'],
+            ['dismissals.enabled', 'kinetix_dismissals', 'kinetix-dismissals-migrations'],
+            ['wizards.enabled', 'kinetix_wizard_completions', 'kinetix-wizards-migrations'],
+            ['saved_views.enabled', 'kinetix_saved_views', 'kinetix-saved-views-migrations'],
+            ['connected_accounts.enabled', 'kinetix_connected_accounts', 'kinetix-connected-accounts-migrations'],
+        ] as [$enabled, $table, $tag]) {
+            if (! config("kinetix.{$enabled}", false)) {
+                continue;
+            }
+
+            try {
+                if (Schema::hasTable($table) && ! Schema::hasColumn($table, OwnerTypeColumn::COLUMN)) {
+                    $pending[$table] = "{$table} (vendor:publish --tag={$tag})";
+                }
+            } catch (QueryException) {
+                // No database to inspect — not this command's problem.
+            }
+        }
+
+        $this->checkUntypedIdentities($models);
+
+        if ($pending === []) {
+            return;
+        }
+
+        $detail = count($pending).' table(s) can\'t tell your account models apart: '.implode(', ', $models);
+        $fix    = 'Two accounts with the same id share these rows. Publish the tags and run migrate.';
+
+        // A shared link signs one person in as the other.
+        isset($pending['kinetix_connected_accounts'])
+            ? $this->error_('Account types', $detail, $fix, array_values($pending))
+            : $this->warn_('Account types', $detail, $fix, array_values($pending));
+    }
+
+    /**
+     * An identity linked before the type column signs in as the default
+     * model's user, whoever linked it. Only the app knows which ones another
+     * model made.
+     *
+     * @param list<class-string> $models
+     */
+    protected function checkUntypedIdentities(array $models): void
+    {
+        if (! config('kinetix.connected_accounts.enabled', false) || ! OptionalColumns::has(ConnectedAccount::class, OwnerTypeColumn::COLUMN)) {
+            return;
+        }
+
+        $untyped = ConnectedAccount::query()->whereNull(OwnerTypeColumn::COLUMN)->count();
+
+        if ($untyped > 0) {
+            $this->warn_('Account types', "{$untyped} linked account(s) don't say which model linked them, so they sign in as the default user model",
+                'Set user_type on the ones another model linked, or delete them so they are linked again. Models: '.implode(', ', $models).'.');
+        }
     }
 
     /**

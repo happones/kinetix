@@ -506,7 +506,8 @@ TextInput::make('password_confirmation')->password()->rules(['same:password']),
   server or Precognition error wins; an empty field is left to the server.
 - **Comparisons with other fields** (`gt`, `gte`, `lt`, `lte`, `same`,
   `different`, `after:start_date`) use their current values, and a
-  confirmation that matches says so.
+  confirmation that matches says so. A date hint names the other field by its
+  label: `after_or_equal:starts_on` reads *On or after "Starts on"*.
 - **Dedicated inputs where a rule calls for one:**
   - A password field (`->password()`) has a show/hide toggle. With a
     `Password` rule, the policy is a checklist that ticks off as the user

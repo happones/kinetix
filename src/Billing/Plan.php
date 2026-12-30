@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Billing;
 
+use Happones\Kinetix\Support\OptionalColumns;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * A billing plan. Features are a nested JSON structure (usage limits + capability
@@ -19,6 +21,7 @@ use Illuminate\Support\Str;
  * @property numeric-string|float|null $yearly_price
  * @property string|null               $stripe_monthly_price_id
  * @property string|null               $stripe_yearly_price_id
+ * @property array<int, mixed>|null    $other_prices
  * @property array<string, mixed>|null $features
  * @property array<int, string>|null   $highlighted_features
  * @property bool                      $is_free
@@ -42,6 +45,7 @@ class Plan extends Model
         'yearly_price',
         'stripe_monthly_price_id',
         'stripe_yearly_price_id',
+        'other_prices',
         'features',
         'highlighted_features',
         'is_free',
@@ -55,6 +59,7 @@ class Plan extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'other_prices'         => 'array',
         'features'             => 'array',
         'highlighted_features' => 'array',
         'is_free'              => 'boolean',
@@ -72,6 +77,8 @@ class Plan extends Model
             if (empty($plan->slug) && ! empty($plan->name)) {
                 $plan->slug = Str::slug($plan->name);
             }
+
+            $plan->rememberReplacedPrices();
         });
 
         // Every plan question is answered from {@see PlanCatalog}, so a write
@@ -190,6 +197,115 @@ class Plan extends Model
         $priceId = $cycle === 'yearly' ? $this->stripe_yearly_price_id : $this->stripe_monthly_price_id;
 
         return filled($priceId) ? (string) $priceId : null;
+    }
+
+    /**
+     * The other Stripe prices that mean this plan: the ones it was sold at
+     * before, or sells at in another currency. A subscriber on any of them is
+     * on this plan. `amount` is null when it isn't known.
+     *
+     * Read from the raw attributes: an app that has not run the migration yet
+     * has no such column, which a strict model refuses to read.
+     *
+     * @return list<array{id: string, cycle: 'monthly'|'yearly', amount: float|null}>
+     */
+    public function otherPrices(): array
+    {
+        if (! array_key_exists('other_prices', $this->getAttributes())) {
+            return [];
+        }
+
+        $prices = [];
+
+        foreach ((array) $this->other_prices as $price) {
+            if (! is_array($price) || blank($price['id'] ?? null)) {
+                continue;
+            }
+
+            $prices[] = [
+                'id'     => (string) $price['id'],
+                'cycle'  => ($price['cycle'] ?? null) === 'yearly' ? 'yearly' : 'monthly',
+                'amount' => is_numeric($price['amount'] ?? null) ? (float) $price['amount'] : null,
+            ];
+        }
+
+        return $prices;
+    }
+
+    /**
+     * Recognise another Stripe price as this plan; save the plan afterwards.
+     * Give the amount a subscriber pays, in the billing page's currency, so
+     * the page can show it; leave it out when it isn't known or the price is
+     * in another currency.
+     *
+     * Changing `stripe_monthly_price_id` or `stripe_yearly_price_id` on a
+     * saved plan remembers the replaced one by itself.
+     *
+     * @param string $cycle `monthly` or `yearly`
+     */
+    public function rememberPrice(string $priceId, string $cycle = 'monthly', ?float $amount = null): static
+    {
+        if (blank($priceId)) {
+            throw new InvalidArgumentException('A Stripe price id is required.');
+        }
+
+        if (! in_array($cycle, ['monthly', 'yearly'], true)) {
+            throw new InvalidArgumentException("Unknown billing cycle [{$cycle}].");
+        }
+
+        // Loaded without the column (a partial select, a cached row from before
+        // the migration): writing would drop the prices it holds.
+        if ($this->exists && ! array_key_exists('other_prices', $this->getAttributes())) {
+            $this->setAttribute('other_prices', $this->newQuery()->whereKey($this->getKey())->value('other_prices'));
+        }
+
+        $prices = [];
+        $known  = null;
+
+        foreach ($this->otherPrices() as $price) {
+            if ($price['id'] === $priceId) {
+                $known = $price['amount'];
+
+                continue;
+            }
+
+            $prices[] = $price;
+        }
+
+        $prices[] = ['id' => $priceId, 'cycle' => $cycle, 'amount' => $amount ?? $known];
+
+        $this->setAttribute('other_prices', $prices);
+
+        return $this;
+    }
+
+    /**
+     * Keep a replaced price recognised: in Stripe an amount can't be edited,
+     * so a new amount is a new price, and the subscribers stay on the old one.
+     * Its amount is kept only when it changed in this same save; on its own,
+     * the id doesn't say whether the plan's amount is still the old one.
+     */
+    private function rememberReplacedPrices(): void
+    {
+        if (! $this->exists) {
+            return;
+        }
+
+        foreach (['monthly', 'yearly'] as $cycle) {
+            $replaced = $this->getOriginal("stripe_{$cycle}_price_id");
+
+            if (! $this->isDirty("stripe_{$cycle}_price_id") || blank($replaced)) {
+                continue;
+            }
+
+            if (! OptionalColumns::has(static::class, 'other_prices')) {
+                return;
+            }
+
+            $amount = $this->isDirty("{$cycle}_price") ? $this->getOriginal("{$cycle}_price") : null;
+
+            $this->rememberPrice((string) $replaced, $cycle, is_numeric($amount) ? (float) $amount : null);
+        }
     }
 
     public function isFree(): bool

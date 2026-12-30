@@ -29,9 +29,16 @@ class WizardManager
             return (bool) ($gate['completed'])($user, $this->teamId($user));
         }
 
-        return $this->rows($user, $slug, $gate['scope'])
-            ->whereNotNull('completed_at')
-            ->exists();
+        $team      = $this->teamId($user);
+        $completed = static fn (Builder $rows): Builder => $rows
+            ->where('slug', $slug)
+            ->where('team_id', $team)
+            ->whereNotNull('completed_at');
+
+        // `scope: team` counts any member's completion, whatever their model.
+        return $gate['scope'] === 'team' && $team !== null
+            ? $completed(WizardCompletion::query())->exists()
+            : WizardCompletion::ownedRows($user, $completed)->isNotEmpty();
     }
 
     /**
@@ -70,37 +77,25 @@ class WizardManager
 
     public function complete(Model $user, string $slug): void
     {
-        $completion = WizardCompletion::firstOrNew([
-            'user_id' => $user->getKey(),
-            'team_id' => $this->teamId($user),
-            'slug'    => $slug,
-        ]);
+        $team = $this->teamId($user);
+
+        $completion = WizardCompletion::ownedBy($user)->where('team_id', $team)->where('slug', $slug)->first()
+            ?? new WizardCompletion(['team_id' => $team, 'slug' => $slug]);
 
         if ($completion->completed_at === null) {
             $completion->completed_at = now();
-            $completion->save();
+            $completion->fill(WizardCompletion::ownerAttributes($user))->save();
         }
     }
 
     public function reset(Model $user, string $slug): void
     {
-        $this->rows($user, $slug, $this->gate($slug)['scope'])->delete();
-    }
-
-    /**
-     * The completion rows that count: the user's own, or with `scope: team`
-     * any member's in the team.
-     *
-     * @return Builder<WizardCompletion>
-     */
-    protected function rows(Model $user, string $slug, string $scope): Builder
-    {
         $team = $this->teamId($user);
+        $rows = $this->gate($slug)['scope'] === 'team' && $team !== null
+            ? WizardCompletion::query()
+            : WizardCompletion::ownedBy($user);
 
-        return WizardCompletion::query()
-            ->where('slug', $slug)
-            ->where('team_id', $team)
-            ->when($scope !== 'team' || $team === null, fn (Builder $query) => $query->where('user_id', $user->getKey()));
+        $rows->where('slug', $slug)->where('team_id', $team)->delete();
     }
 
     /**

@@ -176,8 +176,9 @@ php artisan migrate
 ```
 
 Rows written before it keep a null type and belong to the default user model:
-`credentials.user_model` when set, otherwise your auth provider's model or
-`membership.user_model`. That user's next change claims the row. The
+`credentials.user_model` when set, otherwise `membership.user_model` or the
+model of the guard in `config/auth.php`, whatever guard the request runs on.
+That user's next change claims the row. The
 migrations make a key unique per model type; a run that stopped halfway is
 finished by the next `migrate`. `php artisan kinetix:doctor` warns while the
 column or that unique key is missing, and when the module is on with no types

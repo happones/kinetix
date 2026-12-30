@@ -6,8 +6,8 @@ namespace Happones\Kinetix\Announcements;
 
 use Carbon\CarbonInterface;
 use Happones\Kinetix\Data\AnnouncementData;
+use Happones\Kinetix\Support\HostKeys;
 use Happones\Kinetix\Support\KinetixTeams;
-use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -131,16 +131,10 @@ class AnnouncementManager
     {
         $now = now();
 
-        AnnouncementView::query()->updateOrCreate(
-            ['user_id' => $user->getKey()] + AnnouncementView::teamAttributes(),
-            ['seen_at' => $now],
-        );
+        AnnouncementView::updateOrCreateOwned($user, AnnouncementView::teamAttributes(), ['seen_at' => $now]);
 
         if ($this->readStateIsSplit()) {
-            AnnouncementView::query()->updateOrCreate(
-                ['user_id' => $user->getKey(), 'team_id' => null],
-                ['seen_at' => $now],
-            );
+            AnnouncementView::updateOrCreateOwned($user, ['team_id' => null], ['seen_at' => $now]);
         }
 
         unset($this->seenCache[$this->cacheKey($user)]);
@@ -157,8 +151,9 @@ class AnnouncementManager
             $attributes['team_id'] = $announcement->getAttribute('team_id');
         }
 
-        return AnnouncementDismissal::query()->updateOrCreate(
-            ['user_id' => $user->getKey(), 'announcement_id' => $announcement->getKey()],
+        return AnnouncementDismissal::updateOrCreateOwned(
+            $user,
+            ['announcement_id' => $announcement->getKey()],
             $attributes,
         );
     }
@@ -222,9 +217,7 @@ class AnnouncementManager
             return $this->seenCache[$key];
         }
 
-        $rows = AnnouncementView::query()
-            ->where('user_id', $user->getKey())
-            ->get();
+        $rows = AnnouncementView::ownedRows($user);
 
         if (! $this->readStateIsSplit()) {
             $seenAt = $this->latestSeenAt($rows->all());
@@ -279,19 +272,23 @@ class AnnouncementManager
 
     /**
      * The "this user already dismissed it" existence check, served by the
-     * dismissals table's (user_id, announcement_id) unique index.
+     * dismissals table's unique index, which starts with these two columns.
      *
-     * @return \Closure(QueryBuilder): void
+     * The type is left out where the user's model is the only one that signs
+     * in: the banner is read on every page, and naming the type costs a look
+     * at the schema.
+     *
+     * @return Builder<AnnouncementDismissal>
      */
-    protected function dismissedByUser(Model $user): \Closure
+    protected function dismissedByUser(Model $user): Builder
     {
-        return function (QueryBuilder $query) use ($user): void {
-            $query
-                ->selectRaw('1')
-                ->from('kinetix_announcement_dismissals')
-                ->whereColumn('kinetix_announcement_dismissals.announcement_id', 'kinetix_announcements.id')
-                ->where('kinetix_announcement_dismissals.user_id', $user->getKey());
-        };
+        $dismissals = HostKeys::accountModels() === [$user::class]
+            ? AnnouncementDismissal::query()->where('user_id', $user->getKey())
+            : AnnouncementDismissal::ownedBy($user);
+
+        return $dismissals
+            ->selectRaw('1')
+            ->whereColumn('kinetix_announcement_dismissals.announcement_id', 'kinetix_announcements.id');
     }
 
     /**
@@ -314,6 +311,6 @@ class AnnouncementManager
 
     protected function cacheKey(Model $user): string
     {
-        return $user->getKey().'|'.KinetixTeams::currentTeamKey();
+        return $user::class.'#'.$user->getKey().'|'.KinetixTeams::currentTeamKey();
     }
 }

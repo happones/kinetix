@@ -506,7 +506,8 @@ opens:
 Completion is stored per user (or per user and team when `kinetix.wizards.teams`
 is on). The self-service endpoints are `GET {prefix}/wizards/{slug}` (status)
 and `POST {prefix}/wizards/{slug}/complete`. To re-run a wizard, call
-`WizardManager::reset($user, $slug)`.
+`WizardManager::reset($user, $slug)`. If more than one model signs in to your
+app, see [What each account keeps](/credentials#what-each-account-keeps).
 
 The page the user was going to is remembered, so the wizard's controller can
 send them back to it when it's done:

@@ -354,8 +354,32 @@ class BillingManager
         return PlanCatalog::all()
             ->filter(fn (Plan $plan): bool => $this->planAvailable($plan))
             ->sortBy(static fn (Plan $plan): array => [$plan->sort_order, (float) $plan->monthly_price])
-            ->map(static fn (Plan $plan): PlanData => PlanData::fromPlan($plan))
+            ->map(fn (Plan $plan): PlanData => $this->planData($plan))
             ->values();
+    }
+
+    /**
+     * A plan as this billable sees it: the one it is subscribed to carries the
+     * price it pays, which may be older than today's.
+     */
+    public function planData(Plan $plan): PlanData
+    {
+        $data = PlanData::fromPlan($plan);
+        $kept = $this->keptPrice($plan);
+
+        if ($kept === null || $kept['amount'] === null) {
+            return $data;
+        }
+
+        if ($kept['cycle'] === 'yearly') {
+            $data->yearlyPrice = $kept['amount'];
+        } else {
+            $data->monthlyPrice = $kept['amount'];
+        }
+
+        $data->keptPriceCycle = $kept['cycle'];
+
+        return $data;
     }
 
     /**
@@ -1002,7 +1026,11 @@ class BillingManager
         }
 
         if ($this->subscribed()) {
-            $this->swapExistingSubscription($priceId);
+            if (($this->keptPrice($plan)['cycle'] ?? null) === $cycle) {
+                $this->keepSubscription($this->subscription());
+            } else {
+                $this->swapExistingSubscription($priceId);
+            }
 
             // In this mode the plan is read from a running trial first, so one
             // left on would hide the plan just paid for.
@@ -1017,7 +1045,12 @@ class BillingManager
 
         if ($live !== null) {
             $this->clearGenericTrialIfActive();
-            $this->swapSubscription($live, $priceId);
+
+            if (($this->keptPrice($plan, $live)['cycle'] ?? null) === $cycle) {
+                $this->keepSubscription($live);
+            } else {
+                $this->swapSubscription($live, $priceId);
+            }
 
             return;
         }
@@ -1241,6 +1274,59 @@ class BillingManager
         }
 
         $subscription->swap($priceId);
+    }
+
+    /**
+     * Go on with the subscription as it is, resumed if it was set to cancel.
+     */
+    protected function keepSubscription(object $subscription): void
+    {
+        if ($subscription->onGracePeriod()) {
+            $subscription->resume();
+        }
+    }
+
+    /**
+     * The price of this plan the billable is subscribed at, when it is not the
+     * one the plan sells at now. Asking again for the plan and cycle it has
+     * then changes nothing: moving it to today's price would raise what it
+     * pays without a word. An app that means to do that swaps the
+     * subscription itself.
+     *
+     * @return array{id: string, cycle: 'monthly'|'yearly', amount: float|null}|null
+     */
+    protected function keptPrice(Plan $plan, ?object $subscription = null): ?array
+    {
+        $prices = $plan->otherPrices();
+
+        if ($prices === []) {
+            return null;
+        }
+
+        $subscription ??= $this->subscription();
+
+        if (! is_object($subscription) || ! CurrentSubscription::valid($subscription)) {
+            return null;
+        }
+
+        $priceId = (string) ($subscription->stripe_price ?? '');
+
+        // Sold by a plan now, this one or another: not a kept price.
+        if (PlanCatalog::byPriceId($priceId)?->getKey() !== $plan->getKey()) {
+            return null;
+        }
+
+        if (in_array($priceId, [$plan->stripePriceId('monthly'), $plan->stripePriceId('yearly')], true)) {
+            return null;
+        }
+
+        foreach ($prices as $price) {
+            if ($price['id'] === $priceId) {
+                return $price;
+            }
+        }
+
+        return null;
     }
 
     protected function clearGenericTrialIfActive(): void

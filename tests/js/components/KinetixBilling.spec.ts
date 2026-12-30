@@ -310,6 +310,26 @@ describe('KinetixPricingTable', () => {
         expect(wrapper.findAllComponents(KinetixPlanCard)).toHaveLength(2);
     });
 
+    it('leaves a price kept from before out of what paying yearly saves', () => {
+        const priced = (slug: string, monthlyPrice: number, extra = {}) => ({
+            ...proPlan,
+            slug,
+            monthlyPrice,
+            yearlyPrice: 960,
+            ...extra,
+        });
+        const saving = (plans: (typeof proPlan)[]) =>
+            mount(KinetixPricingTable, {
+                props: { plans, showCycleToggle: true },
+            }).find('[data-test="yearly-saving"]');
+
+        const kept = priced('kept', 80, { keptPriceCycle: 'monthly' });
+
+        // 960 against 100 a month saves 20%; against the kept 80, nothing.
+        expect(saving([priced('new', 100), kept]).exists()).toBe(true);
+        expect(saving([kept]).exists()).toBe(false);
+    });
+
     it('emits update:cycle from the toggle when yearly prices exist', async () => {
         const wrapper = mount(KinetixPricingTable, {
             props: {

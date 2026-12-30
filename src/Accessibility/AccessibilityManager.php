@@ -23,9 +23,7 @@ class AccessibilityManager
 
     public function for(Model $user): AccessibilityData
     {
-        $stored = AccessibilityPreference::query()
-            ->where('user_id', $user->getKey())
-            ->value('preferences');
+        $stored = AccessibilityPreference::ownedRows($user)->first()?->preferences;
 
         return AccessibilityData::fromArray(array_merge($this->defaults(), (array) ($stored ?? [])));
     }
@@ -40,10 +38,7 @@ class AccessibilityManager
         // Only known keys are stored; the DTO normalizes values (e.g. textSize).
         $clean = AccessibilityData::fromArray(array_merge($this->defaults(), $prefs))->toArray();
 
-        AccessibilityPreference::updateOrCreate(
-            ['user_id' => $user->getKey()],
-            ['preferences' => $clean],
-        );
+        AccessibilityPreference::updateOrCreateOwned($user, [], ['preferences' => $clean]);
 
         return AccessibilityData::fromArray($clean);
     }

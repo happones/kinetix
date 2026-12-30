@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Dismissals;
 
+use Happones\Kinetix\Support\Concerns\OwnedByModelType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -13,12 +14,15 @@ use Illuminate\Support\Carbon;
  *
  * @property int|string  $id
  * @property int|string  $user_id
+ * @property string|null $user_type
  * @property string      $key
  * @property Carbon|null $dismissed_at
  * @property Carbon|null $expires_at
  */
 class Dismissal extends Model
 {
+    use OwnedByModelType;
+
     protected $table = 'kinetix_dismissals';
 
     protected $guarded = [];

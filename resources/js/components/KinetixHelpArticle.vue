@@ -39,12 +39,19 @@ const props = withDefaults(
         hideLanguageSwitcher?: boolean;
         /** Open images in the lightbox; unset follows `kinetix.lightbox.markdown`. */
         lightbox?: boolean;
+        /**
+         * How wide the text may get, as any CSS `max-width` (`'64rem'`,
+         * `'none'`). Sets `--kinetix-content-width` here. Unset: 48rem, or the
+         * variable a parent sets.
+         */
+        contentWidth?: string;
     }>(),
     {
         articleHref: undefined,
         indexHref: undefined,
         hideLanguageSwitcher: false,
         lightbox: undefined,
+        contentWidth: undefined,
     },
 );
 
@@ -136,7 +143,14 @@ const onContentClick = (event: MouseEvent): void => {
 </script>
 
 <template>
-    <div class="gap-8 mx-auto flex w-full max-w-[96rem]">
+    <div
+        class="gap-8 mx-auto flex w-full max-w-[96rem]"
+        :style="
+            contentWidth
+                ? { '--kinetix-content-width': contentWidth }
+                : undefined
+        "
+    >
         <!-- The article -->
         <div class="min-w-0 flex-1">
             <!-- Mobile: on-this-page (below xl, when the right rail is hidden) -->
@@ -148,138 +162,151 @@ const onContentClick = (event: MouseEvent): void => {
                 @navigate="scrollTo"
             />
 
-            <div v-if="articleLoading" class="space-y-4 max-w-3xl mx-auto">
-                <div class="h-8 animate-pulse w-2/3 rounded-md bg-muted"></div>
-                <div class="h-4 animate-pulse rounded-md bg-muted"></div>
-                <div class="h-4 animate-pulse w-5/6 rounded-md bg-muted"></div>
-                <div class="h-64 animate-pulse rounded-xl bg-muted"></div>
-            </div>
-
-            <p
-                v-else-if="articleError && articleNotFound"
-                class="text-sm max-w-3xl mx-auto text-muted-foreground"
-            >
-                {{ t('kinetix.help_not_found') }}
-            </p>
-
-            <KinetixAlert
-                v-else-if="articleError"
-                color="danger"
-                class="max-w-3xl mx-auto"
-                :description="t('kinetix.help_article_load_failed')"
-            >
-                <template #actions>
-                    <KinetixButton
-                        variant="outline"
-                        size="sm"
-                        @click="reloadArticle"
-                    >
-                        {{ t('kinetix.help_retry') }}
-                    </KinetixButton>
-                </template>
-            </KinetixAlert>
-
-            <template v-else-if="article">
-                <!-- Language: which one you're reading, and the others available -->
-                <div
-                    v-if="article.isFallback || languageChoices.length > 1"
-                    class="mb-6 space-y-3 max-w-3xl mx-auto"
-                >
-                    <Alert v-if="article.isFallback">
-                        <AlertDescription>
-                            {{
-                                t('kinetix.help_translation_missing', {
-                                    language: localeLabel(article.locale),
-                                })
-                            }}
-                        </AlertDescription>
-                    </Alert>
-
+            <div class="mx-auto max-w-[var(--kinetix-content-width,48rem)]">
+                <div v-if="articleLoading" class="space-y-4">
                     <div
-                        v-if="languageChoices.length > 1"
-                        class="gap-2 flex flex-wrap items-center"
-                    >
-                        <span
-                            class="gap-1.5 text-xs font-medium flex items-center text-muted-foreground"
-                        >
-                            <Languages class="size-3.5" aria-hidden="true" />
-                            {{ t('kinetix.help_read_in') }}
-                        </span>
-                        <button
-                            v-for="code in languageChoices"
-                            :key="code"
-                            type="button"
-                            :lang="code"
-                            :aria-current="
-                                code === article.locale ? 'true' : undefined
-                            "
-                            :class="[
-                                'px-2 py-0.5 text-xs font-medium rounded-full border transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                                code === article.locale
-                                    ? 'border-primary bg-primary/10 text-primary'
-                                    : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground',
-                            ]"
-                            @click="readIn(code)"
-                        >
-                            {{ localeLabel(code) }}
-                        </button>
-                    </div>
+                        class="h-8 animate-pulse w-2/3 rounded-md bg-muted"
+                    ></div>
+                    <div class="h-4 animate-pulse rounded-md bg-muted"></div>
+                    <div
+                        class="h-4 animate-pulse w-5/6 rounded-md bg-muted"
+                    ></div>
+                    <div class="h-64 animate-pulse rounded-xl bg-muted"></div>
                 </div>
 
-                <KinetixMarkdownContent
-                    ref="markdown"
-                    as="article"
-                    class="max-w-3xl mx-auto"
-                    :html="article.html"
-                    :lightbox="lightbox"
-                    :lang="article.locale"
-                    dir="auto"
-                    @click="onContentClick"
-                />
-
-                <!-- Prev / next navigation -->
-                <nav
-                    v-if="article.prev || article.next"
-                    class="mt-12 gap-3 pt-6 sm:flex-row max-w-3xl mx-auto flex flex-col border-t border-border"
+                <p
+                    v-else-if="articleError && articleNotFound"
+                    class="text-sm text-muted-foreground"
                 >
-                    <a
-                        v-if="article.prev"
-                        :href="href(article.prev.slug)"
-                        class="group gap-3 rounded-xl p-4 flex flex-1 items-center border border-border transition-colors hover:border-primary/40 hover:bg-accent"
-                        @click.prevent="router.visit(href(article.prev.slug))"
+                    {{ t('kinetix.help_not_found') }}
+                </p>
+
+                <KinetixAlert
+                    v-else-if="articleError"
+                    color="danger"
+                    :description="t('kinetix.help_article_load_failed')"
+                >
+                    <template #actions>
+                        <KinetixButton
+                            variant="outline"
+                            size="sm"
+                            @click="reloadArticle"
+                        >
+                            {{ t('kinetix.help_retry') }}
+                        </KinetixButton>
+                    </template>
+                </KinetixAlert>
+
+                <template v-else-if="article">
+                    <!-- Language: which one you're reading, and the others available -->
+                    <div
+                        v-if="article.isFallback || languageChoices.length > 1"
+                        class="mb-6 space-y-3"
                     >
-                        <ChevronLeft
-                            class="size-5 group-hover:-translate-x-0.5 shrink-0 text-muted-foreground transition-transform"
-                        />
-                        <span class="min-w-0">
-                            <span class="text-xs block text-muted-foreground">{{
-                                t('kinetix.help_previous')
-                            }}</span>
-                            <span class="font-medium block truncate">{{
-                                article.prev.title
-                            }}</span>
-                        </span>
-                    </a>
-                    <a
-                        v-if="article.next"
-                        :href="href(article.next.slug)"
-                        class="group gap-3 rounded-xl p-4 flex flex-1 items-center justify-end border border-border text-right transition-colors hover:border-primary/40 hover:bg-accent"
-                        @click.prevent="router.visit(href(article.next.slug))"
+                        <Alert v-if="article.isFallback">
+                            <AlertDescription>
+                                {{
+                                    t('kinetix.help_translation_missing', {
+                                        language: localeLabel(article.locale),
+                                    })
+                                }}
+                            </AlertDescription>
+                        </Alert>
+
+                        <div
+                            v-if="languageChoices.length > 1"
+                            class="gap-2 flex flex-wrap items-center"
+                        >
+                            <span
+                                class="gap-1.5 text-xs font-medium flex items-center text-muted-foreground"
+                            >
+                                <Languages
+                                    class="size-3.5"
+                                    aria-hidden="true"
+                                />
+                                {{ t('kinetix.help_read_in') }}
+                            </span>
+                            <button
+                                v-for="code in languageChoices"
+                                :key="code"
+                                type="button"
+                                :lang="code"
+                                :aria-current="
+                                    code === article.locale ? 'true' : undefined
+                                "
+                                :class="[
+                                    'px-2 py-0.5 text-xs font-medium rounded-full border transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                                    code === article.locale
+                                        ? 'border-primary bg-primary/10 text-primary'
+                                        : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground',
+                                ]"
+                                @click="readIn(code)"
+                            >
+                                {{ localeLabel(code) }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <KinetixMarkdownContent
+                        ref="markdown"
+                        as="article"
+                        :html="article.html"
+                        :lightbox="lightbox"
+                        :lang="article.locale"
+                        dir="auto"
+                        @click="onContentClick"
+                    />
+
+                    <!-- Prev / next navigation -->
+                    <nav
+                        v-if="article.prev || article.next"
+                        class="mt-12 gap-3 pt-6 sm:flex-row flex flex-col border-t border-border"
                     >
-                        <span class="min-w-0">
-                            <span class="text-xs block text-muted-foreground">{{
-                                t('kinetix.help_next')
-                            }}</span>
-                            <span class="font-medium block truncate">{{
-                                article.next.title
-                            }}</span>
-                        </span>
-                        <ChevronRight
-                            class="size-5 group-hover:translate-x-0.5 shrink-0 text-muted-foreground transition-transform"
-                        />
-                    </a>
-                </nav>
-            </template>
+                        <a
+                            v-if="article.prev"
+                            :href="href(article.prev.slug)"
+                            class="group gap-3 rounded-xl p-4 flex flex-1 items-center border border-border transition-colors hover:border-primary/40 hover:bg-accent"
+                            @click.prevent="
+                                router.visit(href(article.prev.slug))
+                            "
+                        >
+                            <ChevronLeft
+                                class="size-5 group-hover:-translate-x-0.5 shrink-0 text-muted-foreground transition-transform"
+                            />
+                            <span class="min-w-0">
+                                <span
+                                    class="text-xs block text-muted-foreground"
+                                    >{{ t('kinetix.help_previous') }}</span
+                                >
+                                <span class="font-medium block truncate">{{
+                                    article.prev.title
+                                }}</span>
+                            </span>
+                        </a>
+                        <a
+                            v-if="article.next"
+                            :href="href(article.next.slug)"
+                            class="group gap-3 rounded-xl p-4 flex flex-1 items-center justify-end border border-border text-right transition-colors hover:border-primary/40 hover:bg-accent"
+                            @click.prevent="
+                                router.visit(href(article.next.slug))
+                            "
+                        >
+                            <span class="min-w-0">
+                                <span
+                                    class="text-xs block text-muted-foreground"
+                                    >{{ t('kinetix.help_next') }}</span
+                                >
+                                <span class="font-medium block truncate">{{
+                                    article.next.title
+                                }}</span>
+                            </span>
+                            <ChevronRight
+                                class="size-5 group-hover:translate-x-0.5 shrink-0 text-muted-foreground transition-transform"
+                            />
+                        </a>
+                    </nav>
+                </template>
+            </div>
         </div>
 
         <!-- Right: on this page (xl+) -->

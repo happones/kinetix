@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Accessibility;
 
+use Happones\Kinetix\Support\Concerns\OwnedByModelType;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -11,10 +12,13 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int|string           $id
  * @property int|string           $user_id
+ * @property string|null          $user_type
  * @property array<string, mixed> $preferences
  */
 class AccessibilityPreference extends Model
 {
+    use OwnedByModelType;
+
     protected $table = 'kinetix_accessibility';
 
     protected $guarded = [];

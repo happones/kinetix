@@ -389,6 +389,14 @@ function confirm(): void {
                 }}</span>
             </div>
 
+            <p
+                v-if="isActive && plan.keptPriceCycle === cycle"
+                class="mt-1 text-sm text-muted-foreground"
+                data-test="plan-price-kept"
+            >
+                {{ t('kinetix.billing_price_kept') }}
+            </p>
+
             <KinetixBadge
                 v-if="showTrial && plan.trialDays && plan.trialDays > 0"
                 color="success"

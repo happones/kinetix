@@ -98,7 +98,9 @@ final class PlanCatalog
     }
 
     /**
-     * The plan sold at a Stripe price id (monthly or yearly).
+     * The plan a Stripe price means: the one that sells at it now (monthly or
+     * yearly), else the one that has it among its {@see Plan::otherPrices()}.
+     * In that order, so an old price given to a plan of its own stays there.
      *
      * A blank id never matches: plans whose price columns are `''` — the usual
      * seed/import artifact — would otherwise all match it, silently granting
@@ -110,9 +112,10 @@ final class PlanCatalog
             return null;
         }
 
-        return self::all()->first(static function (Plan $plan) use ($priceId): bool {
-            return in_array($priceId, [$plan->stripePriceId('monthly'), $plan->stripePriceId('yearly')], true);
-        });
+        $plans = self::all();
+
+        return $plans->first(static fn (Plan $plan): bool => in_array($priceId, [$plan->stripePriceId('monthly'), $plan->stripePriceId('yearly')], true))
+            ?? $plans->first(static fn (Plan $plan): bool => in_array($priceId, array_column($plan->otherPrices(), 'id'), true));
     }
 
     public static function bySlug(?string $slug): ?Plan

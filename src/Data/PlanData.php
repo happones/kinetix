@@ -28,6 +28,11 @@ class PlanData extends Data
         public bool $isFree,
         public int $sortOrder,
         public ?int $trialDays,
+        /**
+         * The cycle whose price here is the one this billable signed up at,
+         * not the one the plan sells at now. Null: both are today's.
+         */
+        public ?string $keptPriceCycle = null,
     ) {}
 
     public static function fromPlan(Plan $plan): self

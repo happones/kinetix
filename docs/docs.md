@@ -461,6 +461,19 @@ it as well):
 .site-with-fixed-header { --kinetix-sticky-top: 5rem; }
 ```
 
+### Width of the text
+
+A page's text is 48rem wide. `content-width` takes any CSS `max-width`, such as
+`"64rem"`, or `"none"` for all the room between the side rails:
+
+```vue
+<KinetixDocs :docs="docs" content-width="64rem" />
+```
+
+It sets the `--kinetix-content-width` CSS variable, which the help center's
+articles read too, so a layout can set it once for both. An API reference
+always takes the full width.
+
 `<KinetixDocs>` sets the document title and meta description. For crawlers
 without JavaScript, the same values reach your root Blade view as
 `$kinetixDocs` (`title`, `description`, `url`):

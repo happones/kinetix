@@ -195,7 +195,7 @@ describe('fieldRequirements', () => {
 
         expect(violation(c, '2025-12-31')).not.toBe(null);
         expect(violation(c, '2026-03-01', { ends_on: '2026-02-01' })).toBe(
-            'rule_date_before(date=[ends_on])',
+            'rule_date_before_field(field=[ends_on])',
         );
         expect(violation(c, '2026-01-15', { ends_on: '2026-02-01' })).toBe(
             null,
@@ -207,6 +207,20 @@ describe('fieldRequirements', () => {
             }),
         ).toEqual(['rule_date_after(date=rule_date_today)']);
     });
+
+    // "El Vigente desde o después": the label of the other field, put where
+    // the sentence expects a date.
+    it.each(['after', 'after_or_equal', 'before', 'before_or_equal', 'equals'])(
+        'names another field in a sentence of its own (%s)',
+        (op) => {
+            expect(
+                hintsOf({
+                    kind: 'string',
+                    dates: [{ op, field: 'starts_on' }],
+                }),
+            ).toEqual([`rule_date_${op}_field(field=[starts_on])`]);
+        },
+    );
 
     it('lists a password policy and checks each part', () => {
         const c: KinetixFieldConstraints = {

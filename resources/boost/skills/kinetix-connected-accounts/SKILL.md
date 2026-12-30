@@ -109,7 +109,9 @@ KinetixConnectedAccounts::createUserUsing(fn (object $socialUser, string $provid
   array `($user, Request, bool $remember): ?Response` replaces this.
 - Link/callback/password/unlink are blocked while impersonating (403).
 - **`ConnectedAccountManager`**: `link()` throws `AccountAlreadyLinkedException`
-  when the identity belongs to another user; `unlink()` aborts 422 when removing
+  when the identity belongs to another user of the same model (with two models
+  that sign in, each links its own; login finds only the default guard's
+  model's, once `user_type` is migrated); `unlink()` aborts 422 when removing
   the last sign-in method of a passwordless user (`prevent_lockout`).
 
 ---

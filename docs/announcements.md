@@ -21,6 +21,9 @@ php artisan migrate
 ],
 ```
 
+What each user has read or closed is stored per user. If more than one model
+signs in to your app, see [What each account keeps](/credentials#what-each-account-keeps).
+
 ---
 
 ## Publishing from the app

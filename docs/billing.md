@@ -349,7 +349,53 @@ The slug is generated from the name automatically. Feature-gating helpers:
 | `remainingLimit('usage.projects', $count)` | Units left (floored at 0); `null` = unlimited |
 | `priceFor('monthly'\|'yearly')` | Float price for the cycle |
 | `stripePriceId('monthly'\|'yearly')` | Stripe price id for the cycle |
+| `otherPrices()` | The [other Stripe prices](#change-the-price-of-a-plan) that mean this plan |
+| `rememberPrice($id, $cycle, $amount)` | Recognise one more; `save()` afterwards |
 | `isFree()` | `true` when `is_free` column is `true` or `monthly_price <= 0` |
+
+### Change the price of a plan
+
+In Stripe a price can't be edited: charging more means creating another one.
+Whoever is subscribed stays on the price they signed up at, and it keeps
+charging even once archived. Give the plan its new price in one save:
+
+```php
+$plan->update([
+    'monthly_price'           => 39,
+    'stripe_monthly_price_id' => 'price_new',
+]);
+```
+
+The plan remembers the replaced price in its `other_prices` column, so:
+
+- **Subscribers keep the plan**, with its current features and limits.
+- **They keep their price.** The billing page shows each customer what they
+  pay, with a note. New customers see today's price.
+- **Choosing the same plan and cycle again never moves them** to the new price.
+  Switching between monthly and yearly, or to another plan, uses today's.
+
+To move someone to the new price, do it yourself:
+`$team->subscription()->swap($plan->stripePriceId('monthly'))`.
+
+The old amount is remembered only when the amount and the Stripe id change in
+the same save. Otherwise Kinetix can't tell what the old price charged, and the
+page shows today's amount. Say it yourself, also for prices you replaced before
+this existed, or for one the plan sells at in another currency (leave the
+amount out, since the page shows a single currency):
+
+```php
+$plan->rememberPrice('price_old', 'monthly', 29)->save();
+$plan->rememberPrice('price_eur', 'monthly')->save();
+```
+
+A price that a plan sells at now always wins over a remembered one.
+`Plan::query()->update([...])` and `DB::table('plans')` fire no model events, so
+with them the replaced price is not remembered. `kinetix:doctor` lists the
+Stripe prices with live subscriptions that no plan recognises.
+
+The column comes in a migration of its own. If you already had the `plans`
+table, publish it: `php artisan vendor:publish --tag=kinetix-billing-migrations`
+and `php artisan migrate`.
 
 ### Which plans a billable may pick
 
@@ -1117,7 +1163,7 @@ $manager->usage();                               // array<UsageMetricData> — s
 $manager->reportUsage(1, $meteredPriceId);        // report to Stripe
 ```
 
-`subscribe()` is smart: a **free** plan cancels the current subscription (downgrade); when `trial_generic` is enabled, the plan has `trial_days` and the billable has neither a subscription nor a used trial, it sets a generic trial on the billable without creating a Stripe subscription; otherwise a paid plan **swaps** an existing subscription (resuming first if on a grace period) or **creates** a new one (requires a payment method).
+`subscribe()` is smart: a **free** plan cancels the current subscription (downgrade); when `trial_generic` is enabled, the plan has `trial_days` and the billable has neither a subscription nor a used trial, it sets a generic trial on the billable without creating a Stripe subscription; otherwise a paid plan **swaps** an existing subscription (resuming first if on a grace period; one already on [an older price](#change-the-price-of-a-plan) of that plan and cycle keeps it) or **creates** a new one (requires a payment method).
 
 ### Full method reference
 
@@ -1126,6 +1172,7 @@ In addition to the methods above, `BillingManager` exposes:
 | Method | Returns | Purpose |
 |---|---|---|
 | `billable()` | `Model` | The resolved billable model instance. |
+| `planData(Plan $plan)` | `PlanData` | The plan as this billable sees it: the one it is on carries [the price it pays](#change-the-price-of-a-plan). |
 | `hasStripeCustomer()` | `bool` | Whether the billable is a real Stripe customer — an **empty** `stripe_id` counts as none (see below). |
 | `ensureStripeCustomer()` | `void` | Create the billable as a Stripe customer if it isn't one yet (called automatically before issuing intents/adding cards). |
 | `setupIntent()` | `mixed` | Create a Stripe SetupIntent for collecting a card (ensures the customer first). |

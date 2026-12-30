@@ -199,6 +199,7 @@ use Happones\Kinetix\Support\BootWarnings;
 use Happones\Kinetix\Support\ConfigCallback;
 use Happones\Kinetix\Support\CookieConsent;
 use Happones\Kinetix\Support\DisplayTimezone;
+use Happones\Kinetix\Support\HostKeys;
 use Happones\Kinetix\Support\KinetixConfig;
 use Happones\Kinetix\Support\KinetixLocale;
 use Happones\Kinetix\Support\KinetixLookupSlots;
@@ -505,6 +506,9 @@ class KinetixServiceProvider extends ServiceProvider
     {
         $this->validateEnvironment();
 
+        // Before any `auth:<guard>` middleware changes the default guard.
+        HostKeys::rememberDefaultGuard();
+
         // Named limiters for the sensitive endpoints. Registered on every
         // boot, outside the route blocks: cached routes still name them.
         KinetixThrottle::register();
@@ -681,8 +685,9 @@ class KinetixServiceProvider extends ServiceProvider
 
             // Publish the optional Billing module's plans migration.
             $this->publishes([
-                __DIR__.'/../database/migrations/2026_01_01_000000_create_kinetix_plans_table.php'  => database_path('migrations/2026_01_01_000000_create_kinetix_plans_table.php'),
-                __DIR__.'/../database/migrations/2026_01_01_000027_create_kinetix_usage_tables.php' => database_path('migrations/2026_01_01_000027_create_kinetix_usage_tables.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000000_create_kinetix_plans_table.php'              => database_path('migrations/2026_01_01_000000_create_kinetix_plans_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000027_create_kinetix_usage_tables.php'             => database_path('migrations/2026_01_01_000027_create_kinetix_usage_tables.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000070_add_other_prices_to_kinetix_plans_table.php' => database_path('migrations/2026_01_01_000070_add_other_prices_to_kinetix_plans_table.php'),
             ], 'kinetix-billing-migrations');
 
             // Publish the optional Membership module's provisions migration.
@@ -714,7 +719,8 @@ class KinetixServiceProvider extends ServiceProvider
             ], 'kinetix-settings-migrations');
 
             $this->publishes([
-                __DIR__.'/../database/migrations/2026_01_01_000023_create_kinetix_tour_state_table.php' => database_path('migrations/2026_01_01_000023_create_kinetix_tour_state_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000023_create_kinetix_tour_state_table.php'           => database_path('migrations/2026_01_01_000023_create_kinetix_tour_state_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000064_add_user_type_to_kinetix_tour_state_table.php' => database_path('migrations/2026_01_01_000064_add_user_type_to_kinetix_tour_state_table.php'),
             ], 'kinetix-tours-migrations');
 
             // Publish the optional Activity module's migration.
@@ -753,22 +759,26 @@ class KinetixServiceProvider extends ServiceProvider
 
             // Publish the optional Onboarding module's migration.
             $this->publishes([
-                __DIR__.'/../database/migrations/2026_01_01_000006_create_kinetix_onboarding_table.php' => database_path('migrations/2026_01_01_000006_create_kinetix_onboarding_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000006_create_kinetix_onboarding_table.php'           => database_path('migrations/2026_01_01_000006_create_kinetix_onboarding_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000065_add_user_type_to_kinetix_onboarding_table.php' => database_path('migrations/2026_01_01_000065_add_user_type_to_kinetix_onboarding_table.php'),
             ], 'kinetix-onboarding-migrations');
 
             // Publish the optional Wizards module's completion migration.
             $this->publishes([
-                __DIR__.'/../database/migrations/2026_01_01_000007_create_kinetix_wizard_completions_table.php' => database_path('migrations/2026_01_01_000007_create_kinetix_wizard_completions_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000007_create_kinetix_wizard_completions_table.php'           => database_path('migrations/2026_01_01_000007_create_kinetix_wizard_completions_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000067_add_user_type_to_kinetix_wizard_completions_table.php' => database_path('migrations/2026_01_01_000067_add_user_type_to_kinetix_wizard_completions_table.php'),
             ], 'kinetix-wizards-migrations');
 
             // Publish the optional Accessibility module's migration.
             $this->publishes([
-                __DIR__.'/../database/migrations/2026_01_01_000008_create_kinetix_accessibility_table.php' => database_path('migrations/2026_01_01_000008_create_kinetix_accessibility_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000008_create_kinetix_accessibility_table.php'           => database_path('migrations/2026_01_01_000008_create_kinetix_accessibility_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000062_add_user_type_to_kinetix_accessibility_table.php' => database_path('migrations/2026_01_01_000062_add_user_type_to_kinetix_accessibility_table.php'),
             ], 'kinetix-accessibility-migrations');
 
             // Publish the optional Connected Accounts module's migration.
             $this->publishes([
-                __DIR__.'/../database/migrations/2026_01_01_000009_create_kinetix_connected_accounts_table.php' => database_path('migrations/2026_01_01_000009_create_kinetix_connected_accounts_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000009_create_kinetix_connected_accounts_table.php'           => database_path('migrations/2026_01_01_000009_create_kinetix_connected_accounts_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000069_add_user_type_to_kinetix_connected_accounts_table.php' => database_path('migrations/2026_01_01_000069_add_user_type_to_kinetix_connected_accounts_table.php'),
             ], 'kinetix-connected-accounts-migrations');
 
             // Publish the optional Comments module's migration.
@@ -796,26 +806,29 @@ class KinetixServiceProvider extends ServiceProvider
 
             // Publish the optional Saved Views module's migration.
             $this->publishes([
-                __DIR__.'/../database/migrations/2026_01_01_000013_create_kinetix_saved_views_table.php' => database_path('migrations/2026_01_01_000013_create_kinetix_saved_views_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000013_create_kinetix_saved_views_table.php'           => database_path('migrations/2026_01_01_000013_create_kinetix_saved_views_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000068_add_user_type_to_kinetix_saved_views_table.php' => database_path('migrations/2026_01_01_000068_add_user_type_to_kinetix_saved_views_table.php'),
             ], 'kinetix-saved-views-migrations');
 
             // Publish the optional Announcements module's migrations (the table,
             // plus the tenant column — separate file so apps that already
             // migrated pick it up on the next publish).
             $this->publishes([
-                __DIR__.'/../database/migrations/2026_01_01_000014_create_kinetix_announcements_table.php'                => database_path('migrations/2026_01_01_000014_create_kinetix_announcements_table.php'),
-                __DIR__.'/../database/migrations/2026_01_01_000025_add_team_id_to_kinetix_announcements_table.php'        => database_path('migrations/2026_01_01_000025_add_team_id_to_kinetix_announcements_table.php'),
-                __DIR__.'/../database/migrations/2026_01_01_000028_add_team_id_to_kinetix_announcement_views_table.php'   => database_path('migrations/2026_01_01_000028_add_team_id_to_kinetix_announcement_views_table.php'),
-                __DIR__.'/../database/migrations/2026_01_01_000029_create_kinetix_announcement_dismissals_table.php'      => database_path('migrations/2026_01_01_000029_create_kinetix_announcement_dismissals_table.php'),
-                __DIR__.'/../database/migrations/2026_01_01_000030_add_feed_index_to_kinetix_announcements_table.php'     => database_path('migrations/2026_01_01_000030_add_feed_index_to_kinetix_announcements_table.php'),
-                __DIR__.'/../database/migrations/2026_01_01_000031_add_expires_at_to_kinetix_announcements_table.php'     => database_path('migrations/2026_01_01_000031_add_expires_at_to_kinetix_announcements_table.php'),
-                __DIR__.'/../database/migrations/2026_01_01_000037_add_display_fields_to_kinetix_announcements_table.php' => database_path('migrations/2026_01_01_000037_add_display_fields_to_kinetix_announcements_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000014_create_kinetix_announcements_table.php'                 => database_path('migrations/2026_01_01_000014_create_kinetix_announcements_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000025_add_team_id_to_kinetix_announcements_table.php'         => database_path('migrations/2026_01_01_000025_add_team_id_to_kinetix_announcements_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000028_add_team_id_to_kinetix_announcement_views_table.php'    => database_path('migrations/2026_01_01_000028_add_team_id_to_kinetix_announcement_views_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000029_create_kinetix_announcement_dismissals_table.php'       => database_path('migrations/2026_01_01_000029_create_kinetix_announcement_dismissals_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000030_add_feed_index_to_kinetix_announcements_table.php'      => database_path('migrations/2026_01_01_000030_add_feed_index_to_kinetix_announcements_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000031_add_expires_at_to_kinetix_announcements_table.php'      => database_path('migrations/2026_01_01_000031_add_expires_at_to_kinetix_announcements_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000037_add_display_fields_to_kinetix_announcements_table.php'  => database_path('migrations/2026_01_01_000037_add_display_fields_to_kinetix_announcements_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000063_add_user_type_to_kinetix_announcement_reads_tables.php' => database_path('migrations/2026_01_01_000063_add_user_type_to_kinetix_announcement_reads_tables.php'),
             ], 'kinetix-announcements-migrations');
 
             // Publish the optional Dismissals module's migration (alerts closed
             // for good, on every device).
             $this->publishes([
-                __DIR__.'/../database/migrations/2026_01_01_000036_create_kinetix_dismissals_table.php' => database_path('migrations/2026_01_01_000036_create_kinetix_dismissals_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000036_create_kinetix_dismissals_table.php'           => database_path('migrations/2026_01_01_000036_create_kinetix_dismissals_table.php'),
+                __DIR__.'/../database/migrations/2026_01_01_000066_add_user_type_to_kinetix_dismissals_table.php' => database_path('migrations/2026_01_01_000066_add_user_type_to_kinetix_dismissals_table.php'),
             ], 'kinetix-dismissals-migrations');
 
             // Publish the optional locale column migration (language switcher).
@@ -3080,12 +3093,7 @@ class KinetixServiceProvider extends ServiceProvider
             $seen = [];
 
             if ($driver === 'database') {
-                $seen = TourState::query()
-                    ->where('user_id', $user->getAuthIdentifier())
-                    ->whereNotNull('seen_at')
-                    ->pluck('tour_id')
-                    ->values()
-                    ->all();
+                $seen = TourState::seenBy($user);
             }
 
             return [

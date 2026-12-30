@@ -4,18 +4,20 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Support\Concerns;
 
+use Closure;
 use Happones\Kinetix\Support\HostKeys;
+use Happones\Kinetix\Support\OptionalColumns;
+use Happones\Kinetix\Support\OwnerTypeColumn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Schema;
-use Throwable;
 
 /**
  * Rows that belong to one model by key AND model type. With credential
  * profiles, a `Client` #1 and a `User` #1 are different people; a row keyed by
  * id alone would be shared between them. Always query through
- * {@see ownedBy()} and write new rows with {@see ownerAttributes()}.
+ * {@see ownedBy()}, or {@see ownedRows()} on what every page reads, and write
+ * with {@see updateOrCreateOwned()} or {@see ownerAttributes()}.
  *
  * Rows written before the type column existed carry no type and belong to the
  * default user model. Rows written under the owner's class name still belong
@@ -25,17 +27,12 @@ use Throwable;
 trait OwnedByModelType
 {
     /**
-     * Whether the table has the type column, per connection. Memoized, and
-     * flushed at the start of every request and queued job.
-     *
-     * @var array<string, bool>
-     */
-    protected static array $ownerTypeColumnExists = [];
-
-    /**
      * The column holding the owner's morph class.
      */
-    abstract protected static function ownerTypeColumn(): string;
+    protected static function ownerTypeColumn(): string
+    {
+        return OwnerTypeColumn::COLUMN;
+    }
 
     /**
      * The column holding the owner's key.
@@ -55,6 +52,60 @@ trait OwnedByModelType
         $query = static::query()->where(static::ownerKeyColumn(), $owner->getKey());
 
         return static::constrainToOwnerType($query, $owner);
+    }
+
+    /**
+     * The rows that belong to $owner, told apart after they are read instead
+     * of in SQL. It needs no look at the schema, so what every page reads
+     * costs the one query it always did. `$narrow` adds conditions or an order
+     * and must leave the selected columns alone.
+     *
+     * @param  Closure(Builder<static>): mixed|null $narrow
+     * @return Collection<int, static>
+     */
+    public static function ownedRows(Model $owner, ?Closure $narrow = null): Collection
+    {
+        $query = static::query()->where(static::ownerKeyColumn(), $owner->getKey());
+
+        if ($narrow !== null) {
+            $narrow($query);
+        }
+
+        return $query->get()
+            ->filter(static fn (Model $row): bool => static::rowBelongsTo($row, $owner))
+            ->values()
+            ->toBase();
+    }
+
+    /**
+     * The rows of every owner of $owner's model type, whatever their key.
+     *
+     * @return Builder<static>
+     */
+    public static function ofOwnerType(Model $owner): Builder
+    {
+        return static::constrainToOwnerType(static::query(), $owner);
+    }
+
+    /**
+     * $owner's row for these keys, updated or created. A row from before the
+     * type column is claimed instead of leaving a second one beside it.
+     *
+     * @param array<string, mixed> $keys
+     * @param array<string, mixed> $values
+     */
+    public static function updateOrCreateOwned(Model $owner, array $keys, array $values): static
+    {
+        $attributes = static::ownerAttributes($owner);
+        $row        = static::ownedBy($owner)->where($keys)->first();
+
+        if ($row !== null) {
+            $row->fill([...$attributes, ...$values])->save();
+
+            return $row;
+        }
+
+        return static::query()->updateOrCreate([...$attributes, ...$keys], $values);
     }
 
     /**
@@ -87,8 +138,9 @@ trait OwnedByModelType
     }
 
     /**
-     * Whether a row read through {@see ownedByMany()} belongs to $owner: the
-     * same key and the same type rules {@see ownedBy()} applies in SQL.
+     * Whether a row belongs to $owner: the same key and the same type rules
+     * {@see ownedBy()} applies in SQL. The row must be read whole: without its
+     * type among the attributes, the table has none and the key decides.
      */
     public static function rowBelongsTo(Model $row, Model $owner): bool
     {
@@ -96,7 +148,7 @@ trait OwnedByModelType
             return false;
         }
 
-        if (! static::hasOwnerTypeColumn()) {
+        if (! array_key_exists(static::ownerTypeColumn(), $row->getAttributes())) {
             return true;
         }
 
@@ -147,14 +199,15 @@ trait OwnedByModelType
      */
     public static function flushOwnerTypeColumn(): void
     {
-        static::$ownerTypeColumnExists = [];
+        OptionalColumns::flush();
     }
 
     /**
      * Whether $owner is the default user model, which owns the untyped rows:
      * `credentials.user_model` when set, else `membership.user_model` or the
-     * default guard's provider model — the user those rows were written for
-     * when one model was all there was.
+     * provider model of the guard the app booted with — the user those rows
+     * were written for when one model was all there was. Never the guard of
+     * this request: on `auth:client` that would hand them to the client.
      */
     protected static function isDefaultOwner(Model $owner): bool
     {
@@ -165,7 +218,7 @@ trait OwnedByModelType
         } else {
             $defaults = [
                 config('kinetix.membership.user_model', 'App\\Models\\User'),
-                HostKeys::userModelClass(),
+                HostKeys::defaultUserModelClass(),
             ];
         }
 
@@ -180,18 +233,6 @@ trait OwnedByModelType
 
     protected static function hasOwnerTypeColumn(): bool
     {
-        $instance   = new static;
-        $connection = (string) $instance->getConnectionName();
-
-        if (! array_key_exists($connection, static::$ownerTypeColumnExists)) {
-            try {
-                static::$ownerTypeColumnExists[$connection] = Schema::connection($instance->getConnectionName())
-                    ->hasColumn($instance->getTable(), static::ownerTypeColumn());
-            } catch (Throwable) {
-                static::$ownerTypeColumnExists[$connection] = false;
-            }
-        }
-
-        return static::$ownerTypeColumnExists[$connection];
+        return OptionalColumns::has(static::class, static::ownerTypeColumn());
     }
 }

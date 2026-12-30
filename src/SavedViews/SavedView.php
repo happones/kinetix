@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\SavedViews;
 
+use Happones\Kinetix\Support\Concerns\OwnedByModelType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -13,6 +14,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int|string           $id
  * @property int|string           $user_id
+ * @property string|null          $user_type
  * @property int|string|null      $team_id
  * @property string               $view_key
  * @property string               $name
@@ -22,6 +24,8 @@ use Illuminate\Support\Carbon;
  */
 class SavedView extends Model
 {
+    use OwnedByModelType;
+
     protected $table = 'kinetix_saved_views';
 
     protected $guarded = [];

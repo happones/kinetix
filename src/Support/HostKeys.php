@@ -33,6 +33,9 @@ class HostKeys
     /** The key types a column can be pinned to via config. */
     protected const TYPES = ['bigint', 'uuid', 'ulid', 'string'];
 
+    /** The guard `config/auth.php` names, as it was when the app booted. */
+    protected static ?string $defaultGuard = null;
+
     /**
      * A column referencing the app's User model (`user_id`, `invited_by`,
      * `created_by_id`, …).
@@ -146,7 +149,62 @@ class HostKeys
      */
     public static function userModelClass(): ?string
     {
-        $guard    = config('auth.defaults.guard', 'web');
+        return static::modelOfGuard(config('auth.defaults.guard', 'web'));
+    }
+
+    /**
+     * The user model of the guard the app BOOTED with. `auth:client` (or
+     * `Auth::shouldUse()`) makes `client` the default guard for the rest of
+     * the request, and {@see userModelClass()} follows it; whoever has to
+     * know the app's main user model, whatever guard this request runs on,
+     * asks here.
+     *
+     * @return class-string|null
+     */
+    public static function defaultUserModelClass(): ?string
+    {
+        return static::modelOfGuard(static::$defaultGuard ?? config('auth.defaults.guard', 'web'));
+    }
+
+    /**
+     * The models that sign in to this app: those of `auth.providers` and of
+     * the credential profiles. With two or more, a key alone doesn't say who
+     * someone is.
+     *
+     * @return list<class-string>
+     */
+    public static function accountModels(): array
+    {
+        $models = [
+            ...array_column((array) config('auth.providers', []), 'model'),
+            ...array_column((array) config('kinetix.credentials.profiles', []), 'user_model'),
+        ];
+
+        $classes = [];
+
+        foreach ($models as $model) {
+            if (is_string($model) && class_exists($model)) {
+                $classes[ltrim($model, '\\')] = true;
+            }
+        }
+
+        /** @var list<class-string> */
+        return array_keys($classes);
+    }
+
+    /** @internal called once, when the package boots */
+    public static function rememberDefaultGuard(): void
+    {
+        $guard = config('auth.defaults.guard');
+
+        static::$defaultGuard = is_string($guard) ? $guard : null;
+    }
+
+    /**
+     * @return class-string|null
+     */
+    protected static function modelOfGuard(mixed $guard): ?string
+    {
         $provider = config("auth.guards.{$guard}.provider") ?? config('auth.guards.web.provider', 'users');
 
         $model = config("auth.providers.{$provider}.model", 'App\\Models\\User');

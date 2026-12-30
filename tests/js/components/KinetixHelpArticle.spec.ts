@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
 
 const { routerMock, fetchMock } = vi.hoisted(() => ({
@@ -102,6 +103,28 @@ describe('KinetixHelpArticle', () => {
         expect(w.html()).toContain('<h2 id="creating">Creating</h2>');
         expect(w.text()).toContain('On this page');
         expect(w.text()).toContain('Deleting');
+    });
+
+    it('limits the text to a width the app can change', async () => {
+        const width = (wrapper: ReturnType<typeof mountArticle>) =>
+            (wrapper.element as HTMLElement).style.getPropertyValue(
+                '--kinetix-content-width',
+            );
+        const plain = mountArticle();
+        const limit = () => plain.get('.min-w-0 > .mx-auto');
+
+        // The same limit while it loads and once it is there.
+        await nextTick();
+        expect(limit().find('.animate-pulse').exists()).toBe(true);
+        await flushPromises();
+        expect(limit().classes()).toContain(
+            'max-w-[var(--kinetix-content-width,48rem)]',
+        );
+        expect(limit().find('article').exists()).toBe(true);
+        expect(limit().find('nav').exists()).toBe(true);
+        expect(width(plain)).toBe('');
+
+        expect(width(mountArticle({ contentWidth: '64rem' }))).toBe('64rem');
     });
 
     it('renders prev/next linking through the index path', async () => {

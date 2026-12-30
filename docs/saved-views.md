@@ -41,7 +41,8 @@ a custom key to share views across tables or scope them more tightly:
 ```
 
 Views are **per user** and **team-scoped automatically** when `kinetix.teams`
-is on.
+is on. If more than one model signs in to your app, see
+[What each account keeps](/credentials#what-each-account-keeps).
 
 ---
 

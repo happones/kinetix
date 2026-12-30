@@ -156,6 +156,8 @@ first column) rather than the whole page section.
 With `database`, the host persists through the team-aware
 `{prefix}/tours/{id}/seen` endpoints (POST = seen, DELETE = re-arm). Both
 finishing and dismissing a tour count as seen — tours never nag.
+If more than one model signs in to your app, see
+[What each account keeps](/credentials#what-each-account-keeps).
 
 ### Kept between visits
 

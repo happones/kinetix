@@ -159,6 +159,28 @@ describe('KinetixDocs', () => {
         offset.unmount();
     });
 
+    it('limits the text to a width the app can change', () => {
+        const limit = 'max-w-[var(--kinetix-content-width,48rem)]';
+        const width = (wrapper: ReturnType<typeof mountDocs>) =>
+            (wrapper.element as HTMLElement).style.getPropertyValue(
+                '--kinetix-content-width',
+            );
+
+        const plain = mountDocs();
+        expect(width(plain)).toBe('');
+        expect(plain.get('article').element.parentElement!.className).toContain(
+            limit,
+        );
+        plain.unmount();
+
+        const wide = mount(KinetixDocs, {
+            props: { docs: payload(), contentWidth: 'none' },
+            global: { plugins: [i18n] },
+        });
+        expect(width(wide)).toBe('none');
+        wide.unmount();
+    });
+
     it('says when the page is in the fallback language', () => {
         expect(mountDocs().text()).toContain(
             'Esta página aún no está traducida: se muestra la versión en English.',

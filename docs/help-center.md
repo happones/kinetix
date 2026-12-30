@@ -332,12 +332,18 @@ If PHP can't exec node, the command prints the manual invocation.
 
 <KinetixHelpArticle :slug="slug" />        <!-- article + TOC + prev/next -->
 <KinetixHelpArticle :slug="slug" hide-language-switcher />
+<KinetixHelpArticle :slug="slug" content-width="64rem" />
 ```
 
 - **A failed load is not an empty manual.** When the list can't be loaded the
   index shows an error with a retry button instead of "No help articles yet";
   an article that failed to load offers the same retry, and only a missing or
   denied one says it is not available.
+- **Width.** An article is 48rem wide, a comfortable line to read. A manual with
+  large screenshots may need more: `content-width` takes any CSS `max-width`
+  (`"64rem"`, or `"none"` for all the room there is). It sets the
+  `--kinetix-content-width` variable, which a layout can also set for every
+  article and [docs page](/docs#width-of-the-text).
 - **Search** is server-side (250 ms debounce) over the localized titles *and
   bodies* of the articles the user may see — served from an in-memory index,
   so a query costs no file reads.

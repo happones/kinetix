@@ -51,8 +51,14 @@ const props = withDefaults(
          * variable a parent sets.
          */
         stickyOffset?: string;
+        /**
+         * How wide a page's text may get, as any CSS `max-width` (`'64rem'`,
+         * `'none'`). Sets `--kinetix-content-width` here. Unset: 48rem, or the
+         * variable a parent sets. An API reference always takes the full width.
+         */
+        contentWidth?: string;
     }>(),
-    { lightbox: undefined, stickyOffset: undefined },
+    { lightbox: undefined, stickyOffset: undefined, contentWidth: undefined },
 );
 
 const { t } = useI18n();
@@ -178,9 +184,10 @@ watch(
 <template>
     <div
         class="mx-auto w-full max-w-[96rem]"
-        :style="
-            stickyOffset ? { '--kinetix-sticky-top': stickyOffset } : undefined
-        "
+        :style="{
+            '--kinetix-sticky-top': stickyOffset,
+            '--kinetix-content-width': contentWidth,
+        }"
     >
         <Head :title="docs.meta.title">
             <meta
@@ -271,7 +278,13 @@ watch(
                     @navigate="navigate"
                 />
 
-                <div :class="isReference ? '' : 'max-w-3xl mx-auto'">
+                <div
+                    :class="
+                        isReference
+                            ? ''
+                            : 'mx-auto max-w-[var(--kinetix-content-width,48rem)]'
+                    "
+                >
                     <header class="mb-8">
                         <p
                             v-if="docs.page.group"

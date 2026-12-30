@@ -142,6 +142,7 @@ an authenticated route) and cached for `screenshots.cache_ttl` seconds (default
 
 <KinetixHelpArticle :slug="slug" />          <!-- body + TOC + prev/next + language -->
 <KinetixHelpArticle :slug="slug" hide-language-switcher />
+<KinetixHelpArticle :slug="slug" content-width="64rem" />  <!-- any CSS max-width; default 48rem; or set --kinetix-content-width on a layout -->
 ```
 
 `useKinetixHelp()` is the data layer (`articles`, `article`, `results`,

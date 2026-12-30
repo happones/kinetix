@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Dismissals;
 
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -34,8 +35,9 @@ class KinetixDismissals
      */
     public static function dismiss(Model $user, string $key, ?CarbonInterface $until = null): Dismissal
     {
-        return Dismissal::query()->updateOrCreate(
-            ['user_id' => $user->getKey(), 'key' => $key],
+        return Dismissal::updateOrCreateOwned(
+            $user,
+            ['key' => $key],
             ['dismissed_at' => now(), 'expires_at' => $until],
         );
     }
@@ -43,20 +45,16 @@ class KinetixDismissals
     /** Show `$key` to the user again. */
     public static function restore(Model $user, string $key): void
     {
-        Dismissal::query()
-            ->where('user_id', $user->getKey())
-            ->where('key', $key)
-            ->delete();
+        Dismissal::ownedBy($user)->where('key', $key)->delete();
     }
 
     /** Whether the user closed `$key` and the close is still in force. */
     public static function has(Model $user, string $key): bool
     {
-        return Dismissal::query()
-            ->active()
-            ->where('user_id', $user->getKey())
-            ->where('key', $key)
-            ->exists();
+        return Dismissal::ownedRows(
+            $user,
+            static fn (Builder $closes): Builder => $closes->active()->where('key', $key),
+        )->isNotEmpty();
     }
 
     /**
@@ -68,13 +66,13 @@ class KinetixDismissals
     public static function keysFor(Model $user): array
     {
         /** @var list<string> $keys */
-        $keys = Dismissal::query()
-            ->active()
-            ->where('user_id', $user->getKey())
-            ->latest('dismissed_at')
-            ->limit(self::SHARED_LIMIT)
-            ->pluck('key')
-            ->all();
+        $keys = Dismissal::ownedRows(
+            $user,
+            static fn (Builder $closes): Builder => $closes
+                ->active()
+                ->latest('dismissed_at')
+                ->limit(self::SHARED_LIMIT),
+        )->pluck('key')->all();
 
         return $keys;
     }

@@ -28,6 +28,9 @@ php artisan vendor:publish --tag=kinetix-accessibility-migrations
 php artisan migrate
 ```
 
+Preferences are stored per user. If more than one model signs in to your app,
+see [What each account keeps](/credentials#what-each-account-keeps).
+
 ```php
 'accessibility' => [
     'enabled'  => env('KINETIX_ACCESSIBILITY_ENABLED', true),

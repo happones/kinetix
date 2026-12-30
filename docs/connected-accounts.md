@@ -29,6 +29,12 @@ php artisan vendor:publish --tag=kinetix-connected-accounts-migrations
 php artisan migrate
 ```
 
+If more than one model signs in to your app, each links its own: the same
+Google account can belong to a `Client` and to a `User`, and signing in finds
+only the ones linked by the model of the default guard. An app that had the
+table before v0.343.0 needs its new migration for that: see
+[What each account keeps](/credentials#what-each-account-keeps).
+
 Configure your provider credentials in `config/services.php` as usual:
 
 ```php

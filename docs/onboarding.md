@@ -18,6 +18,9 @@ php artisan vendor:publish --tag=kinetix-onboarding-migrations
 php artisan migrate
 ```
 
+If more than one model signs in to your app, see
+[What each account keeps](/credentials#what-each-account-keeps).
+
 ```php
 'onboarding' => [
     'enabled' => env('KINETIX_ONBOARDING_ENABLED', true),

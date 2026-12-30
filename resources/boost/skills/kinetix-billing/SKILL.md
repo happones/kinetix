@@ -131,6 +131,17 @@ replaces the lock UI and receives `{ remaining, open }`. No upgrade URL = no CTA
 
 ### 3b. Blank is not an id (REQUIRED when touching Stripe identifiers)
 
+**Changing a price.** A Stripe price can't be edited, so a new amount is a new price and subscribers
+stay on the old one. Change the amount and the Stripe id in ONE save
+(`$plan->update(['monthly_price' => 39, 'stripe_monthly_price_id' => 'price_new'])`): the plan
+remembers the replaced price in `other_prices`, its subscribers keep the plan and what they pay, the
+page shows them their own price (`PlanData::$keptPriceCycle`) and asking for the same plan and cycle
+never moves them. In two saves the old amount is unknown: say it with
+`$plan->rememberPrice('price_old', 'monthly', 29)->save()`, also for prices replaced before this
+column existed or for another currency (no amount). Bulk `Plan::query()->update()` fires no events
+and remembers nothing. Never keep an old price as a hidden copy of the plan. `kinetix:doctor` lists
+paid prices no plan recognises. The column needs `kinetix-billing-migrations`.
+
 Kinetix treats `''` as absent everywhere a Stripe id is read — `''` is what a form default or an
 import leaves in a column, and forwarding it produces an opaque Stripe error far from the cause.
 `BillingManager::hasStripeCustomer()` is stricter than Cashier's `hasStripeId()` (a plain null

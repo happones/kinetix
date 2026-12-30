@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Announcements;
 
+use Happones\Kinetix\Support\Concerns\OwnedByModelType;
 use Happones\Kinetix\Support\Concerns\ScopedToTeam;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -16,11 +17,13 @@ use Illuminate\Support\Carbon;
  *
  * @property int|string      $id
  * @property int|string      $user_id
+ * @property string|null     $user_type
  * @property int|string|null $team_id
  * @property Carbon|null     $seen_at
  */
 class AnnouncementView extends Model
 {
+    use OwnedByModelType;
     use ScopedToTeam;
 
     public static function kinetixTeamModule(): string

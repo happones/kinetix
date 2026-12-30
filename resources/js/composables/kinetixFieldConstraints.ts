@@ -241,13 +241,7 @@ export function fieldRequirements(
     const or = (values: string[]): string =>
         values.map((v) => `"${v}"`).join(t('kinetix.rule_or'));
 
-    const dateText = (target: { date?: string; field?: string }): string => {
-        if (target.field) {
-            return labelOf(target.field);
-        }
-
-        const date = target.date ?? '';
-
+    const dateText = (date: string): string => {
         if (['today', 'tomorrow', 'yesterday', 'now'].includes(date)) {
             return t(`kinetix.rule_date_${date}`);
         }
@@ -520,7 +514,15 @@ export function fieldRequirements(
         }
 
         out.push({
-            hint: t(`kinetix.rule_date_${date.op}`, { date: dateText(date) }),
+            // A sentence of its own for another field: its label doesn't read
+            // where the language expects a date.
+            hint: date.field
+                ? t(`kinetix.rule_date_${date.op}_field`, {
+                      field: labelOf(date.field),
+                  })
+                : t(`kinetix.rule_date_${date.op}`, {
+                      date: dateText(date.date ?? ''),
+                  }),
             check: (v, values) => {
                 const value = toTime(v);
                 const target = toTime(

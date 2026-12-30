@@ -92,11 +92,17 @@ const hasYearly = computed(() =>
 /**
  * What paying yearly saves on every paid plan: the smallest saving, rounded
  * down, so the figure holds for all of them. 0 (not shown) when a plan saves
- * nothing or has no yearly price.
+ * nothing or has no yearly price. A plan shown at the price its subscriber
+ * kept is left out: it says nothing about today's prices.
  */
 const yearlySaving = computed(() => {
     const savings = props.plans
-        .filter((plan) => !plan.isFree && (plan.monthlyPrice ?? 0) > 0)
+        .filter(
+            (plan) =>
+                !plan.isFree &&
+                !plan.keptPriceCycle &&
+                (plan.monthlyPrice ?? 0) > 0,
+        )
         .map((plan) => {
             const full = (plan.monthlyPrice ?? 0) * 12;
 

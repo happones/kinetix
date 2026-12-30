@@ -17,6 +17,7 @@ const i18n = createI18n({
                 billing_upgrade: 'Upgrade',
                 billing_switch_plan: 'Switch plan',
                 billing_per_month: '/ month',
+                billing_price_kept: 'You keep your price',
                 billing_current_plan: 'Current plan',
                 billing_recommended: 'Recommended for you',
                 billing_start_trial: 'Start free trial',
@@ -54,6 +55,23 @@ describe('KinetixPlanCard', () => {
         expect(card({ plan: plan({ monthlyPrice: 14.99 }) }).text()).toContain(
             '$14.99',
         );
+    });
+
+    it('says that a subscriber keeps an older price, only where it applies', () => {
+        const kept = plan({ keptPriceCycle: 'monthly', yearlyPrice: 150 });
+        const note = '[data-test="plan-price-kept"]';
+
+        expect(card({ plan: kept, isActive: true }).get(note).text()).toBe(
+            'You keep your price',
+        );
+        expect(
+            card({ plan: kept, isActive: true, cycle: 'yearly' })
+                .find(note)
+                .exists(),
+        ).toBe(false);
+        expect(card({ plan: kept }).find(note).exists()).toBe(false);
+        // A payload from before the field.
+        expect(card({ isActive: true }).find(note).exists()).toBe(false);
     });
 
     it('lets the badge go below a name that leaves it no room', () => {

@@ -26,8 +26,7 @@ class ConnectedAccountManager
      */
     public function for(Model $user): array
     {
-        return ConnectedAccount::query()
-            ->where('user_id', $user->getKey())
+        return ConnectedAccount::ownedBy($user)
             ->latest()
             ->get()
             ->map(static fn (ConnectedAccount $account): ConnectedAccountData => ConnectedAccountData::fromModel($account))
@@ -35,7 +34,9 @@ class ConnectedAccountManager
     }
 
     /**
-     * Link (or refresh) a provider identity to the given user.
+     * Link (or refresh) a provider identity to the given user. An identity is
+     * linked once per user model: someone with an account in two of them (a
+     * `Client` who is also a `User`) may use the same one for both.
      *
      * @throws AccountAlreadyLinkedException when the identity belongs to another user
      */
@@ -43,10 +44,8 @@ class ConnectedAccountManager
     {
         $providerId = (string) $socialUser->getId();
 
-        $existing = ConnectedAccount::query()
-            ->where('provider', $provider)
-            ->where('provider_id', $providerId)
-            ->first();
+        $identity = ['provider' => $provider, 'provider_id' => $providerId];
+        $existing = ConnectedAccount::ofOwnerType($user)->where($identity)->first();
 
         if ($existing !== null && (string) $existing->user_id !== (string) $user->getKey()) {
             throw new AccountAlreadyLinkedException;
@@ -54,10 +53,10 @@ class ConnectedAccountManager
 
         $expiresIn = $socialUser->expiresIn ?? null;
 
-        return ConnectedAccount::updateOrCreate(
-            ['provider' => $provider, 'provider_id' => $providerId],
+        return ConnectedAccount::updateOrCreateOwned(
+            $user,
+            $identity,
             [
-                'user_id'       => $user->getKey(),
                 'nickname'      => $socialUser->getNickname(),
                 'name'          => $socialUser->getName(),
                 'email'         => $socialUser->getEmail(),
@@ -75,10 +74,7 @@ class ConnectedAccountManager
      */
     public function unlink(Model $user, int|string $id): void
     {
-        $account = ConnectedAccount::query()
-            ->where('user_id', $user->getKey())
-            ->whereKey($id)
-            ->first();
+        $account = ConnectedAccount::ownedBy($user)->whereKey($id)->first();
 
         if ($account === null) {
             return;
@@ -103,7 +99,7 @@ class ConnectedAccountManager
 
     public function count(Model $user): int
     {
-        return ConnectedAccount::query()->where('user_id', $user->getKey())->count();
+        return ConnectedAccount::ownedBy($user)->count();
     }
 
     /**
@@ -150,11 +146,14 @@ class ConnectedAccountManager
     }
 
     /**
-     * The user who already linked this provider identity, if any.
+     * The user who already linked this provider identity, if any. Only links
+     * made by the model that signs in here count: a `Client` #1's must never
+     * sign anyone in as the `User` #1.
      */
     public function linkedUser(string $provider, object $socialUser): ?Authenticatable
     {
-        $userId = ConnectedAccount::query()
+        $model  = $this->userModel();
+        $userId = ConnectedAccount::ofOwnerType(new $model)
             ->where('provider', $provider)
             ->where('provider_id', (string) $socialUser->getId())
             ->value('user_id');
@@ -162,8 +161,6 @@ class ConnectedAccountManager
         if ($userId === null) {
             return null;
         }
-
-        $model = $this->userModel();
 
         /** @var Authenticatable|null $user */
         $user = $model::query()->find($userId);

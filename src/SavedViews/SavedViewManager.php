@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Happones\Kinetix\SavedViews;
 
 use Happones\Kinetix\Data\SavedViewData;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -20,13 +21,11 @@ class SavedViewManager
      */
     public function for(Model $user, string $viewKey, int|string|null $teamId = null): array
     {
-        return SavedView::query()
-            ->where('user_id', $user->getKey())
+        return SavedView::ownedRows($user, static fn (Builder $views): Builder => $views
             ->where('view_key', $viewKey)
             ->where('team_id', $teamId)
             ->orderByDesc('is_default')
-            ->orderBy('name')
-            ->get()
+            ->orderBy('name'))
             ->map(static fn (SavedView $v): SavedViewData => SavedViewData::fromModel($v))
             ->all();
     }
@@ -37,7 +36,7 @@ class SavedViewManager
     public function create(Model $user, string $viewKey, string $name, array $state, bool $isDefault = false, int|string|null $teamId = null): SavedView
     {
         $view = SavedView::query()->create([
-            'user_id'    => $user->getKey(),
+            ...SavedView::ownerAttributes($user),
             'team_id'    => $teamId,
             'view_key'   => $viewKey,
             'name'       => $name,
@@ -72,8 +71,7 @@ class SavedViewManager
      */
     public function makeDefault(Model $user, SavedView $view, int|string|null $teamId = null): void
     {
-        SavedView::query()
-            ->where('user_id', $user->getKey())
+        SavedView::ownedBy($user)
             ->where('view_key', $view->view_key)
             ->where('team_id', $teamId)
             ->whereKeyNot($view->getKey())
@@ -87,9 +85,6 @@ class SavedViewManager
      */
     public function ownedBy(Model $user, int|string $id): ?SavedView
     {
-        return SavedView::query()
-            ->where('user_id', $user->getKey())
-            ->whereKey($id)
-            ->first();
+        return SavedView::ownedBy($user)->whereKey($id)->first();
     }
 }

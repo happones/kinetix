@@ -86,6 +86,12 @@ and `must_change_password` to `users`, plus `kinetix_password_history`).
   someone else's account), so validate a profile name that comes from input.
   Every profile's model is observed and keeps its own password history; give
   its table the columns with `$table->kinetixPasswordColumns()`.
+- **Two models that sign in never share per-person rows** (accessibility,
+  announcements, tours, onboarding, dismissals, wizards, saved views, connected
+  accounts, notification preferences): each has the model's type. A table from
+  before v0.343.0 needs its module's new migration (`kinetix:doctor` lists
+  them); untyped rows belong to the default user model. Comments, exports, reports
+  and the inbox still assume the app's user model.
 
 ## Usage
 

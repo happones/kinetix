@@ -13,6 +13,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.343.0] - 2026-12-30
+
+A plan can change its price without its subscribers losing it, and two models that sign in, such as a `User` in the panel and a `Client` in a portal, no longer share what is kept for each account.
+
+### Security
+
+- **Connected accounts:** a Google or GitHub account linked by a `Client` no longer signs in as the `User` with the same id. Each model links its own, and the login finds only those of the model that signs in there. It needs the new migration.
+
+### Added
+
+- **Per-user data by account type:** accessibility preferences, announcements read or closed, tours, onboarding, alerts closed for good, completed wizards, saved views and connected accounts are stored with the model's type. A `Client` #1 and a `User` #1 no longer read or change each other's. One new migration per module.
+- **Billing, plans with several prices:** a plan remembers the Stripe price you replace, in the new `other_prices` column. Its subscribers keep the plan and the price they signed up at, and the billing page shows them that price with a note **(published)**. `$plan->rememberPrice($id, $cycle, $amount)` adds any other one, such as a price in another currency. See [Change the price of a plan](docs/billing.md#change-the-price-of-a-plan).
+- **Help center and docs, width of the text:** `content-width` on `<KinetixHelpArticle>` and `<KinetixDocs>`, or the `--kinetix-content-width` CSS variable on a layout. The default is still 48rem **(published)**.
+- **`kinetix:doctor`:** it lists the Stripe prices with live subscriptions that no plan recognises.
+- **`kinetix:doctor`:** with two account models it lists the tables that still lack the column, and the linked accounts that don't say which model linked them.
+
+### Fixed
+
+- **Billing, a replaced price:** a customer subscribed at a price their plan no longer sells at fell to the free plan, or to none, while still paying. Choosing their own plan again would have moved them to the new price.
+- **Rows from before the type column:** they stay with the app's default user model on every guard. On `auth:client` the client took them, also in notification preferences and in the password history.
+- **Forms, date hints:** a date rule that names another field has its own sentence. In Spanish it read "El Vigente desde o después" and now reads "Igual o posterior a «Vigente desde»" **(published)**.
+
+To get it: `php artisan kinetix:upgrade`, or re-publish the components, the composables, the types and the translations together, and rebuild your frontend. There are six new texts, `rule_date_*_field` and `billing_price_kept`.
+
+If you use billing, publish `kinetix-billing-migrations` and run `php artisan migrate` before you next change a price. For prices you replaced earlier, run `kinetix:doctor` and give each one back to its plan with `rememberPrice()`. If your own class extends `Plan` or `BillingManager`, check that it has no method called `otherPrices`, `rememberPrice`, `rememberReplacedPrices`, `planData`, `keptPrice` or `keepSubscription`.
+
+If your CSS widened the help article through its `max-w-3xl` class, use `content-width` instead: the class is gone.
+
+If two models sign in to your app, publish the tags of the modules you use (`kinetix-accessibility-migrations`, `-announcements-`, `-tours-`, `-onboarding-`, `-dismissals-`, `-wizards-`, `-saved-views-`, `-connected-accounts-`) and run `php artisan migrate`. Rows from before belong to the default user model; if another model already linked accounts, give those rows their `user_type` or delete them. With one model you can migrate whenever you like. See [What each account keeps](docs/credentials.md#what-each-account-keeps).
+
 ## [0.342.2] - 2026-12-30
 
 ### Fixed

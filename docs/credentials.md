@@ -498,6 +498,60 @@ password columns.
 
 Single-model apps need none of this — omit `profiles` and nothing changes.
 
+#### What each account keeps
+
+A `Client` #1 and a `User` #1 are two people. What Kinetix keeps for a person
+is stored with the model's type beside its key, so neither reads nor changes
+the other's:
+
+| Module | Tables | Tag |
+| --- | --- | --- |
+| [Accessibility](/accessibility) | `kinetix_accessibility` | `kinetix-accessibility-migrations` |
+| [Announcements](/announcements) | `kinetix_announcement_views`, `kinetix_announcement_dismissals` | `kinetix-announcements-migrations` |
+| [Tours](/tours), `database` driver | `kinetix_tour_state` | `kinetix-tours-migrations` |
+| [Onboarding](/onboarding) | `kinetix_onboarding` | `kinetix-onboarding-migrations` |
+| [Alerts closed for good](/alerts) | `kinetix_dismissals` | `kinetix-dismissals-migrations` |
+| [Wizards](/wizard) | `kinetix_wizard_completions` | `kinetix-wizards-migrations` |
+| [Saved views](/saved-views) | `kinetix_saved_views` | `kinetix-saved-views-migrations` |
+| [Connected accounts](/connected-accounts) | `kinetix_connected_accounts` | `kinetix-connected-accounts-migrations` |
+| [Notification preferences](/notification-preferences) | `kinetix_notification_preferences` | `kinetix-notification-preferences-migrations` |
+| Password history | `kinetix_password_history` | `kinetix-credentials-migrations` |
+
+It doesn't depend on `profiles`: any model that signs in counts. All of them
+must share the user key type the tables were created with
+(`kinetix.key_types.user`). Teams work as before: a row that belonged to a
+person in a team still does.
+
+The type is a column added in v0.343.0 to the first eight. An app that already
+had the tables publishes the tags it uses and migrates:
+
+```bash
+php artisan vendor:publish --tag=kinetix-accessibility-migrations
+php artisan migrate
+```
+
+Until then they work as before, by key alone, and `php artisan kinetix:doctor`
+lists them when your app has two account models. Rows from before keep no type
+and belong to the default user model: `credentials.user_model` when set,
+otherwise `membership.user_model` or the model of the guard in
+`config/auth.php`. It is the same on every guard: a client on `auth:client`
+never gets them.
+
+If another model already used one of these modules, its old rows are the
+default model's too. Give them their type, or delete them:
+
+```php
+DB::table('kinetix_connected_accounts')
+    ->whereNull('user_type')
+    ->whereIn('id', $linkedByClients)
+    ->update(['user_type' => (new Client)->getMorphClass()]);
+```
+
+This matters most for connected accounts, where the row decides who signs in.
+
+What people write or launch is not told apart by model: comments, exports,
+reports and the inbox take their author to be the app's user model.
+
 ## 6. Frontend
 
 The policy travels on the `kinetix_credentials` Inertia prop, so a banner can

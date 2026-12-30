@@ -7,7 +7,6 @@ namespace Happones\Kinetix\Billing;
 use Closure;
 use Happones\Kinetix\Billing\Exceptions\BillingActionException;
 use Happones\Kinetix\Data\BillingAbilitiesData;
-use Happones\Kinetix\Data\PlanData;
 use Happones\Kinetix\Flash\KinetixFlash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -66,7 +65,7 @@ class BillingController
         return Inertia::render((string) config('kinetix.billing.view', 'Billing/Index'), [
             'plans'       => $manager->plans(),
             'currentPlan' => $manager->currentPlan() !== null
-                ? PlanData::fromPlan($manager->currentPlan())
+                ? $manager->planData($manager->currentPlan())
                 : null,
             'preselectedPlanSlug' => $preselectedPlanSlug,
             'can'                 => new BillingAbilitiesData(view: true, manage: $canManage),

@@ -16,22 +16,14 @@ class TourController
 {
     public function seen(Request $request): JsonResponse
     {
-        $tourId = $this->tourId($request);
-
-        TourState::query()->updateOrCreate(
-            ['user_id' => $request->user()->getAuthIdentifier(), 'tour_id' => $tourId],
-            ['seen_at' => now()],
-        );
+        TourState::markSeen($request->user(), $this->tourId($request));
 
         return response()->json(['status' => 'success']);
     }
 
     public function reset(Request $request): JsonResponse
     {
-        TourState::query()
-            ->where('user_id', $request->user()->getAuthIdentifier())
-            ->where('tour_id', $this->tourId($request))
-            ->delete();
+        TourState::forget($request->user(), $this->tourId($request));
 
         return response()->json(['status' => 'success']);
     }

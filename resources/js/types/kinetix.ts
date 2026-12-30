@@ -2352,6 +2352,11 @@ export interface KinetixPlanData {
     isFree: boolean;
     sortOrder: number;
     trialDays: number | null;
+    /**
+     * The cycle whose price here is the one this billable signed up at, not
+     * the one the plan sells at now. Null: both are today's.
+     */
+    keptPriceCycle?: 'monthly' | 'yearly' | null;
 }
 
 export interface KinetixPaymentMethod {

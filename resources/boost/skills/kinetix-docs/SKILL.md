@@ -89,5 +89,9 @@ Below a fixed site header, pass its height: `<KinetixDocs :docs="docs" sticky-of
 (sets `--kinetix-sticky-top`, which the rails and heading jumps read; a layout may set the
 variable instead).
 
+Text width: 48rem; `content-width="64rem"` (any CSS `max-width`, `"none"` for all the room) or the
+`--kinetix-content-width` variable on a layout, shared with `<KinetixHelpArticle>`. An API reference
+always takes the full width.
+
 The root Blade view also receives `$kinetixDocs` (`title`, `description`, `url`)
 for meta tags without JavaScript.
