@@ -1232,6 +1232,57 @@ const formValues = {
     bio: 'Mathematician & first programmer.',
 };
 
+// --- Field help fixture (->help(), ->helpStates()) ---------------------------
+const helpDefaults = {
+    icon: 'help-circle',
+    side: 'top',
+    width: 'md',
+    hover: true,
+};
+const formHelpSchema = [
+    {
+        type: 'section',
+        heading: 'Subscription',
+        description: 'How this plan is charged.',
+        columnSpan: 'full',
+        columns: 12,
+        help: {
+            ...helpDefaults,
+            html: '<p>Only the owner can change these settings.</p>',
+        },
+        schema: [
+            {
+                type: 'toggle',
+                name: 'auto_renew',
+                label: 'Auto-renew',
+                description: 'Charges the plan when it ends.',
+                columnSpan: 12,
+                isDisabled: false,
+                help: {
+                    ...helpDefaults,
+                    title: 'Automatic renewal',
+                    html: '<p>The charge goes to the <strong>saved card</strong>, one day before the plan ends.</p>',
+                    on: 'It renews by itself, and we write to you 3 days before.',
+                    off: 'The plan ends on its date and moves to the free one.',
+                    url: 'https://example.com/help/renewals',
+                },
+            },
+            {
+                type: 'text-input',
+                name: 'email',
+                label: 'Billing email',
+                columnSpan: 12,
+                inputType: 'email',
+                isDisabled: false,
+                help: {
+                    ...helpDefaults,
+                    html: '<p>Invoices and failed payments go here.</p>',
+                },
+            },
+        ],
+    },
+];
+
 // --- Infolist fixture --------------------------------------------------------
 const entry = (extra: Record<string, unknown>) => ({
     columnSpan: 1,
@@ -3080,6 +3131,17 @@ export const specimens: Specimen[] = [
         component: KinetixFormSchema,
         width: 700,
         props: { schema: formSchema, values: formValues, errors: {} },
+    },
+    {
+        name: 'form-help',
+        title: 'Form (help beside the labels)',
+        component: KinetixFormSchema,
+        width: 480,
+        props: {
+            schema: formHelpSchema,
+            values: { auto_renew: true, email: 'ada@example.com' },
+            errors: {},
+        },
     },
     {
         name: 'infolist',

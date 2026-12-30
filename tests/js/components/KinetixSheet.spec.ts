@@ -128,4 +128,19 @@ describe('KinetixSheet', () => {
         await nextTick();
         expect(w.emitted('close')).toBeTruthy();
     });
+
+    it('leaves Escape to a popover open over it', async () => {
+        const wrapper = await mountSheet();
+        const floating = document.createElement('div');
+        floating.setAttribute('data-reka-popper-content-wrapper', '');
+        floating.innerHTML = '<div data-state="open"></div>';
+        document.body.append(floating);
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        expect(wrapper.emitted('close')).toBeUndefined();
+
+        floating.remove();
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        expect(wrapper.emitted('close')).toHaveLength(1);
+    });
 });

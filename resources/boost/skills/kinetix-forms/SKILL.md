@@ -53,10 +53,23 @@ For full details, reference the [Kinetix Forms Documentation](https://happones.g
 ## Localizing labels
 
 Any display string you set is **your app's copy** — wrap it in Laravel's `__()` so
-it's translatable: `->label()`, `->placeholder()`, `->helperText()`, section/tab
+it's translatable: `->label()`, `->placeholder()`, `->helperText()`, `->help()`, section/tab
 headings, and `Select`/radio **option labels**
 (`TextInput::make('email')->label(__('posts.fields.email'))`). Fields with no
 explicit `->label()` are auto-humanized. See the **kinetix-locale** skill.
+
+## Help beside a label
+
+- `->helperText('…')`: always visible under the field. Anything that deletes,
+  charges or publishes is said here.
+- `->help('Markdown', title:, url:, urlLabel:, icon:, side:, width:)`: an icon
+  beside the label that opens the detail (hover, click, tap, Enter). On every
+  field, `Section`, `Fieldset` and `Placeholder`; texts may be Closures given
+  the record.
+- `->helpStates(on:, off:, onLabel:, offLabel:)` on `Toggle` / `Checkbox`: what
+  happens in each state, with the current one marked. Plain text.
+- App-wide look: `kinetix.forms.help` (`icon`, `side`, `width`, `hover`). On your
+  own pages: `<KinetixFieldHelp label="…">` with the detail in the slot.
 
 ## Usage Guide
 

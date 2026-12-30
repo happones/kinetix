@@ -1810,4 +1810,11 @@ return [
     'role_preset_admin'                              => '管理员',
     'role_preset_editor'                             => '编辑',
     'role_preset_viewer'                             => '查看者',
+    'field_help_about'                               => '帮助：{label}',
+    'field_help'                                     => '帮助',
+    'field_help_on'                                  => '开启时',
+    'field_help_off'                                 => '关闭时',
+    'field_help_now'                                 => '当前',
+    'field_help_more'                                => '了解更多',
+    'field_help_new_tab'                             => '（在新标签页中打开）',
 ];

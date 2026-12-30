@@ -59,6 +59,20 @@ export function focusableNear(element: Element): HTMLElement | null {
     );
 }
 
+/** Where reka-ui puts a popover, a select's list or a menu: outside the dialog. */
+const FLOATING = '[data-reka-popper-content-wrapper]';
+
+/**
+ * Whether a popover, a list or a menu is open over the dialog. Escape is for
+ * it then, not for the dialog, which would take a form half filled with it.
+ */
+export function hasOpenFloatingLayer(): boolean {
+    return (
+        typeof document !== 'undefined' &&
+        document.querySelector(`${FLOATING} [data-state="open"]`) !== null
+    );
+}
+
 export interface UseKinetixFocusTrapOptions {
     /** Reactive getter for whether the dialog is open. */
     active: () => boolean;
@@ -121,6 +135,13 @@ export function useKinetixFocusTrap(
             return;
         }
 
+        const current = document.activeElement as HTMLElement | null;
+
+        // A popover opened from the dialog moves its own focus.
+        if (current?.closest(FLOATING)) {
+            return;
+        }
+
         const stops = focusables();
 
         if (stops.length === 0) {
@@ -132,7 +153,6 @@ export function useKinetixFocusTrap(
 
         const first = stops[0];
         const last = stops[stops.length - 1];
-        const current = document.activeElement as HTMLElement | null;
 
         if (!current || !root.contains(current)) {
             event.preventDefault();

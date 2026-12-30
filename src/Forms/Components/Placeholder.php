@@ -6,6 +6,7 @@ namespace Happones\Kinetix\Forms\Components;
 
 use Closure;
 use Happones\Kinetix\Data\FormFieldData;
+use Happones\Kinetix\Forms\Components\Concerns\HasHelp;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Placeholder extends Component
 {
+    use HasHelp;
+
     protected mixed $label;
 
     protected ?string $name;
@@ -82,6 +85,7 @@ class Placeholder extends Component
             label: $label !== null ? (string) $label : null,
             columnSpan: $this->columnSpan,
             content: $content !== null ? (string) $content : null,
+            help: $this->helpData($record),
         );
     }
 }

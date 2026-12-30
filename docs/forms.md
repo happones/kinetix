@@ -563,11 +563,94 @@ Fields reside in the `Happones\Kinetix\Forms\Components` namespace. They all inh
   assistive tech: it gets an addressable id (`{name}-help`) and the control's
   `aria-describedby` chains it together with any validation error
   (`{name}-help {name}-error`), so screen readers hear both.
+- `help(...)`: An icon beside the label that opens the detail. See [Help beside the label](#help-beside-the-label).
 - `prefix(string|Closure $prefix)`: Prepends a label prefix.
 - `suffix(string|Closure $suffix)`: Appends a label suffix.
 - `extraInputAttributes(array $attributes)`: Custom HTML attributes merged onto the input element.
 - `extraAttributes(array $attributes)`: Custom HTML attributes merged onto the field's outer container.
 - `extraFieldWrapperAttributes(array $attributes)`: Custom HTML attributes merged onto the field wrapper (label + control group).
+
+#### Help beside the label
+
+`helperText()` is always on screen. `help()` puts an icon beside the label for
+what only some people need to read:
+
+```php
+Toggle::make('auto_renew')
+    ->label(__('Auto-renew'))
+    ->helperText(__('Charges the plan when it ends.'))
+    ->help(
+        __('The charge goes to the **saved card**, one day before.'),
+        title: __('Automatic renewal'),
+        url: '/help/renewals',
+    )
+    ->helpStates(
+        on: __('It renews by itself, and we write to you 3 days before.'),
+        off: __('The plan ends on its date and moves to the free one.'),
+    );
+```
+
+::: warning Say the important part in `helperText()`
+Many people never open the icon. That something is deleted, charged or made
+public belongs in the text that is always visible.
+:::
+
+The mouse over the icon opens the panel. A click, a tap or Enter opens it and
+keeps it open, and Escape closes it (only it, inside a modal), so it works on a phone and with a keyboard.
+Links in it open in a new tab: a form half filled isn't lost.
+
+| Argument of `help()` | |
+|---|---|
+| `text` | Markdown. HTML in it is dropped. `null` for no text |
+| `title` | A heading for the panel |
+| `url`, `urlLabel` | A link under the text ("Learn more"). `http(s)`, `mailto:`, `tel:` or a path of your app; anything else is left out |
+| `icon` | A name from the [icon registry](/icons) |
+| `side` | `top`, `right`, `bottom` or `left`. It flips when there is no room |
+| `width` | `sm`, `md` or `lg` |
+
+`text`, `title`, `url` and `urlLabel` may be a Closure given the record (`null`
+on a create form). With no text, link or states to show, there is no icon.
+
+Every field has `help()`, and so do `Section`, `Fieldset` and `Placeholder`. In a
+`TableRepeater` the icon goes in the column's header.
+
+**`helpStates(on, off, onLabel, offLabel)`**, on `Toggle` and `Checkbox`, says
+what happens in each state and marks the one it's in now, as the person changes
+it. It goes with `help()` or alone. The texts are plain, not Markdown.
+
+The look for the whole app is in `config/kinetix.php`:
+
+```php
+'forms' => [
+    'help' => [
+        'icon'  => 'help-circle',
+        'side'  => 'top',
+        'width' => 'md',
+        'hover' => true, // false: only a click, a tap or Enter opens it
+    ],
+],
+```
+
+"When on", "When off", "Now" and "Learn more" are the `field_help_*`
+[translations](/locale), which your app can replace.
+
+On a page of your own, use the component beside the label (not inside it):
+
+```vue
+<KinetixLabel for="renew">Auto-renew</KinetixLabel>
+<KinetixFieldHelp
+    label="Auto-renew"
+    on="It renews by itself."
+    off="It ends on its date."
+    :value="renews"
+>
+    <p>Charged to the saved card.</p>
+</KinetixFieldHelp>
+```
+
+It takes the same names as `help()` and `helpStates()` as props, except the text,
+which goes in the slot. Its `html` prop is shown as is: give it only HTML your
+server has sanitized. The app-wide look applies to `->help()`, not to this one.
 
 #### Conditional fields
 

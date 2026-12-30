@@ -1901,4 +1901,11 @@ return [
     'role_preset_admin'                              => 'Administrator',
     'role_preset_editor'                             => 'Editor',
     'role_preset_viewer'                             => 'Viewer',
+    'field_help_about'                               => 'Help: {label}',
+    'field_help'                                     => 'Help',
+    'field_help_on'                                  => 'When on',
+    'field_help_off'                                 => 'When off',
+    'field_help_now'                                 => 'Now',
+    'field_help_more'                                => 'Learn more',
+    'field_help_new_tab'                             => '(opens in a new tab)',
 ];

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import { useKinetixTableRepeater } from '@/composables/useKinetixTableRepeater';
+import KinetixFieldHelp from './KinetixFieldHelp.vue';
 import KinetixFormSchema from './KinetixFormSchema.vue';
 import KinetixSharedTooltip from './primitives/KinetixSharedTooltip.vue';
 
@@ -38,7 +39,12 @@ const columns = computed<any[]>(() =>
     Array.isArray(props.comp.schema) ? props.comp.schema : [],
 );
 const cellColumns = computed<any[]>(() =>
-    columns.value.map((c) => ({ ...c, label: null, description: null })),
+    columns.value.map((c) => ({
+        ...c,
+        label: null,
+        description: null,
+        help: null,
+    })),
 );
 const cellSchema = (col: any): any[] => [col];
 
@@ -252,9 +258,17 @@ const tooltipArea = ref<HTMLElement | null>(null);
                         <th
                             v-for="col in columns"
                             :key="col.name"
+                            :aria-label="col.help ? col.label : undefined"
                             class="px-3 py-2 text-xs font-medium text-left text-muted-foreground"
                         >
-                            {{ col.label }}
+                            <span class="gap-1 inline-flex items-center">
+                                {{ col.label }}
+                                <KinetixFieldHelp
+                                    v-if="col.help"
+                                    v-bind="col.help"
+                                    :label="col.label"
+                                />
+                            </span>
                         </th>
                         <th class="w-10 px-2 py-2"></th>
                     </tr>

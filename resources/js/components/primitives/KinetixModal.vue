@@ -2,7 +2,10 @@
 import { X } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useKinetixFocusTrap } from '@/composables/useKinetixFocusTrap';
+import {
+    hasOpenFloatingLayer,
+    useKinetixFocusTrap,
+} from '@/composables/useKinetixFocusTrap';
 import KinetixTooltip from './KinetixTooltip.vue';
 import ScrollArea from './ScrollArea.vue';
 
@@ -121,7 +124,7 @@ const close = () => {
 };
 
 const onKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !hasOpenFloatingLayer()) {
         close();
     }
 };

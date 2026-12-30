@@ -1875,4 +1875,11 @@ return [
     'role_preset_admin'                              => 'Administrador',
     'role_preset_editor'                             => 'Editor',
     'role_preset_viewer'                             => 'Leitor',
+    'field_help_about'                               => 'Ajuda: {label}',
+    'field_help'                                     => 'Ajuda',
+    'field_help_on'                                  => 'Se estiver ativado',
+    'field_help_off'                                 => 'Se estiver desativado',
+    'field_help_now'                                 => 'Agora',
+    'field_help_more'                                => 'Saiba mais',
+    'field_help_new_tab'                             => '(abre em uma nova aba)',
 ];

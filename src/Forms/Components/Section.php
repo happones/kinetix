@@ -6,10 +6,13 @@ namespace Happones\Kinetix\Forms\Components;
 
 use Closure;
 use Happones\Kinetix\Data\FormFieldData;
+use Happones\Kinetix\Forms\Components\Concerns\HasHelp;
 use Illuminate\Database\Eloquent\Model;
 
 class Section extends Component
 {
+    use HasHelp;
+
     protected mixed $heading;
 
     protected mixed $description = null;
@@ -91,6 +94,7 @@ class Section extends Component
             heading: $heading         !== null ? (string) $heading : null,
             description: $description !== null ? (string) $description : null,
             columns: $this->columns,
+            help: $this->helpData($record),
         );
     }
 }

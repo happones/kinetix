@@ -1770,4 +1770,11 @@ return [
     'role_preset_admin'                              => 'Administrator',
     'role_preset_editor'                             => 'Redakteur',
     'role_preset_viewer'                             => 'Betrachter',
+    'field_help_about'                               => 'Hilfe: {label}',
+    'field_help'                                     => 'Hilfe',
+    'field_help_on'                                  => 'Wenn aktiviert',
+    'field_help_off'                                 => 'Wenn deaktiviert',
+    'field_help_now'                                 => 'Aktuell',
+    'field_help_more'                                => 'Mehr erfahren',
+    'field_help_new_tab'                             => '(öffnet in neuem Tab)',
 ];

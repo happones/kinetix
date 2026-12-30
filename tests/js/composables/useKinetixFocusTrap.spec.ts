@@ -237,4 +237,24 @@ describe('focusableNear', () => {
             'before',
         );
     });
+
+    it('leaves Tab alone in a popover opened from the dialog', async () => {
+        const wrapper = mount(Harness, { attachTo: document.body });
+        await nextTick();
+        const floating = document.createElement('div');
+        floating.setAttribute('data-reka-popper-content-wrapper', '');
+        floating.innerHTML = '<a id="link" href="#">Link</a>';
+        document.body.append(floating);
+        document.getElementById('link')!.focus();
+
+        const tab = new KeyboardEvent('keydown', {
+            key: 'Tab',
+            cancelable: true,
+        });
+        window.dispatchEvent(tab);
+
+        expect(tab.defaultPrevented).toBe(false);
+        expect(document.activeElement?.id).toBe('link');
+        wrapper.unmount();
+    });
 });

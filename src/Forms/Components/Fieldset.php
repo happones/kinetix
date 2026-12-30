@@ -6,6 +6,7 @@ namespace Happones\Kinetix\Forms\Components;
 
 use Closure;
 use Happones\Kinetix\Data\FormFieldData;
+use Happones\Kinetix\Forms\Components\Concerns\HasHelp;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Fieldset extends Component
 {
+    use HasHelp;
+
     protected mixed $label;
 
     /**
@@ -79,6 +82,7 @@ class Fieldset extends Component
             schema: $childData,
             heading: $label !== null ? (string) $label : null,
             columns: $this->columns,
+            help: $this->helpData($record),
         );
     }
 }

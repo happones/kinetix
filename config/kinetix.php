@@ -1272,6 +1272,16 @@ return [
         // live() field recomputes.
         'recompute_throttle' => env('KINETIX_FORMS_RECOMPUTE_THROTTLE', '120,1'),
 
+        // The icon ->help() puts beside a label. Icon: a name from the icon
+        // registry. Side: top | right | bottom | left. Width: sm | md | lg.
+        // Hover: the mouse opens it too; a click, a tap or Enter always does.
+        'help' => [
+            'icon'  => 'help-circle',
+            'side'  => 'top',
+            'width' => 'md',
+            'hover' => true,
+        ],
+
         // Keep the open tab and wizard step in the URL (?tab=, ?step=); never
         // inside modals. Per group: ->persistInQueryString(false).
         'query_string' => [

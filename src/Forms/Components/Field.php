@@ -6,6 +6,7 @@ namespace Happones\Kinetix\Forms\Components;
 
 use Closure;
 use Happones\Kinetix\Data\FormFieldData;
+use Happones\Kinetix\Forms\Components\Concerns\HasHelp;
 use Happones\Kinetix\Forms\FieldConstraints;
 use Happones\Kinetix\Forms\Support\Get;
 use Happones\Kinetix\Forms\Support\Set;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Model;
 
 abstract class Field extends Component
 {
+    use HasHelp;
+
     protected string $name;
 
     protected mixed $label = null;
@@ -671,6 +674,7 @@ abstract class Field extends Component
             conditions: $conditions === [] ? null : $conditions,
             constraints: FieldConstraints::from($rules, $this->getType()),
             fieldConfig: $this->clientFieldConfig($record),
+            help: $this->helpData($record),
         );
     }
 

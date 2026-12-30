@@ -13,6 +13,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.341.0] - 2026-12-29
+
+### Added
+
+- **Forms:** `->help()` puts an icon beside a label that opens the detail: Markdown, a title and a "Learn more" link. It opens with the mouse, a click, a tap or Enter. On every field, `Section`, `Fieldset` and `Placeholder` **(published)**.
+- **Forms:** `->helpStates(on:, off:)` on `Toggle` and `Checkbox` says what happens in each state, and marks the current one.
+- **Forms:** `kinetix.forms.help` sets the icon, side, width and hover for the whole app.
+- **`<KinetixFieldHelp>`:** the same help on a page of your own, with a slot **(published)**.
+
+### Fixed
+
+- **`KinetixModal`, `KinetixSheet`:** Escape closes a calendar, a list or a menu open over them first, and not the whole form with it. Tab stays in that panel instead of jumping to the first field **(published)**.
+
+To get it: `php artisan kinetix:upgrade`, or re-publish the components, the composables, the types and the translations, and rebuild your frontend. Forms without `help()` don't change. A field class of yours that already has a method `help()` or `helpData()`, or a property `$help` or `$helpStates`, has to rename it. See [Help beside the label](docs/forms.md#help-beside-the-label).
+
 ## [0.340.1] - 2026-12-29
 
 ### Fixed

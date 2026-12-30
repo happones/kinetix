@@ -1810,4 +1810,11 @@ return [
     'role_preset_admin'                              => 'Администратор',
     'role_preset_editor'                             => 'Редактор',
     'role_preset_viewer'                             => 'Читатель',
+    'field_help_about'                               => 'Справка: {label}',
+    'field_help'                                     => 'Справка',
+    'field_help_on'                                  => 'Если включено',
+    'field_help_off'                                 => 'Если выключено',
+    'field_help_now'                                 => 'Сейчас',
+    'field_help_more'                                => 'Подробнее',
+    'field_help_new_tab'                             => '(откроется в новой вкладке)',
 ];

@@ -2547,3 +2547,23 @@ export interface KinetixSectionNavItem {
     icon?: string | Component | null;
     active?: boolean;
 }
+
+/** The detail behind a field's help icon: `->help()` and `->helpStates()`. */
+export interface KinetixFieldHelpData {
+    title?: string | null;
+    /** Safe HTML from the server: never put a reader's text here. */
+    html?: string | null;
+    /** What happens while a toggle is on, and while it's off. */
+    on?: string | null;
+    off?: string | null;
+    onLabel?: string | null;
+    offLabel?: string | null;
+    url?: string | null;
+    urlLabel?: string | null;
+    /** A name from the icon registry. */
+    icon?: string | null;
+    side: 'top' | 'right' | 'bottom' | 'left';
+    width: 'sm' | 'md' | 'lg';
+    /** Whether the mouse over the icon opens it too. */
+    hover: boolean;
+}

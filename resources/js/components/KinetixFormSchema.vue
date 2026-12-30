@@ -24,6 +24,7 @@ import type { ResponsiveColumns } from '@/composables/useKinetixResponsiveGrid';
 import KinetixFieldRequirements from './Form/KinetixFieldRequirements.vue';
 import KinetixFormField from './Form/KinetixFormField.vue';
 import { KINETIX_FORM_FIELD_LOADERS } from './Form/kinetixFormFieldLoaders';
+import KinetixFieldHelp from './KinetixFieldHelp.vue';
 import KinetixFormTabs from './KinetixFormTabs.vue';
 import type KinetixFormWizardComponent from './KinetixFormWizard.vue';
 import KinetixLabel from './KinetixLabel.vue';
@@ -239,15 +240,22 @@ const renderSchema = computed(() =>
             :style="colStyle(comp)"
         >
             <div
-                v-if="!flat || comp.heading || comp.description"
+                v-if="!flat || comp.heading || comp.description || comp.help"
                 :class="flat ? 'pb-4' : 'p-6 pb-4 border-b border-border'"
             >
-                <h3
-                    class="font-semibold tracking-tight leading-none text-foreground"
-                    :class="flat ? 'text-sm' : ''"
-                >
-                    {{ comp.heading }}
-                </h3>
+                <div class="gap-1 flex items-center">
+                    <h3
+                        class="font-semibold tracking-tight leading-none text-foreground"
+                        :class="flat ? 'text-sm' : ''"
+                    >
+                        {{ comp.heading }}
+                    </h3>
+                    <KinetixFieldHelp
+                        v-if="comp.help"
+                        v-bind="comp.help"
+                        :label="comp.heading"
+                    />
+                </div>
                 <p
                     v-if="comp.description"
                     class="text-sm mt-1.5 text-muted-foreground"
@@ -279,12 +287,20 @@ const renderSchema = computed(() =>
             v-else-if="comp.type === 'fieldset'"
             class="kinetix-col kinetix-grid-host rounded-lg p-4 border border-border"
             :style="colStyle(comp)"
+            :aria-label="comp.help ? comp.heading : undefined"
         >
             <legend
-                v-if="comp.heading"
+                v-if="comp.heading || comp.help"
                 class="px-1 text-sm font-medium text-foreground"
             >
-                {{ comp.heading }}
+                <span class="gap-1 inline-flex items-center">
+                    {{ comp.heading }}
+                    <KinetixFieldHelp
+                        v-if="comp.help"
+                        v-bind="comp.help"
+                        :label="comp.heading"
+                    />
+                </span>
             </legend>
             <div
                 class="kinetix-grid gap-4 grid"
@@ -355,7 +371,14 @@ const renderSchema = computed(() =>
             :style="colStyle(comp)"
             class="kinetix-col space-y-1.5 flex flex-col"
         >
-            <KinetixLabel v-if="comp.label">{{ comp.label }}</KinetixLabel>
+            <div v-if="comp.label || comp.help" class="gap-1 flex items-center">
+                <KinetixLabel v-if="comp.label">{{ comp.label }}</KinetixLabel>
+                <KinetixFieldHelp
+                    v-if="comp.help"
+                    v-bind="comp.help"
+                    :label="comp.label"
+                />
+            </div>
             <p class="text-sm text-muted-foreground">{{ comp.content }}</p>
         </div>
 
@@ -368,13 +391,26 @@ const renderSchema = computed(() =>
             class="kinetix-col space-y-1.5 flex flex-col"
             @focusout="touch(comp.name)"
         >
-            <!-- Label -->
-            <KinetixLabel
-                v-if="comp.type !== 'hidden' && comp.label"
-                :for="fieldId(comp.name)"
+            <!-- Label, and its help beside it: inside, a click on the icon
+                 would also reach the field. -->
+            <div
+                v-if="comp.type !== 'hidden' && (comp.label || comp.help)"
+                class="gap-1 flex items-center"
             >
-                {{ comp.label }}
-            </KinetixLabel>
+                <KinetixLabel v-if="comp.label" :for="fieldId(comp.name)">
+                    {{ comp.label }}
+                </KinetixLabel>
+                <KinetixFieldHelp
+                    v-if="comp.help"
+                    v-bind="comp.help"
+                    :label="comp.label"
+                    :value="
+                        comp.help.on || comp.help.off
+                            ? !!values[comp.name]
+                            : undefined
+                    "
+                />
+            </div>
 
             <!-- Field Container -->
             <div class="relative w-full">

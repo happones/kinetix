@@ -167,5 +167,7 @@ class FormFieldData extends Data
         // `Form::CLEAR_SENTINEL` clears it (a write-only field with its own
         // stored value that is not required).
         public bool $isClearable = false,
+        // The detail behind the help icon beside the label or heading.
+        public ?FieldHelpData $help = null,
     ) {}
 }

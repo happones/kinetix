@@ -1810,4 +1810,11 @@ return [
     'role_preset_admin'                              => '管理者',
     'role_preset_editor'                             => '編集者',
     'role_preset_viewer'                             => '閲覧者',
+    'field_help_about'                               => 'ヘルプ: {label}',
+    'field_help'                                     => 'ヘルプ',
+    'field_help_on'                                  => 'オンの場合',
+    'field_help_off'                                 => 'オフの場合',
+    'field_help_now'                                 => '現在',
+    'field_help_more'                                => '詳しく見る',
+    'field_help_new_tab'                             => '(新しいタブで開きます)',
 ];

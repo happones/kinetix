@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 /** Icon-only controls that need no hint, and why. */
 const WITHOUT_HINT: Record<string, string> = {
     'KinetixEventCalendar.vue': 'empty hour slots: the axis shows the hour',
+    'KinetixFieldHelp.vue': 'hover opens the help itself',
     'KinetixRating.vue': 'the stars are the value',
     'Lightbox/LightboxThumbnails.vue': 'the picture itself',
     'Media/MediaLibraryTile.vue': 'the preview, with the file name under it',
