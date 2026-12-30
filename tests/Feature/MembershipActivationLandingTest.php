@@ -126,8 +126,8 @@ class MembershipActivationLandingTest extends TestCase
             ->assertOk()
             ->json('props');
 
-        $this->assertSame('Jane Doe', $page($named)['name']);
-        $this->assertNull($page($unnamed)['name']);
+        $this->assertSame('Jane Doe', $page($named)['memberName']);
+        $this->assertNull($page($unnamed)['memberName']);
     }
 
     public function test_a_path_is_used_as_it_is(): void

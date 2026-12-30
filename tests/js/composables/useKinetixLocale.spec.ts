@@ -265,4 +265,33 @@ describe('useKinetixLocale in eager mode', () => {
         expect(api.saving).toBe(false);
         expect(reloadMock).not.toHaveBeenCalled();
     });
+
+    it('keeps the language of the document in step', async () => {
+        document.documentElement.lang = 'en-US';
+        const { useKinetixLocale: eagerLocale } =
+            await import('@/composables/useKinetixLocale');
+        const Harness = defineComponent({
+            setup(_, { expose }) {
+                expose(eagerLocale());
+
+                return () => h('div');
+            },
+        });
+        const api = mount(Harness, { global: { plugins: [eagerI18n()] } })
+            .vm as unknown as ReturnType<typeof useKinetixLocale>;
+
+        await api.setLocale('pt_BR');
+        expect(document.documentElement.lang).toBe('pt-BR');
+
+        fetchMock.mockReset();
+        fetchMock.mockImplementationOnce(async () => {
+            expect(document.documentElement.lang).toBe('es');
+
+            throw new Error('nope');
+        });
+        await expect(api.setLocale('es')).rejects.toThrow('nope');
+        expect(document.documentElement.lang).toBe('pt-BR');
+
+        document.documentElement.lang = '';
+    });
 });

@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.342.1] - 2026-12-30
+
+### Fixed
+
+- **Members, activation page:** it no longer replaces the `name` your app shares with every page, usually the app's own name, which the layout and the title read. The name typed at invitation now arrives as `memberName` **(published)**.
+- **Members, activation message:** someone without an account is told which team invites them, in the email and in `smsContent()`. Without teams it says the app's name, as before **(published)**.
+- **Billing, usage meters:** `0 / 0`, a plan that includes none of something, no longer shows as a limit reached. `1 / 0` and `2 / 2` still do.
+- **Language switcher:** `<html lang>` changes with the language, so a screen reader uses the right voice without a full page load. It goes back if the choice can't be saved **(published)**.
+- **PDF template configurator:** the hex field of each color is named by its label. So is the name field in `<KinetixRoleForm>` **(published)**.
+- **Scheduled reports:** the report select says "Choose a report" instead of "Reports", which read like a choice already made, and both selects are named by their labels **(published)**.
+
+To get it: `php artisan kinetix:upgrade`, or re-publish the components, the composables and the translations, and rebuild your frontend. Do it with this update: a `<KinetixMemberActivation>` from before would start its name field with your app's shared `name`. Your own `Kinetix/MemberActivation` page keeps working as it is. If you built that screen yourself and it reads `name`, read `memberName`. With teams, the message uses new texts (`member_activation_team_subject`, `_intro` and `_sms`); if you reworded `member_activation_*`, reword those too.
+
 ## [0.342.0] - 2026-12-30
 
 ### Added

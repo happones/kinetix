@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Happones\Kinetix\Tests\Feature;
 
+use Happones\Kinetix\Membership\MemberActivationNotification;
+use Happones\Kinetix\Membership\MemberNotificationKind;
 use Happones\Kinetix\Membership\MemberProvision;
 use Happones\Kinetix\Membership\MemberProvisionStatus;
 use Happones\Kinetix\Permissions\KinetixPermissions;
@@ -128,6 +130,20 @@ class MembershipExistingAccountsTeamsTest extends TestCase
         $this->assertEqualsCanonicalizing([$acme->id, $globex->id], $consultant->fresh()->teams()->pluck('member_teams.id')->all());
         $this->assertSame($consultant->id, $provision->fresh()->user_id);
         $this->assertSame(0, MemberProvision::query()->where('team_id', $globex->id)->count());
+    }
+
+    public function test_a_new_person_is_told_which_team_invites_them(): void
+    {
+        Notification::fake();
+        $acme = MemberTeam::create(['name' => 'Acme']);
+
+        $this->actingAs($this->managerOf($acme))
+            ->postJson("/{$acme->id}/_kinetix/members", ['email' => 'new@example.com', 'role' => 'editor'])
+            ->assertCreated();
+
+        Notification::assertSentOnDemand(MemberActivationNotification::class, function (MemberActivationNotification $sent): bool {
+            return $sent->kind === MemberNotificationKind::Activation && $sent->teamName === 'Acme';
+        });
     }
 
     public function test_someone_already_in_the_team_is_refused(): void

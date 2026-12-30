@@ -8,6 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Lang;
 
 /**
  * The single-use, expiring activation link sent to a provisioned member. The URL
@@ -89,8 +90,8 @@ class MemberActivationNotification extends Notification implements ShouldQueue
                 ->line(__('kinetix.member_added_intro', ['team' => $team, 'app' => $app]))
                 ->action(__('kinetix.member_added_button', ['team' => $team]), $this->activationUrl),
             default => (new MailMessage)
-                ->subject(__('kinetix.member_activation_subject', ['app' => $app]))
-                ->line(__('kinetix.member_activation_intro', ['app' => $app]))
+                ->subject($this->activationText('subject'))
+                ->line($this->activationText('intro'))
                 ->action(__('kinetix.member_activation_button'), $this->activationUrl)
                 ->line(__('kinetix.member_activation_expiry')),
         };
@@ -111,12 +112,32 @@ class MemberActivationNotification extends Notification implements ShouldQueue
         $key = match ($this->kind) {
             MemberNotificationKind::Invitation => 'kinetix.member_invitation_sms',
             MemberNotificationKind::Added      => 'kinetix.member_added_sms',
-            default                            => 'kinetix.member_activation_sms',
+            default                            => null,
         };
 
-        return __($key, [
+        return $key === null ? $this->activationText('sms') : __($key, [
             'app'  => $app,
             'team' => $this->teamName ?? $app,
+            'url'  => $this->activationUrl,
+        ]);
+    }
+
+    /**
+     * A new account's text (`subject`, `intro` or `sms`), naming the team that
+     * invites when there is one: a message that asks for a password and
+     * doesn't say who sent it reads like phishing. An app that hasn't
+     * re-published its translations keeps the text it has.
+     */
+    private function activationText(string $part): string
+    {
+        $withTeam = "kinetix.member_activation_team_{$part}";
+        $key      = $this->teamName !== null && Lang::hasForLocale($withTeam)
+            ? $withTeam
+            : "kinetix.member_activation_{$part}";
+
+        return __($key, [
+            'app'  => (string) config('app.name', 'Kinetix'),
+            'team' => $this->teamName,
             'url'  => $this->activationUrl,
         ]);
     }

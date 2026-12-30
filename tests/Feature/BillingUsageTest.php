@@ -186,6 +186,18 @@ class BillingUsageTest extends TestCase
         $this->assertSame('danger', $data->color);
     }
 
+    public function test_a_plan_that_includes_none_is_over_only_once_something_is_used(): void
+    {
+        $over = static fn (int $used, int $limit): array => [
+            ($data = UsageMetricData::fromMetric(UsageMetric::make('stamps')->used($used)->limit($limit), null))->overLimit,
+            $data->color,
+        ];
+
+        $this->assertSame([false, 'primary'], $over(0, 0));
+        $this->assertSame([true, 'danger'], $over(1, 0));
+        $this->assertSame([true, 'danger'], $over(2, 2));
+    }
+
     public function test_default_color_thresholds(): void
     {
         // Comfortable: under 80%.

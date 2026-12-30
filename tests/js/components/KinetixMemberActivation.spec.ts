@@ -62,6 +62,32 @@ describe('KinetixMemberActivation', () => {
         expect(input.value).toBe('Jane Doe');
     });
 
+    it("starts with the invitation's name, never the app's shared one", () => {
+        // A page published before `memberName` still forwards `name`, which
+        // is now the app's.
+        const typed = (memberName: string | null) => {
+            page.props = { name: 'My App', memberName };
+            const wrapper = mountWith({
+                identifier: 'jane@example.com',
+                name: 'My App',
+            });
+            page.props = {};
+
+            return (
+                wrapper.find('#activation-name').element as HTMLInputElement
+            ).value;
+        };
+
+        expect(typed('Jane Doe')).toBe('Jane Doe');
+        expect(typed(null)).toBe('');
+        expect(
+            (
+                mountWith({ memberName: 'Ada' }).find('#activation-name')
+                    .element as HTMLInputElement
+            ).value,
+        ).toBe('Ada');
+    });
+
     it('leaves the name empty when the invitation had none', () => {
         const wrapper = mountWith({ identifier: 'jane@example.com' });
 

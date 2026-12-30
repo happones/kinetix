@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionServiceProvider;
@@ -256,6 +257,66 @@ class MembershipTest extends TestCase
 
         $this->assertSame('Acme Coffee', $page($joining)['team']);
         $this->assertNull($page($teamless)['team']);
+    }
+
+    /**
+     * `name` is the app's name in Laravel's starter kits, shared with every
+     * page: the layout and the title read it.
+     */
+    public function test_the_activation_page_leaves_the_apps_shared_name_alone(): void
+    {
+        Inertia::share('name', 'My App');
+
+        foreach (['Jane Doe', null] as $index => $typed) {
+            $provision = MemberProvision::create([
+                'email'      => "jane{$index}@example.com",
+                'name'       => $typed,
+                'role'       => 'editor',
+                'status'     => MemberProvisionStatus::Pending,
+                'expires_at' => now()->addDay(),
+            ]);
+
+            $props = $this->withHeader('X-Inertia', 'true')
+                ->withHeader('X-Inertia-Version', '1')
+                ->get(URL::temporarySignedRoute('kinetix.membership.activate.show', now()->addDay(), ['provision' => $provision->id]))
+                ->assertOk()
+                ->json('props');
+
+            $this->assertSame('My App', $props['name']);
+            $this->assertArrayHasKey('memberName', $props);
+            $this->assertSame($typed, $props['memberName']);
+        }
+    }
+
+    public function test_the_activation_message_names_the_team_that_invites(): void
+    {
+        config(['app.name' => 'My App']);
+        $texts = require __DIR__.'/../../resources/lang/en/kinetix.php';
+        $lines = static fn (string $prefix): array => collect($texts)
+            ->filter(fn (mixed $text, string $key): bool => str_starts_with($key, $prefix))
+            ->mapWithKeys(fn (string $text, string $key): array => ["kinetix.{$key}" => $text])
+            ->all();
+        app('translator')->addLines(array_diff_key($lines('member_activation_'), $lines('member_activation_team_')), 'en');
+
+        $notification           = new MemberActivationNotification('https://app.test/activate', new MemberProvision);
+        $notification->teamName = 'Acme Coffee';
+
+        // Translations published before these texts: the old one, not a key.
+        $this->assertSame('Activate your My App account', $notification->toMail(new \stdClass)->subject);
+
+        app('translator')->addLines($lines('member_activation_team_'), 'en');
+        $mail = $notification->toMail(new \stdClass);
+
+        $this->assertSame('Activate your My App account to join Acme Coffee', $mail->subject);
+        $this->assertStringContainsString('Acme Coffee', $mail->introLines[0]);
+        $this->assertStringContainsString('My App', $mail->introLines[0]);
+        $this->assertStringContainsString('Acme Coffee', $notification->smsContent());
+        $this->assertStringContainsString('https://app.test/activate', $notification->smsContent());
+
+        // Without teams, the app is all there is to name.
+        $notification->teamName = null;
+        $this->assertSame('Activate your My App account', $notification->toMail(new \stdClass)->subject);
+        $this->assertSame('Activate your My App account: https://app.test/activate', $notification->smsContent());
     }
 
     public function test_activation_link_rejected_once_consumed(): void

@@ -41,7 +41,8 @@ class UsageMetricData extends Data
         $percent = $limit !== null && $limit > 0
             ? (int) round(min(100, max(0, ($used / $limit) * 100)))
             : 0;
-        $overLimit = $limit !== null && $used >= $limit;
+        // 0 of 0 is a plan that includes none, not a limit someone used up.
+        $overLimit = $limit !== null && $used >= $limit && ($limit > 0 || $used > 0);
 
         return new self(
             key: $metric->key,

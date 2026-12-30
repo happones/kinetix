@@ -19,6 +19,21 @@ import type { KinetixLocaleOption, KinetixSharedProps } from '@/types/kinetix';
  */
 let latestPick = 0;
 
+/**
+ * `<html lang>`, which the server only writes on a full page load: screen
+ * readers pick the voice by it. Returns what it was.
+ */
+function setDocumentLanguage(lang: string): string {
+    if (typeof document === 'undefined') {
+        return lang;
+    }
+
+    const previous = document.documentElement.lang;
+    document.documentElement.lang = lang;
+
+    return previous;
+}
+
 export function useKinetixLocale() {
     const page = usePage<KinetixSharedProps>();
     const composer = useI18n({ useScope: 'global' });
@@ -84,6 +99,7 @@ export function useKinetixLocale() {
         // Flip the SPA immediately for instant feedback…
         const previous = current.value;
         i18nLocale.value = code;
+        const previousLanguage = setDocumentLanguage(code.replaceAll('_', '-'));
         persisting++;
         syncSaving();
 
@@ -98,6 +114,7 @@ export function useKinetixLocale() {
         } catch (error) {
             // Roll back the optimistic switch on failure.
             i18nLocale.value = previous;
+            setDocumentLanguage(previousLanguage);
 
             throw error;
         } finally {

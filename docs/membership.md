@@ -408,7 +408,8 @@ class SmsActivation extends MemberActivationNotification
 }
 ```
 
-`smsContent()` is the translated one-liner (`kinetix.member_activation_sms`),
+`smsContent()` is the translated one-liner (`kinetix.member_activation_team_sms`,
+or `kinetix.member_activation_sms` without teams),
 kept short on purpose: a signed URL is already long, and every character before
 it pushes the message towards a second, billable segment. If your links are
 close to the limit, put a short-link service in front of `$this->activationUrl`.
@@ -1085,8 +1086,8 @@ default `membership.activation_view` resolves to — or change the config to any
 page you already have), forwarding the props the controller passes —
 `identifier` (the email, username or phone the member is known by), `email`,
 `team` (the name of the business they are joining, `null` without teams),
-`name` (the name typed when they were invited, `null` when none was) and the
-signed `action` URL:
+`memberName` (the name typed when they were invited, `null` when none was) and
+the signed `action` URL:
 
 ```vue
 <script setup lang="ts">
@@ -1096,7 +1097,7 @@ defineProps<{
   identifier?: string | null;
   email?: string | null;
   team?: string | null;
-  name?: string | null;
+  memberName?: string | null;
   action: string;
 }>();
 </script>
@@ -1106,7 +1107,7 @@ defineProps<{
     :identifier="identifier"
     :email="email"
     :team="team"
-    :name="name"
+    :member-name="memberName"
     :action="action"
   />
 </template>
@@ -1114,6 +1115,10 @@ defineProps<{
 
 The page says who is inviting them ("You were invited to join Acme Coffee") —
 a set-password form that names no business reads like any phishing page.
+
+A page written before v0.342.1 forwards `name` instead. It keeps working: the
+component reads `memberName` from the page itself. `name` is left to your app,
+which usually shares its own name under it.
 
 For [someone who already has an account](#existing-accounts) the controller
 also passes `existingAccount`, `signedIn`, `signedInAs`, `loginUrl` and

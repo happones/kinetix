@@ -53,6 +53,7 @@ const i18n = createI18n({
                 report_schedule_create_failed:
                     'Could not create the report schedule.',
                 report_launcher_title: 'Reports',
+                report_schedule_choose_report: 'Choose a report',
                 report_runs_loading: 'Loading report runs…',
                 report_frequency_once: 'Una vez',
                 report_frequency_daily: 'Diario',
@@ -143,5 +144,17 @@ describe('KinetixReportSchedules', () => {
             weekly: 'Semanal',
             monthly: 'Mensual',
         });
+    });
+
+    it('asks for a report, and names both selects after their labels', () => {
+        const w = mountIt();
+        const [report, frequency] = w.findAllComponents({
+            name: 'KinetixSelect',
+        });
+        const labelOf = (id: string) => w.get(`label[for="${id}"]`).text();
+
+        expect(report.props('placeholder')).toBe('Choose a report');
+        expect(labelOf(report.props('id'))).toBe('Report');
+        expect(labelOf(frequency.props('id'))).toBe('Frequency');
     });
 });

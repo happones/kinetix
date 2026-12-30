@@ -16,7 +16,7 @@ import KinetixLabel from './KinetixLabel.vue';
  *
  * Mount it from the page named by `kinetix.membership.activation_view`
  * (default `Kinetix/MemberActivation`), passing the `identifier`, `team`,
- * `name` and `action` props the Membership controller provides.
+ * `memberName` and `action` props the Membership controller provides.
  *
  * When the invited identifier already has an account, the screen asks them to
  * sign in (`loginUrl`) and then to accept: no second account, no password.
@@ -34,6 +34,11 @@ const props = withDefaults(
         /** The business they are joining, so the page says who is asking. */
         team?: string | null;
         /** The name typed when they were invited: the field starts with it. */
+        memberName?: string | null;
+        /**
+         * The same, for a screen of your own. Ignored when the page has a
+         * `memberName`: there, `name` is usually the app's shared name.
+         */
         name?: string | null;
         /** An account already uses this identifier: sign in to accept. */
         existingAccount?: boolean | null;
@@ -48,6 +53,7 @@ const props = withDefaults(
         identifier: null,
         email: null,
         team: null,
+        memberName: null,
         name: null,
         existingAccount: null,
         signedIn: null,
@@ -77,8 +83,15 @@ const shownIdentifier = computed(() => props.identifier ?? props.email ?? '');
 
 const { t } = useI18n();
 
+/** No name typed is an empty field, not the app's name. */
+const startingName =
+    props.memberName ??
+    ('memberName' in page.props
+        ? (page.props.memberName as string | null)
+        : props.name);
+
 const form = useForm({
-    name: props.name ?? '',
+    name: startingName ?? '',
     password: '',
     password_confirmation: '',
 });

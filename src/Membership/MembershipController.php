@@ -497,7 +497,8 @@ class MembershipController
                 // business reads like any phishing form.
                 'team' => $this->teamName($provision),
                 // The name typed at invitation, as the field's starting value.
-                'name' => $provision->name,
+                // Never `name`: apps share theirs under it, and a page prop wins.
+                'memberName' => $provision->name,
                 // An account already uses this identifier: the page asks them
                 // to sign in to accept instead of setting a password.
                 'existingAccount' => $account !== null,

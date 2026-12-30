@@ -408,7 +408,8 @@ For a custom layout, compose the presentational
 
 Render `<KinetixMemberActivation>` from the page named by
 `membership.activation_view` (default `Kinetix/MemberActivation`), forwarding the
-`identifier`, `email`, `team`, `name` and `action` props the controller passes.
+`identifier`, `email`, `team`, `memberName` and `action` props the controller
+passes (`memberName`, not `name`: apps share their own name under `name`).
 The identifier is fixed (from the provision); the name field starts with the name
 given at invitation (editable, required); the form posts back to the signed
 `action` URL.

@@ -157,7 +157,9 @@ onBeforeUnmount(() => clearTimeout(debounce));
             <template v-for="field in descriptor.fields" :key="field.name">
                 <!-- Color -->
                 <div v-if="field.type === 'color'" class="gap-2 flex flex-col">
-                    <KinetixLabel>{{ field.label }}</KinetixLabel>
+                    <KinetixLabel :for="`kx-pdf-${field.name}`">{{
+                        field.label
+                    }}</KinetixLabel>
                     <div class="gap-2 flex flex-wrap items-center">
                         <button
                             v-for="color in field.palette"
@@ -182,6 +184,7 @@ onBeforeUnmount(() => clearTimeout(debounce));
                             }"
                         />
                         <input
+                            :id="`kx-pdf-${field.name}`"
                             :value="asString(fieldValue(field))"
                             :class="
                                 cn(inputClass, 'h-8 w-24 font-mono text-xs')

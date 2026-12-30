@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     buttonVariants,
@@ -20,6 +20,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const nameId = useId();
 
 const name = ref(props.role.name);
 const permissions = ref<string[]>([...props.role.permissions]);
@@ -44,10 +45,15 @@ function submit(): void {
 <template>
     <div class="space-y-4">
         <div>
-            <KinetixLabel class="mb-1">{{
+            <KinetixLabel :for="nameId" class="mb-1">{{
                 t('kinetix.role_name')
             }}</KinetixLabel>
-            <input v-model="name" type="text" :class="inputClass" />
+            <input
+                :id="nameId"
+                v-model="name"
+                type="text"
+                :class="inputClass"
+            />
         </div>
 
         <KinetixPermissionMatrix v-model="permissions" :features="features" />

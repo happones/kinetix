@@ -1002,7 +1002,8 @@ class Team extends Model // + Billable, HasPlan
   stay the single source of truth for allowances — see §4). `null` on either
   side means unlimited.
 - **The color** defaults to threshold-based (`primary` under 80%, `warning`
-  80–99%, `danger` at/over the limit) — fully overridable per metric:
+  80–99%, `danger` at/over the limit; `0 / 0`, a plan that includes none, stays
+  `primary` until something is used) — fully overridable per metric:
 
   ```php
   UsageMetric::make('storage')->used($gb)->unit('GB')

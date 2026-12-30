@@ -225,7 +225,8 @@ for the setup steps.
 | `loadKinetixLocale(code)` / `ensureKinetixLocale(code)` | Load a locale (and the fallback) ahead of time; both resolve `false` instead of rejecting. |
 
 The switcher waits too: `useKinetixLocale().setLocale('fr')` loads the French
-messages first, then flips the language, persists it and reloads. While it
+messages first, then flips the language (`<html lang>` too), persists it and
+reloads. While it
 waits, `saving` is `true`. If the messages can't be loaded, `setLocale` throws,
 and the language and server state stay as they were.
 

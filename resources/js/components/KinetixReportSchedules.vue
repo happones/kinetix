@@ -5,6 +5,7 @@ import {
     nextTick,
     onMounted,
     ref,
+    useId,
     watch,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -32,6 +33,7 @@ const KinetixSchemaFields = defineAsyncComponent(
  * generic `<KinetixTable>` toggle-column/action plumbing.
  */
 const { t } = useI18n();
+const id = useId();
 const { table, loading, start, create } = useKinetixReportSchedules();
 const { types, load: loadTypes } = useKinetixReportTypes();
 
@@ -114,24 +116,28 @@ async function submit(): Promise<void> {
         >
             <div class="min-w-[12rem] flex-1">
                 <label
+                    :for="`${id}-report`"
                     class="mb-1 text-xs font-medium block text-muted-foreground"
                 >
                     {{ t('kinetix.report_runs_report_column') }}
                 </label>
                 <KinetixSelect
+                    :id="`${id}-report`"
                     :value="selectedReport"
                     :options="reportOptions"
-                    :placeholder="t('kinetix.report_launcher_title')"
+                    :placeholder="t('kinetix.report_schedule_choose_report')"
                     @update:value="selectedReport = $event"
                 />
             </div>
             <div class="min-w-[10rem]">
                 <label
+                    :for="`${id}-frequency`"
                     class="mb-1 text-xs font-medium block text-muted-foreground"
                 >
                     {{ t('kinetix.report_schedule_frequency') }}
                 </label>
                 <KinetixSelect
+                    :id="`${id}-frequency`"
                     :value="selectedFrequency"
                     :options="frequencyOptions"
                     @update:value="selectedFrequency = $event"

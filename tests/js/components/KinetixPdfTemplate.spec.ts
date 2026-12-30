@@ -132,4 +132,16 @@ describe('KinetixPdfTemplate', () => {
         );
         w.unmount();
     });
+
+    it('names the hex field of a color after its label', async () => {
+        const w = mountPdf();
+        await flushPromises();
+
+        const label = w
+            .findAll('label')
+            .find((l) => l.text() === 'Accent color')!;
+        const input = w.get(`[id="${label.attributes('for')}"]`);
+
+        expect((input.element as HTMLInputElement).value).toBe('#6366f1');
+    });
 });
