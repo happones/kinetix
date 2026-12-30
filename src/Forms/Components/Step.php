@@ -24,6 +24,10 @@ class Step extends Component
 
     protected ?string $color = null;
 
+    protected bool $skippable = false;
+
+    protected ?string $continueLabel = null;
+
     /**
      * @var array<int, Component>
      */
@@ -94,6 +98,29 @@ class Step extends Component
         return $this;
     }
 
+    /**
+     * Offer "Skip for now" on this step (`guided` variant). What was typed in
+     * it is discarded: its fields go back to the values the form opened with.
+     * Not offered while that would leave a required field empty.
+     */
+    public function skippable(bool $condition = true): static
+    {
+        $this->skippable = $condition;
+
+        return $this;
+    }
+
+    /**
+     * The text of this step's main button (`guided` variant). Defaults to
+     * "Continue", and "Finish" on the last step.
+     */
+    public function continueLabel(string $label): static
+    {
+        $this->continueLabel = $label;
+
+        return $this;
+    }
+
     /** @param int|array<string, int> $columns */
     public function columns(int|array $columns): static
     {
@@ -133,6 +160,8 @@ class Step extends Component
             columns: $this->columns,
             icon: $this->icon,
             color: $this->color,
+            isSkippable: $this->skippable,
+            continueLabel: $this->continueLabel,
         );
     }
 }

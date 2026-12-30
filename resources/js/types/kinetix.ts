@@ -1013,10 +1013,36 @@ export interface KinetixWizardStep {
      * Defaults to `primary`. `stepper` variant only.
      */
     color?: string | null;
+    /** `guided` variant: offer "Skip for now" on this step. */
+    skippable?: boolean;
+    /** `guided` variant: the main button's text ("Continue" by default). */
+    continueLabel?: string | null;
+    /** `guided` variant: pass over this step (an answer made it pointless). */
+    hidden?: boolean;
 }
 
-/** Visual style of the wizard step indicator. */
+/** One answer listed by <KinetixWizardReview>. */
+export interface KinetixWizardReviewItem {
+    /** The key of the step that asks it. */
+    key: string;
+    label: string;
+    /** Blank when it was skipped. */
+    value?: string | null;
+}
+
+/** What a card shows besides its option's label. */
+export interface KinetixOptionDetail {
+    value: string;
+    description?: string | null;
+    icon?: string | null;
+}
+
+/**
+ * Visual style of the wizard step indicator. `guided` has none: one question
+ * per screen, a back arrow and a thin progress line.
+ */
 export type KinetixWizardVariant =
+    | 'guided'
     | 'stepper'
     | 'default'
     | 'simple'

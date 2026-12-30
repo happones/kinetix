@@ -88,4 +88,19 @@ class WizardLayoutTest extends TestCase
         $this->assertSame('success', $data->schema[0]->color);
         $this->assertNull($data->schema[1]->color);
     }
+
+    public function test_guided_wizard_serializes_its_options(): void
+    {
+        $data = Wizard::make()->variant('guided')->progressLine(false)->steps([
+            Step::make('Kind')->continueLabel('Next question')->schema([TextInput::make('kind')]),
+            Step::make('Team')->skippable()->schema([TextInput::make('invite')]),
+        ])->toData('create', null);
+
+        $this->assertSame('guided', $data->variant);
+        $this->assertFalse($data->hasProgressLine);
+        $this->assertSame('Next question', $data->schema[0]->continueLabel);
+        $this->assertFalse($data->schema[0]->isSkippable);
+        $this->assertTrue($data->schema[1]->isSkippable);
+        $this->assertNull($data->schema[1]->continueLabel);
+    }
 }

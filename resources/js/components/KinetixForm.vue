@@ -44,6 +44,11 @@ const props = defineProps<{
     id?: string;
     /** Drop the built-in submit button: something else submits the form. */
     hideSubmit?: boolean;
+    /**
+     * The save is on its way (`form.processing`): a guided wizard locks its
+     * buttons and shows a spinner meanwhile.
+     */
+    processing?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -67,6 +72,29 @@ const liveSchema = ref<any[]>(props.form.schema);
 watch(liveSchema, (schema) => void preloadKinetixFormFields(schema), {
     immediate: true,
 });
+
+// A guided wizard's last button submits the form, so it has no other.
+const submitsFromWizard = computed(() => {
+    const holdsOne = (nodes: any[]): boolean =>
+        (nodes ?? []).some(
+            (node) =>
+                (node?.type === 'wizard' && node.variant === 'guided') ||
+                (Array.isArray(node?.schema) && holdsOne(node.schema)),
+        );
+
+    return holdsOne(liveSchema.value);
+});
+
+// What a skipped step of a guided wizard goes back to. Fresh after a save.
+provide(
+    'kinetixFormData',
+    computed(() => props.form.data),
+);
+
+provide(
+    'kinetixFormProcessing',
+    computed(() => props.processing === true),
+);
 
 // Field labels by name, for rules that name another field ("At least Min
 // price"). Nested layouts included; a field without a label reads as its
@@ -270,7 +298,10 @@ const onSubmit = (e: Event) => {
         </div>
 
         <!-- Actions Slot -->
-        <div v-if="!hideSubmit" class="gap-3 mt-4 flex justify-end">
+        <div
+            v-if="!hideSubmit && !submitsFromWizard"
+            class="gap-3 mt-4 flex justify-end"
+        >
             <slot :values="formValues" :errors="errors">
                 <button type="submit" :class="buttonVariants()">
                     {{ t('kinetix.submit') }}

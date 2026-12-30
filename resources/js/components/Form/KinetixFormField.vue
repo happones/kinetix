@@ -223,6 +223,19 @@ const DELEGATE_FIELDS: Record<string, Delegate> = {
             searchToken: c.searchToken,
         }),
     },
+    // Radio and CheckboxList with `->cards()`.
+    'choice-cards': {
+        component: LAZY['choice-cards'],
+        props: (c) => ({
+            id: fieldId(c.name),
+            label: c.label,
+            options: c.options,
+            details: c.optionDetails,
+            multiple: c.isMultiple,
+            columns: c.columns ?? 2,
+            disabled: c.isDisabled,
+        }),
+    },
     'tags-input': {
         component: LAZY['tags-input'],
         props: (c) => ({

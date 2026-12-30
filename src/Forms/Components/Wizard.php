@@ -34,6 +34,8 @@ class Wizard extends Component
 
     protected string $stepLayout = 'inline';
 
+    protected bool $progressLine = true;
+
     protected ?string $slug = null;
 
     protected string|bool|null $queryParam = null;
@@ -54,7 +56,10 @@ class Wizard extends Component
     }
 
     /**
-     * Step-indicator style: default | simple | vertical | panels | gradient.
+     * Step-indicator style: stepper | default | simple | vertical | panels |
+     * gradient. `guided` shows no steps at all: one question per screen, a
+     * back arrow and a thin progress line, for an account setup. Its last
+     * button submits the form.
      */
     public function variant(string $variant): static
     {
@@ -95,6 +100,16 @@ class Wizard extends Component
     public function stepLayout(string $stepLayout): static
     {
         $this->stepLayout = $stepLayout;
+
+        return $this;
+    }
+
+    /**
+     * Whether the `guided` variant shows its progress line.
+     */
+    public function progressLine(bool $condition = true): static
+    {
+        $this->progressLine = $condition;
 
         return $this;
     }
@@ -165,6 +180,7 @@ class Wizard extends Component
             stepLayout: $this->stepLayout,
             slug: $this->slug,
             queryParam: $queryParam,
+            hasProgressLine: $this->progressLine,
         );
     }
 }

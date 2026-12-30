@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Forms\Components;
 
 use Happones\Kinetix\Data\FormFieldData;
+use Happones\Kinetix\Forms\Components\Concerns\HasOptionCards;
 use Illuminate\Database\Eloquent\Model;
 
 class CheckboxList extends Select
 {
+    use HasOptionCards;
+
     protected bool $isInline = false;
 
     protected bool $isBulkToggleable = false;
@@ -54,6 +57,7 @@ class CheckboxList extends Select
 
         $data->isInline         = $this->isInline;
         $data->isBulkToggleable = $this->isBulkToggleable;
+        $this->applyOptionCards($data, $record);
 
         return $data;
     }

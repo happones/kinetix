@@ -8,6 +8,9 @@ Kinetix ships a multi-step **Wizard** in two forms:
   account setup, gated flows, anything — with shadcn variants and an optional
   **completion gate** middleware.
 
+For an account setup, see the [guided variant](#guided-setup): one question per
+screen on a page of its own, with no step numbers.
+
 ---
 
 ## 1. Wizard as a form layout
@@ -20,7 +23,7 @@ use Happones\Kinetix\Forms\Components\Step;
 use Happones\Kinetix\Forms\Components\TextInput;
 
 Wizard::make()
-    ->variant('stepper') // stepper (default) | default | simple | vertical | panels | gradient
+    ->variant('stepper') // stepper (default) | default | simple | vertical | panels | gradient | guided
     ->fullWidth() // ->fullWidth(false) for a compact, centered indicator
     ->stepLayout('stacked') // inline (default) | stacked | tooltip — stepper variant, horizontal only
     ->steps([
@@ -94,8 +97,9 @@ function onFinish() {
 
 | Prop          | Type                                                              | Default      | Notes |
 | ------------- | ------------------------------------------------------------------ | ------------ | ----- |
-| `steps`       | `KinetixWizardStep[]`                                             | —            | `{ key?, label, description?, icon?, color? }` |
-| `variant`     | `stepper \| default \| simple \| vertical \| panels \| gradient` | `stepper`    | Step-indicator style |
+| `steps`       | `KinetixWizardStep[]`                                             | —            | `{ key?, label, description?, icon?, color? }`, plus `skippable?`, `continueLabel?` and `hidden?` for `guided` |
+| `variant`     | `stepper \| default \| simple \| vertical \| panels \| gradient \| guided` | `stepper`    | Step-indicator style; `guided` has none, see [Guided setup](#guided-setup) |
+| `progressLine` | `boolean`                                                         | `true`       | The `guided` variant's thin progress line |
 | `orientation` | `horizontal \| vertical`                                          | `horizontal` | Stepper orientation (the `stepper` variant) |
 | `stepLayout`  | `inline \| stacked \| tooltip`                                    | `inline`     | How each step's indicator + label are arranged (`stepper` variant, horizontal only) |
 | `fullWidth`   | `boolean`                                                          | `true`       | Stretch the horizontal indicator to fill the container and distribute steps evenly. `false` = compact, centered, content-sized |
@@ -108,7 +112,8 @@ function onFinish() {
 
 ### Events & slots
 
-- Events: `update:step`, `step-change`, `finish`.
+- Events: `update:step`, `step-change`, `finish`, and `skip` (the step's index,
+  `guided` only).
 - Slots: `#<step.key>` (or scoped `#default="{ step, index, stepKey }"`) for
   content; `#actions="{ next, prev, finish, isFirst, isLast, busy, current }"`
   to replace the Back/Next/Finish bar. The slot's `busy` already includes the
@@ -286,6 +291,173 @@ container), and step titles/descriptions truncate instead of forcing the row
 wider. This holds across every `stepLayout` and combination of `fullWidth` —
 tested at mobile (375px), tablet (768px) and desktop widths with 6 steps and
 realistic label lengths.
+
+---
+
+## Guided setup
+
+`variant="guided"` is a wizard for setting up an account: one question per
+screen, on a page that reads like a dialog. It shows no step numbers. There is a
+back arrow, a thin progress line, a main button and, where you allow it, "Skip
+for now".
+
+<Screenshot name="wizard-guided" alt="Guided wizard — a question with choice cards, inside its setup page" />
+
+```vue
+<script setup lang="ts">
+import { useForm } from "@inertiajs/vue3";
+import { computed } from "vue";
+import KinetixChoiceCards from "@/components/kinetix/KinetixChoiceCards.vue";
+import KinetixSetupPage from "@/components/kinetix/KinetixSetupPage.vue";
+import KinetixWizard from "@/components/kinetix/KinetixWizard.vue";
+import KinetixWizardReview from "@/components/kinetix/KinetixWizardReview.vue";
+
+const form = useForm({ type: "", name: "", invite: "" });
+
+const TYPES = { store: "Store", services: "Services", solo: "On my own" };
+
+const steps = computed(() => [
+  { key: "type", label: "What kind of business is it?" },
+  { key: "details", label: "Tell us about your business" },
+  {
+    key: "team",
+    label: "Who else is coming in?",
+    skippable: true,
+    hidden: form.type === "solo", // not asked to someone on their own
+  },
+  { key: "review", label: "Check that everything is right" },
+]);
+
+const answers = computed(() => [
+  { key: "type", label: "Kind of business", value: TYPES[form.type] },
+  { key: "details", label: "Business", value: form.name },
+]);
+
+const guard = (index: number) =>
+  ({ type: !!form.type, details: !!form.name })[steps.value[index].key] ?? true;
+</script>
+
+<template>
+  <KinetixSetupPage title="Set up your company">
+    <template #exit><a href="/logout">Leave</a></template>
+
+    <KinetixWizard
+      :steps="steps"
+      variant="guided"
+      :before-next="guard"
+      :busy="form.processing"
+      @skip="form.reset('invite')"
+      @finish="form.post('/setup')"
+    >
+      <template #type>
+        <KinetixChoiceCards
+          :value="form.type"
+          :options="TYPES"
+          :details="[{ value: 'store', icon: 'store', description: 'You sell products' }]"
+          @update:value="form.type = $event"
+        />
+      </template>
+      <template #details>…</template>
+      <template #team>…</template>
+      <template #review="{ edit }">
+        <KinetixWizardReview :items="answers" @edit="edit" />
+      </template>
+    </KinetixWizard>
+  </KinetixSetupPage>
+</template>
+```
+
+- **The question** is the step's `label`, and `description` the line under it.
+  Don't repeat them in the content.
+- **`beforeNext`** still decides whether a step can be left. Say why not beside
+  the field: the wizard only stays where it is.
+- **`skippable`** adds "Skip for now". It emits `skip` with the step's index and
+  moves on without running `beforeNext`: clear what was typed there.
+- **`hidden`** passes over a step, in both directions. Make it depend on an
+  earlier answer. The progress line doesn't count it.
+- **`continueLabel`** changes the main button's text on that step.
+- **`edit(key)`**, a slot prop, opens an earlier step from a review. The main
+  button then reads "Save change" and comes back. If the new answer brings in a
+  step that was hidden, that one is asked first.
+- **Enter** in a text input is the main button. In a textarea, or in a form of
+  your own inside a step, it does what it always does.
+- **Focus** goes to the question on every move, so screen readers read it.
+- **Motion** is CSS only, with no extra dependency. With
+  [reduced motion](/accessibility) the steps just change.
+
+`skippable`, `hidden` and `continueLabel` do nothing in the other variants.
+
+### The page around it
+
+`<KinetixSetupPage>` is a screen of its own. Give it no app layout, or a blank
+one. The wizard's back arrow and progress line go in its header, however deep
+the wizard is.
+
+| Prop | Values | Default | |
+|---|---|---|---|
+| `title` | `string` | — | A few words at the center of the header |
+| `layout` | `panel` \| `full` | `panel` | `panel`: header and content together, centered like a dialog. `full`: the header spans the screen and stays on top while scrolling |
+| `surface` | `card` \| `plain` | `card` | Border and shadow, or straight on the page |
+| `width` | `sm` \| `md` \| `lg` \| `xl` \| a CSS length | `md` | How wide the content gets: 28, 40, 52 or 68rem |
+
+Slots: the content, `exit` (end of the header) and `footer` (under the content).
+On a phone the content always takes the full width, without border or shadow.
+
+A full page with the content floating on a card:
+
+<Screenshot name="wizard-guided-full" alt="Guided wizard — full page layout with the content on a wide card" />
+
+```vue
+<KinetixSetupPage title="Set up your company" layout="full" width="lg">
+```
+
+Without a setup page around it, the guided wizard draws the arrow and the line
+itself, so it also fits in a card or a dialog.
+
+<Screenshot name="wizard-guided-review" alt="Guided wizard — the review, with a Change button per answer" />
+
+### Written in PHP
+
+The same wizard as a form layout, with the fields and the validation in PHP:
+
+```php
+Wizard::make()->variant('guided')->steps([
+    Step::make(__('What kind of business is it?'))->key('type')->schema([
+        Radio::make('type')->label('')->required()
+            ->options(BusinessType::class)
+            ->optionDescriptions(['store' => __('You sell products')])
+            ->cards(),
+    ]),
+    Step::make(__('Who else is coming in?'))->key('team')->skippable()->schema([
+        TextInput::make('invite')->email()->hiddenWhen('type', 'solo'),
+    ]),
+]);
+```
+
+```vue
+<KinetixSetupPage title="Set up your company">
+  <KinetixForm :form="form" :processing="saving" @submit="save" />
+</KinetixSetupPage>
+```
+
+- **The last button submits the form.** `<KinetixForm>` drops its own submit
+  button and its slot. Pass `processing` while the save runs, so a second click
+  can't send it again.
+- **What is missing is said** under each field when someone tries to move on: a
+  required field left blank, or a value its rules refuse.
+- **`->skippable()`** puts the step's fields back to the values the form opened
+  with, so skipping on an edit form never erases what is stored. The button
+  isn't offered while it would leave a required field empty.
+- **A step whose fields are all hidden** by `visibleWhen()` / `hiddenWhen()` is
+  passed over. The server already ignores those fields.
+- `->continueLabel('…')` per step and `->progressLine(false)` on the wizard.
+
+The server validates everything on submit, skipped steps included. An error
+opens the step that has it. The review is for your own pages: a form wizard
+doesn't build one.
+
+To keep people here until they finish, add the [gate](#_3-gating-routes-until-a-wizard-is-completed):
+once per user, or once for the whole team.
 
 ---
 

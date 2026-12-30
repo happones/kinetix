@@ -13,6 +13,7 @@ metadata:
 Activate this skill when:
 - Building a multi-step form (`Wizard::make()->steps([Step::make()])`).
 - Mounting `<KinetixWizard>` in a page (account setup, gated onboarding flow).
+- Building an account setup / onboarding page, one question per screen (`variant('guided')`, `<KinetixSetupPage>`).
 - Gating routes until a user finishes a wizard (`kinetix.wizard:<slug>`).
 
 ## Documentation
@@ -25,7 +26,7 @@ For full details, reference `docs/wizard.md` (published at https://happones.gith
 use Happones\Kinetix\Forms\Components\{Wizard, Step, TextInput};
 
 Wizard::make()
-    ->variant('panels') // default | simple | vertical | panels | gradient
+    ->variant('panels') // stepper (default) | default | simple | vertical | panels | gradient | guided
     ->steps([
         Step::make('Account')->schema([TextInput::make('email')->required()]),
         Step::make('Profile')->icon('user')->schema([TextInput::make('name')]),
@@ -76,6 +77,38 @@ Advancing is blocked until the current step's **required** fields are filled
   wrapper and labels `truncate` — with many steps (5-6+) or long labels it
   scrolls internally instead of breaking the page layout, across every
   `stepLayout`/`fullWidth` combination.
+
+## Guided setup (one question per screen)
+
+Use it for an account setup. No step numbers: back arrow, thin progress line,
+main button, "Skip for now". The step's `label` IS the question on screen, so
+don't repeat it in the content.
+
+```vue
+<KinetixSetupPage title="Set up your company" layout="full" surface="card" width="lg">
+  <template #exit>…</template>
+  <KinetixWizard :steps="steps" variant="guided" :before-next="guard"
+    :busy="form.processing" @skip="clearStep" @finish="save">
+    <template #type><KinetixChoiceCards … /></template>
+    <template #review="{ edit }"><KinetixWizardReview :items="answers" @edit="edit" /></template>
+  </KinetixWizard>
+</KinetixSetupPage>
+```
+
+- `KinetixSetupPage`: `layout` `panel` (default, like a dialog) | `full`;
+  `surface` `card` | `plain`; `width` `sm|md|lg|xl` or a CSS length. It is the
+  whole screen: no app layout around it. Phones always get the full width.
+- Step options (guided only): `skippable`, `hidden` (passed over; depend on an
+  answer), `continueLabel`. `skip` event: clear that step's answers.
+  `:progress-line="false"` hides the line.
+- PHP: `Wizard::make()->variant('guided')->progressLine()`,
+  `Step::make()->skippable()->continueLabel()`. The last button submits the
+  form and `KinetixForm` drops its own button and slot; pass
+  `:processing="saving"`. Skipping restores the values the form opened with and
+  is not offered when a required field would stay empty. A step whose fields are
+  all hidden by `visibleWhen`/`hiddenWhen` is passed over.
+- Cards: `Radio`/`CheckboxList` `->cards($columns)->optionDescriptions([...])
+  ->optionIcons([...])`; `<KinetixChoiceCards>` on your own pages.
 
 ## Gating middleware
 

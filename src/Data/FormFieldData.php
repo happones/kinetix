@@ -169,5 +169,12 @@ class FormFieldData extends Data
         public bool $isClearable = false,
         // The detail behind the help icon beside the label or heading.
         public ?FieldHelpData $help = null,
+        // Guided wizard: its progress line, and per step the skip and the
+        // main button's text.
+        public ?bool $hasProgressLine = null,
+        public bool $isSkippable = false,
+        public ?string $continueLabel = null,
+        /** Choice cards: a list of {value, description, icon}. */
+        public ?array $optionDetails = null,
     ) {}
 }

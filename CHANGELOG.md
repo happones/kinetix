@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.342.0] - 2026-12-30
+
+### Added
+
+- **Wizard, `guided` variant:** an account setup with one question per screen and no step numbers. It has a back arrow, a thin progress line, "Skip for now" where you allow it and steps that depend on an answer. `Wizard::make()->variant('guided')` or `<KinetixWizard variant="guided">` **(published)**.
+- **`<KinetixSetupPage>`:** the page around it, like a dialog or full screen. `layout`, `surface` and `width` choose the header, the card and how much room it takes; a phone gets the full width **(published)**.
+- **`<KinetixWizardReview>`:** the answers with a "Change" button each, for the last step **(published)**.
+- **Forms:** `->cards()` on `Radio` and `CheckboxList` shows the options as cards, with `->optionDescriptions()` and `->optionIcons()`. `<KinetixChoiceCards>` on a page of your own **(published)**.
+- **Wizard:** `Step::skippable()`, `Step::continueLabel()` and `Wizard::progressLine()`, for the `guided` variant.
+- **`<KinetixForm>`:** `processing` locks a guided wizard while the form is being saved **(published)**.
+
+To get it: `php artisan kinetix:upgrade`, or re-publish the components, the composables, the types and the translations, and rebuild your frontend. No new npm package. The other variants don't change. A class of yours that extends `Radio`, `CheckboxList`, `Wizard` or `Step` and already has a method or property with one of these names (`cards`, `cardColumns`, `optionDescriptions`, `optionIcons`, `applyOptionCards`, `progressLine`, `skippable`, `continueLabel`) has to rename it. See [Guided setup](docs/wizard.md#guided-setup).
+
 ## [0.341.0] - 2026-12-29
 
 ### Added

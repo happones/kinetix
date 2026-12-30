@@ -1,7 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
+import type { Ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import {
+    fieldRequirements,
+    requirementViolation,
+} from '@/composables/kinetixFieldConstraints';
 import { useKinetixFieldConditions } from '@/composables/useKinetixFieldConditions';
-import { schemaHasError } from '@/composables/useKinetixFormErrors';
+import { useKinetixFieldId } from '@/composables/useKinetixFieldId';
+import { focusField, schemaHasError } from '@/composables/useKinetixFormErrors';
 import {
     requestedIndex,
     writeQueryParam,
@@ -33,6 +40,11 @@ import KinetixWizard from './KinetixWizard.vue';
  * — but never past a step whose required fields are still empty (a reload of
  * a create form starts over at the first incomplete step). Never inside a
  * modal (`flat`).
+ *
+ * The `guided` variant asks one thing per screen. It says what is missing
+ * instead of not moving, passes over a step whose fields are all hidden by
+ * their conditions, puts a skipped step back as the form opened it, and its
+ * last button submits the form around it.
  */
 const props = defineProps<{
     comp: any;
@@ -46,6 +58,10 @@ const emit = defineEmits<{
     (e: 'update:value', name: string, value: any): void;
 }>();
 
+const { t } = useI18n();
+const fieldId = useKinetixFieldId();
+const guided = computed(() => props.comp.variant === 'guided');
+
 const steps = computed<KinetixWizardStep[]>(() =>
     (props.comp.schema ?? []).map((s: any, i: number) => ({
         // The step's key names it in the indicator (`data-kinetix-wizard-step`).
@@ -54,6 +70,9 @@ const steps = computed<KinetixWizardStep[]>(() =>
         description: s.description,
         icon: s.icon,
         color: s.color,
+        continueLabel: s.continueLabel,
+        hidden: guided.value && isPassedOver(s),
+        skippable: guided.value && Boolean(s.isSkippable) && canSkip(s),
     })),
 );
 
@@ -108,37 +127,34 @@ interface StepRequirement {
  * an empty one never blocks either.
  */
 function requirements(nodes: any[]): StepRequirement[] {
-    const found: StepRequirement[] = [];
-    const walk = (arr: any[]) => {
-        for (const n of arr) {
-            const effect = resolve(n, props.values);
+    return shownNodes(nodes).flatMap((n) => {
+        const isItemList = ITEM_LISTS.has(n.type);
+        const required =
+            Boolean(resolve(n, props.values).required ?? n.isRequired) &&
+            n.isWithheld !== true;
+        const minItems = Math.max(
+            required ? 1 : 0,
+            isItemList ? (n.minItems ?? 0) : 0,
+        );
 
-            if (!effect.visible) {
-                continue;
-            }
+        return n.name && minItems > 0 ? [{ name: n.name, minItems }] : [];
+    });
+}
 
-            const isItemList = ITEM_LISTS.has(n.type);
-
-            if (Array.isArray(n.schema) && !isItemList) {
-                walk(n.schema);
-            }
-
-            const required =
-                Boolean(effect.required ?? n.isRequired) &&
-                n.isWithheld !== true;
-            const minItems = Math.max(
-                required ? 1 : 0,
-                isItemList ? (n.minItems ?? 0) : 0,
-            );
-
-            if (n.name && minItems > 0) {
-                found.push({ name: n.name, minItems });
-            }
+/**
+ * Every node of a step, its layouts' children included but not an item
+ * list's; without `all`, only the ones shown now.
+ */
+function shownNodes(nodes: any[], all = false): any[] {
+    return (nodes ?? []).flatMap((n) => {
+        if (!all && !resolve(n, props.values).visible) {
+            return [];
         }
-    };
-    walk(nodes);
 
-    return found;
+        return Array.isArray(n.schema) && !ITEM_LISTS.has(n.type)
+            ? [n, ...shownNodes(n.schema, all)]
+            : [n];
+    });
 }
 
 function meets(value: any, minItems: number): boolean {
@@ -153,7 +169,7 @@ function meets(value: any, minItems: number): boolean {
     return !(value === null || value === undefined || value === '');
 }
 
-function beforeNext(index: number): boolean {
+function isComplete(index: number): boolean {
     const step = props.comp.schema?.[index];
 
     if (!step) {
@@ -165,6 +181,125 @@ function beforeNext(index: number): boolean {
     );
 }
 
+// ----- `guided` variant -----------------------------------------------------
+
+/**
+ * The values the form opened with, or the ones the server sent after a save:
+ * what a skipped step goes back to.
+ */
+const formData = inject<Ref<Record<string, any>> | null>(
+    'kinetixFormData',
+    null,
+);
+const mountedWith = { ...props.values };
+const openedWith = computed<Record<string, any>>(
+    () => formData?.value ?? mountedWith,
+);
+
+/** Its conditions hide every field it has, so there is nothing to ask. */
+function isPassedOver(step: any): boolean {
+    const isField = (n: any): boolean =>
+        Boolean(n.name) && n.type !== 'placeholder' && n.type !== 'hidden';
+    const isShownText = (n: any): boolean => n.type === 'placeholder';
+
+    return (
+        shownNodes(step.schema, true).some(isField) &&
+        !shownNodes(step.schema).some((n) => isField(n) || isShownText(n))
+    );
+}
+
+/** Skipping must not leave a required field empty: the server would refuse. */
+function canSkip(step: any): boolean {
+    return requirements(step.schema ?? []).every(({ name, minItems }) =>
+        meets(openedWith.value[name], minItems),
+    );
+}
+
+function onSkip(index: number): void {
+    for (const { name } of shownNodes(props.comp.schema[index]?.schema, true)) {
+        if (name && props.values[name] !== openedWith.value[name]) {
+            emit('update:value', name, openedWith.value[name] ?? null);
+        }
+    }
+}
+
+const fieldLabel = inject<(name: string) => string>(
+    'kinetixFieldLabel',
+    (name) => name,
+);
+
+/** The step the person tried to leave with something missing. */
+const refused = ref<number | null>(null);
+
+/** What is wrong in a step, by field: blank, or against the field's rules. */
+function problems(index: number): Record<string, string> {
+    const schema = props.comp.schema?.[index]?.schema ?? [];
+    const found: Record<string, string> = {};
+
+    for (const { name, constraints } of shownNodes(schema)) {
+        const violation =
+            name && constraints
+                ? requirementViolation(
+                      fieldRequirements(constraints, t, fieldLabel),
+                      props.values[name],
+                      props.values,
+                      t,
+                  )
+                : null;
+
+        if (violation) {
+            found[name] = violation;
+        }
+    }
+
+    for (const { name, minItems } of requirements(schema)) {
+        if (!meets(props.values[name], minItems)) {
+            found[name] = t('kinetix.wizard_answer_required');
+        }
+    }
+
+    return found;
+}
+
+/** The server's errors, plus what kept the person from moving on. */
+const shownErrors = computed<Record<string, string>>(() =>
+    refused.value === current.value
+        ? { ...problems(current.value), ...props.errors }
+        : props.errors,
+);
+
+watch(current, () => (refused.value = null));
+
+/** Whether a step can be left. A guided one says why not. */
+function beforeNext(index: number): boolean {
+    if (!guided.value) {
+        return isComplete(index);
+    }
+
+    const [first] = Object.keys(problems(index));
+
+    if (first === undefined) {
+        return true;
+    }
+
+    refused.value = index;
+    focusField(fieldId(first));
+
+    return false;
+}
+
+const wizard = ref<InstanceType<typeof KinetixWizard> | null>(null);
+/** The save the form started, when the host reports it. */
+const processing = inject<Ref<boolean> | null>('kinetixFormProcessing', null);
+
+function onFinish(): void {
+    if (guided.value) {
+        (wizard.value?.$el as HTMLElement | undefined)
+            ?.closest('form')
+            ?.requestSubmit();
+    }
+}
+
 const urlParam = computed<string | null>(() =>
     props.flat ? null : (props.comp.queryParam ?? null),
 );
@@ -174,7 +309,7 @@ function stepFromUrl(): number {
     const requested = requestedIndex(props.comp.schema, urlParam.value);
 
     for (let index = 0; index < requested; index++) {
-        if (!beforeNext(index)) {
+        if (!isComplete(index)) {
             return index;
         }
     }
@@ -205,7 +340,7 @@ onTourReveal((request) => {
     }
 
     for (let before = 0; before < index; before++) {
-        if (!beforeNext(before)) {
+        if (!isComplete(before)) {
             const key = props.comp.schema[index]?.urlKey ?? String(index);
             request.fallback = `[data-kinetix-wizard-step="${CSS.escape(key)}"]`;
 
@@ -227,6 +362,7 @@ watch(current, writeStep);
 
 <template>
     <KinetixWizard
+        ref="wizard"
         v-model:step="current"
         :steps="steps"
         :variant="comp.variant || 'stepper'"
@@ -236,6 +372,10 @@ watch(current, writeStep);
         :slug="comp.slug"
         :error-steps="errorSteps"
         :before-next="beforeNext"
+        :busy="processing ?? false"
+        :progress-line="comp.hasProgressLine ?? true"
+        @skip="onSkip"
+        @finish="onFinish"
     >
         <template #default="{ index }">
             <div class="kinetix-grid-host">
@@ -250,7 +390,7 @@ watch(current, writeStep);
                     <KinetixFormSchema
                         :schema="comp.schema?.[index]?.schema ?? []"
                         :values="values"
-                        :errors="errors"
+                        :errors="shownErrors"
                         :parent-columns="
                             resolveColumns(comp.schema?.[index]?.columns)
                         "

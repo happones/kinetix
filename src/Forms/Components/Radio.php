@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Happones\Kinetix\Forms\Components;
 
 use Happones\Kinetix\Data\FormFieldData;
+use Happones\Kinetix\Forms\Components\Concerns\HasOptionCards;
 use Illuminate\Database\Eloquent\Model;
 
 class Radio extends Select
 {
+    use HasOptionCards;
+
     protected bool $isInline = false;
 
     protected function getType(): string
@@ -34,6 +37,7 @@ class Radio extends Select
         }
 
         $data->isInline = $this->isInline;
+        $this->applyOptionCards($data, $record);
 
         return $data;
     }

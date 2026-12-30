@@ -853,6 +853,29 @@ export columns. See [Tables → Enum Support & Contracts](/tables#enum-support-c
 for the color and icon contracts (`HasColor`, `HasIcon`) used by badges and
 icon columns.
 
+#### Options as cards
+
+`Radio` and `CheckboxList` can show each option as a card, with an icon and a
+line of description:
+
+<Screenshot name="choice-cards" alt="Choice cards — three options with icon and description" />
+
+```php
+Radio::make('plan')
+    ->options(['solo' => 'Solo', 'team' => 'Team'])
+    ->optionDescriptions(['solo' => 'One person', 'team' => 'Up to ten people'])
+    ->optionIcons(['solo' => 'user', 'team' => 'users'])
+    ->cards(); // up to 2 side by side; ->cards(3) for three, 1 to 6
+```
+
+Fewer cards go side by side when they'd get too narrow, as on a phone. The
+descriptions and icons take a closure too, given the record. An enum that
+implements `HasIcon` brings its icons. The value, the validation and
+`strictOptions()` don't change. With cards there is no search and no "Select
+all", so use them for a handful of options. On a page of your own the component
+is `<KinetixChoiceCards>` (`value`, `options`, `details`, `multiple`, `columns`,
+`label`, and an `icon` slot).
+
 #### Option order
 
 Options render in the order you give them, ids included:

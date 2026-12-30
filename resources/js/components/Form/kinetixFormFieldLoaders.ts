@@ -80,6 +80,9 @@ export const KINETIX_FORM_FIELD_LOADERS: Record<string, KinetixLazyComponent> =
         'checkbox-list': defineKinetixLazy(
             () => import('../KinetixCheckboxList.vue'),
         ),
+        'choice-cards': defineKinetixLazy(
+            () => import('../KinetixChoiceCards.vue'),
+        ),
         'tags-input': defineKinetixLazy(
             () => import('../KinetixTagsInput.vue'),
         ),

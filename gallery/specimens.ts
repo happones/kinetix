@@ -2,10 +2,14 @@ import { Folder, LayoutDashboard, Settings, Users } from '@lucide/vue';
 import { usePage } from '@inertiajs/vue3';
 import { defineComponent, h, onBeforeUnmount, ref, type Component } from 'vue';
 import KinetixWizard from '@/components/KinetixWizard.vue';
+import KinetixChoiceCards from '@/components/KinetixChoiceCards.vue';
+import KinetixSetupPage from '@/components/KinetixSetupPage.vue';
+import GuidedSetupPage from './GuidedSetupPage.vue';
 import KinetixImportModal from '@/components/KinetixImportModal.vue';
 import KinetixEmptyState from '@/components/KinetixEmptyState.vue';
 import KinetixOnboardingChecklist from '@/components/KinetixOnboardingChecklist.vue';
 import KinetixTable from '@/components/KinetixTable.vue';
+import KinetixForm from '@/components/KinetixForm.vue';
 import KinetixFormSchema from '@/components/KinetixFormSchema.vue';
 import KinetixSettingsLayout from '@/components/KinetixSettingsLayout.vue';
 import KinetixInfolist from '@/components/KinetixInfolist.vue';
@@ -524,7 +528,7 @@ export interface Specimen {
     /** Viewport height for openSelector / fullPage captures (default 460). */
     height?: number;
     /** Wrap in a card so bare components show realistic in-app chrome. */
-    frame?: 'card' | 'bare';
+    frame?: 'card' | 'bare' | 'page';
     /** Click this selector then capture the full page (for teleported popovers). */
     openSelector?: string;
     /** Capture the full page instead of cropping to #specimen — for content
@@ -1332,6 +1336,97 @@ const formWizardSchema = [
         ],
     },
 ];
+
+/** The guided variant as PHP sends it: cards, a condition, a step to skip. */
+const guidedFormSchema = [
+    {
+        type: 'wizard',
+        columnSpan: 'full',
+        variant: 'guided',
+        hasProgressLine: true,
+        schema: [
+            {
+                type: 'wizard-step',
+                heading: 'What kind of business is it?',
+                description: 'We set up your catalog and reports for it.',
+                urlKey: 'type',
+                columns: 1,
+                schema: [
+                    {
+                        type: 'choice-cards',
+                        name: 'type',
+                        columnSpan: 'full',
+                        columns: 2,
+                        isRequired: true,
+                        options: {
+                            store: 'Store',
+                            services: 'Services',
+                            solo: 'I work on my own',
+                        },
+                        optionDetails: [
+                            {
+                                value: 'store',
+                                icon: 'store',
+                                description: 'You sell products from stock',
+                            },
+                            {
+                                value: 'services',
+                                icon: 'wrench',
+                                description: 'Appointments and work orders',
+                            },
+                            {
+                                value: 'solo',
+                                icon: 'user',
+                                description: 'No team for now',
+                            },
+                        ],
+                    },
+                ],
+            },
+            {
+                type: 'wizard-step',
+                heading: 'Tell us about your business',
+                urlKey: 'details',
+                columns: 1,
+                schema: [
+                    { ...ti('company', 'Business name', 1), isRequired: true },
+                    {
+                        ...ti('email', 'Billing email', 1),
+                        inputType: 'email',
+                        constraints: { format: 'email' },
+                    },
+                ],
+            },
+            {
+                type: 'wizard-step',
+                heading: 'Who else is coming in?',
+                description: 'We email them an invitation.',
+                urlKey: 'team',
+                columns: 1,
+                isSkippable: true,
+                schema: [
+                    {
+                        ...ti('invite', "A colleague's email", 1),
+                        conditions: {
+                            hidden: {
+                                field: 'type',
+                                operator: 'equals',
+                                value: 'solo',
+                            },
+                        },
+                    },
+                ],
+            },
+        ],
+    },
+];
+
+const guidedForm = {
+    schema: guidedFormSchema,
+    data: { type: null, company: '', email: '', invite: '' },
+    rules: {},
+    operation: 'create',
+};
 
 /** Nested Tabs entries sharing `?tab=` — a link can open both levels. */
 const tabbedInfolist = {
@@ -2958,6 +3053,91 @@ export const specimens: Specimen[] = [
         width: 640,
         props: { steps: wizardStepsWithColor, variant: 'stepper', step: 2 },
         slots: wizardSlots,
+    },
+    {
+        name: 'wizard-guided',
+        title: 'Wizard — guided, in its setup page',
+        component: GuidedSetupPage,
+        frame: 'page',
+        fullPage: true,
+        width: 1040,
+        height: 700,
+        props: { filled: true },
+    },
+    {
+        name: 'wizard-guided-full',
+        title: 'Wizard — guided, full page with the content on a card',
+        component: GuidedSetupPage,
+        frame: 'page',
+        fullPage: true,
+        width: 1280,
+        height: 700,
+        props: {
+            filled: true,
+            layout: 'full',
+            width: 'lg',
+            columns: 4,
+        },
+    },
+    {
+        name: 'wizard-guided-review',
+        title: 'Wizard — guided, the review',
+        component: GuidedSetupPage,
+        frame: 'page',
+        fullPage: true,
+        width: 1040,
+        height: 720,
+        props: { filled: true, startAt: 4 },
+    },
+    {
+        name: 'wizard-guided-form',
+        title: 'Wizard — guided, as a form layout',
+        component: KinetixSetupPage,
+        frame: 'page',
+        fullPage: true,
+        width: 1040,
+        height: 700,
+        props: { title: 'Set up your company' },
+        slots: {
+            default: () =>
+                h(KinetixForm, {
+                    form: guidedForm,
+                    onSubmit: (values: Record<string, unknown>) => {
+                        document.body.dataset.submitted =
+                            JSON.stringify(values);
+                    },
+                }),
+        },
+    },
+    {
+        name: 'choice-cards',
+        title: 'Choice cards',
+        component: KinetixChoiceCards,
+        frame: 'card',
+        width: 640,
+        props: {
+            label: 'Plan',
+            value: 'team',
+            options: { solo: 'Solo', team: 'Team', company: 'Company' },
+            columns: 3,
+            details: [
+                {
+                    value: 'solo',
+                    icon: 'user',
+                    description: 'One person, one inbox',
+                },
+                {
+                    value: 'team',
+                    icon: 'users',
+                    description: 'Up to ten people',
+                },
+                {
+                    value: 'company',
+                    icon: 'building',
+                    description: 'Roles and several teams',
+                },
+            ],
+        },
     },
     {
         name: 'empty-state',

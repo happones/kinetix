@@ -78,11 +78,15 @@ const Frame = defineComponent({
                 {
                     // The screenshot script crops to #specimen.
                     id: 'specimen',
-                    style: {
-                        width: `${specimen.width ?? 600}px`,
-                        padding: '32px',
-                        background: 'hsl(var(--background))',
-                    },
+                    // A specimen that is a whole page has the whole screen.
+                    style:
+                        specimen.frame === 'page'
+                            ? { width: '100vw' }
+                            : {
+                                  width: `${specimen.width ?? 600}px`,
+                                  padding: '32px',
+                                  background: 'hsl(var(--background))',
+                              },
                 },
                 [body],
             );
