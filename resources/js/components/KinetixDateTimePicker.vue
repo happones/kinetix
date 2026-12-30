@@ -100,6 +100,10 @@ const emit = defineEmits<{
 // the label points at — the popover root renders no element of its own.
 defineOptions({ inheritAttrs: false });
 
+// Translations written for Laravel mark a variable with a colon, so the ":mm"
+// of "hh:mm" reaches the browser as a variable named "mm": give it back.
+const TIME_IN_PLACEHOLDER = { mm: ':mm' };
+
 const open = ref(false);
 const pad = (n: number) => String(n).padStart(2, '0');
 const effectiveTimezone = useKinetixTimezone(() => props.timezone);
@@ -281,7 +285,7 @@ watch(open, (isOpen) => {
                 {{
                     formatted ??
                     placeholder ??
-                    t('kinetix.datetime_placeholder')
+                    t('kinetix.datetime_placeholder', TIME_IN_PLACEHOLDER)
                 }}
             </button>
         </PopoverTrigger>

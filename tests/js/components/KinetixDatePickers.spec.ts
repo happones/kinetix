@@ -1,6 +1,7 @@
 import { config, mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from 'vue-i18n';
 import KinetixDatePicker from '@/components/KinetixDatePicker.vue';
 import KinetixDateTimePicker from '@/components/KinetixDateTimePicker.vue';
 import { i18n } from './i18n';
@@ -173,6 +174,25 @@ describe('KinetixDateTimePicker', () => {
         expect(wrapper.emitted('update:value')?.[0]).toEqual([
             '2026-03-15T13:30',
         ]);
+    });
+
+    it('keeps the minutes of its own placeholder', () => {
+        // As the browser gets it: ":mm" reads as a Laravel variable.
+        const converted = createI18n({
+            legacy: false,
+            locale: 'en',
+            messages: {
+                en: {
+                    kinetix: { datetime_placeholder: 'MM/DD/YYYY hh{mm}' },
+                },
+            },
+        });
+
+        expect(
+            mount(KinetixDateTimePicker, {
+                global: { plugins: [converted] },
+            }).text(),
+        ).toBe('MM/DD/YYYY hh:mm');
     });
 
     it('shows the placeholder when empty and a formatted value when set', () => {

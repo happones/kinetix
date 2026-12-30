@@ -147,6 +147,8 @@ return [
     'upload_failed'                     => 'Falha no envio. Tente novamente.',
     'min'                               => 'Mín',
     'max'                               => 'Máx',
+    'filter_range_from'                 => 'De',
+    'filter_range_to'                   => 'Até',
     'edit'                              => 'Editar',
     'view'                              => 'Ver',
     'create'                            => 'Criar',

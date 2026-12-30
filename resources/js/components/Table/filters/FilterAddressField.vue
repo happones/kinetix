@@ -5,6 +5,8 @@ import type { KinetixTableFilter } from '@/types/kinetix';
 defineProps<{
     filter: KinetixTableFilter;
     value: unknown;
+    /** The control's id: what the filter's title points at. */
+    id?: string;
 }>();
 
 const emit = defineEmits<{
@@ -17,6 +19,7 @@ const { t } = useI18n();
 <template>
     <!-- Free-text search across the address columns. -->
     <input
+        :id="id"
         type="text"
         :value="(value as string) || ''"
         :placeholder="t('kinetix.address_search')"

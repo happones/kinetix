@@ -2,10 +2,13 @@
 import type { KinetixTableFilter } from '@/types/kinetix';
 import KinetixDatePicker from '../../KinetixDatePicker.vue';
 import KinetixDateTimePicker from '../../KinetixDateTimePicker.vue';
+import { filterButtonNaming } from './filterFieldNaming';
 
 const props = defineProps<{
     filter: KinetixTableFilter;
     value: unknown;
+    /** The control's id: what the filter's title points at. */
+    id?: string;
 }>();
 
 const emit = defineEmits<{
@@ -22,6 +25,7 @@ const isDateTime = props.filter.type === 'datetime';
     <!-- shadcn calendar / picker variants -->
     <KinetixDateTimePicker
         v-if="isDateTime && filter.useCalendar"
+        v-bind="filterButtonNaming(id)"
         :value="(value as string) || null"
         :locale="filter.locale"
         :timezone="filter.timezone ?? null"
@@ -31,6 +35,7 @@ const isDateTime = props.filter.type === 'datetime';
     />
     <KinetixDatePicker
         v-else-if="filter.useCalendar"
+        v-bind="filterButtonNaming(id)"
         :value="(value as string) || null"
         :locale="filter.locale"
         :timezone="filter.timezone ?? null"
@@ -42,6 +47,7 @@ const isDateTime = props.filter.type === 'datetime';
     <!-- Native fallbacks -->
     <input
         v-else-if="isDateTime"
+        :id="id"
         type="datetime-local"
         :value="(value as string) || ''"
         :class="NATIVE_INPUT_CLASS"
@@ -49,6 +55,7 @@ const isDateTime = props.filter.type === 'datetime';
     />
     <input
         v-else
+        :id="id"
         type="date"
         :value="(value as string) || ''"
         :class="NATIVE_INPUT_CLASS"

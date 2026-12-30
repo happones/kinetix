@@ -147,6 +147,8 @@ return [
     'upload_failed'                     => 'Échec du téléversement. Veuillez réessayer.',
     'min'                               => 'Min',
     'max'                               => 'Max',
+    'filter_range_from'                 => 'Du',
+    'filter_range_to'                   => 'Au',
     'edit'                              => 'Modifier',
     'view'                              => 'Voir',
     'create'                            => 'Créer',

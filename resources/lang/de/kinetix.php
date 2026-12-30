@@ -147,6 +147,8 @@ return [
     'upload_failed'                                  => 'Hochladen fehlgeschlagen. Bitte versuchen Sie es erneut.',
     'min'                                            => 'Min.',
     'max'                                            => 'Max.',
+    'filter_range_from'                              => 'Von',
+    'filter_range_to'                                => 'Bis',
     'edit'                                           => 'Bearbeiten',
     'view'                                           => 'Anzeigen',
     'create'                                         => 'Erstellen',

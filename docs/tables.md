@@ -506,6 +506,15 @@ pickers. Editable cells (`SelectColumn`, `ToggleColumn`, `TextInputColumn`,
 `NumberInputColumn`, `CheckboxColumn`) load their inputs when the table is set
 up, and only for the column types the table uses.
 
+Each filter's label names its control: clicking it moves the focus there, and a
+screen reader reads the label along with what is chosen. A filter made of
+several controls (`DateRangeFilter`, `NumberRangeFilter`, `MultiSelectFilter`,
+`Filter`, `FormFilter`) is a group named by its label. The ids are generated, so
+two tables on one page can have filters of the same name; in a browser test,
+look for a filter by its label.
+
+<Screenshot name="table-filters" alt="Filters panel with every filter type" />
+
 ### 1. `Filter`
 Renders as a checkbox.
 - `label(string $label)`: Custom display label (defaults to the TitleCase headline of the filter name). Available on all filters.

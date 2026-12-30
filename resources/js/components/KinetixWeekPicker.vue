@@ -76,6 +76,10 @@ const { formatLocale } = useKinetixRegion({ locale: () => props.locale });
 
 const emit = defineEmits<{ (e: 'update:value', value: string | null): void }>();
 
+// The field's wiring (`aria-describedby`, `aria-invalid`) goes on the control
+// the label points at — the popover root renders no element of its own.
+defineOptions({ inheritAttrs: false });
+
 const { t } = useI18n();
 const open = ref(false);
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -172,6 +176,7 @@ const apply = () => {
 
 <template>
     <input
+        v-bind="$attrs"
         :id="id"
         v-if="native"
         type="week"
@@ -193,7 +198,7 @@ const apply = () => {
         <PopoverTrigger as-child>
             <button
                 type="button"
-                v-bind="id ? { id } : {}"
+                v-bind="{ ...$attrs, ...(id ? { id } : {}) }"
                 :disabled="disabled"
                 :class="
                     cn(

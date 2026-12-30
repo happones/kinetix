@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.342.2] - 2026-12-30
+
+### Fixed
+
+- **Searchable selects with an empty option:** `SelectFilter::make(…)->searchable()` with its own options opens its list again. Its "All" option has an empty value, which the list refused, so clicking the filter did nothing. The same goes for any `<KinetixCombobox>` with an option whose value is `''` **(published)**.
+- **Table filters, width:** the two native dates of a `DateRangeFilter` fit in the panel instead of running out of its right side. `NumberRangeFilter` got the same change **(published)**.
+- **Table filters, names:** the title of each filter names its control, for a screen reader and for a click on the title. A button that shows a choice says both, "Due on, Dec 30, 2026". A filter made of several controls is a group with that title, and the native ends of a date range are named "From" and "To" **(published)**.
+- **Table filters, ids:** two tables on a page with a filter of the same name no longer repeat its ids, including the fields of a `FormFilter` **(published)**.
+- **Year and week pickers:** the error and the help of a form field are tied to the button that opens the picker, as in the other pickers. They were lost **(published)**.
+- **Date and time picker:** the empty button reads "MM/DD/YYYY hh:mm". The minutes were missing **(published)**.
+
+To get it: `php artisan kinetix:upgrade`, or re-publish the components and the translations together, and rebuild your frontend. There are two new texts, `filter_range_from` and `filter_range_to`. If a browser test of yours looks for a filter by id (`#filter-<name>` in a checkbox filter, `#<field>` in a `FormFilter`), look for its label instead: those ids now carry a prefix.
+
 ## [0.342.1] - 2026-12-30
 
 ### Fixed

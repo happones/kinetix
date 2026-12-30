@@ -147,6 +147,8 @@ return [
     'upload_failed'                     => 'Upload failed. Please try again.',
     'min'                               => 'Min',
     'max'                               => 'Max',
+    'filter_range_from'                 => 'From',
+    'filter_range_to'                   => 'To',
     'edit'                              => 'Edit',
     'view'                              => 'View',
     'create'                            => 'Create',

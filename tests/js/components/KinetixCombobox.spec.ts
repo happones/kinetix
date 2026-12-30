@@ -71,6 +71,45 @@ describe('KinetixCombobox', () => {
         wrapper.unmount();
     });
 
+    it('opens with an option whose value is empty, such as "All", and picks it', async () => {
+        const wrapper = mount(KinetixCombobox, {
+            props: {
+                value: 'draft',
+                options: [
+                    { value: '', label: 'All' },
+                    { value: 'draft', label: 'Draft' },
+                ],
+            },
+            attachTo: document.body,
+            global: { plugins: [i18n] },
+        });
+
+        // Reka throws on an item with an empty value: nothing opened.
+        await wrapper.get('button').trigger('click');
+        await flushPromises();
+
+        const options = (): HTMLElement[] =>
+            Array.from(document.querySelectorAll('[role="option"]'));
+        expect(options().map((o) => o.textContent?.trim())).toEqual([
+            'All',
+            'Draft',
+        ]);
+
+        options()[0].click();
+        await flushPromises();
+        expect(wrapper.emitted('update:value')).toEqual([['']]);
+
+        await wrapper.setProps({ value: '' });
+        expect(wrapper.get('button').text()).toBe('All');
+        await wrapper.get('button').trigger('click');
+        await flushPromises();
+        expect(options().map((o) => o.getAttribute('data-state'))).toEqual([
+            'checked',
+            'unchecked',
+        ]);
+        wrapper.unmount();
+    });
+
     it('keeps the order of a list whose values are numeric ids', async () => {
         const wrapper = mount(KinetixCombobox, {
             props: {

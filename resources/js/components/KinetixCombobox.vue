@@ -163,10 +163,23 @@ const items = computed<KinetixOption[]>(() =>
     remote.value ? remoteItems.value : localItems.value,
 );
 
+// Reka refuses an item whose value is '' (it keeps that one for "nothing
+// selected") and the whole list fails to open. An option such as "All" does
+// have it, so inside the list it goes by another name.
+const EMPTY_OPTION = '__EMPTY__';
+const toItemValue = (value: string | number): string =>
+    String(value) === '' ? EMPTY_OPTION : String(value);
+
 const selectedValue = computed(() =>
     props.value === null || props.value === undefined
         ? ''
         : String(props.value),
+);
+// Marks the empty option as chosen, when there is one; without it, nothing is.
+const selectedItem = computed(() =>
+    selectedValue.value === '' && '' in labelMap.value
+        ? EMPTY_OPTION
+        : selectedValue.value,
 );
 const selectedLabel = computed(
     () =>
@@ -206,7 +219,9 @@ watch(
 function onSelect(value: unknown): void {
     emit(
         'update:value',
-        value === null || value === undefined ? '' : String(value),
+        value === null || value === undefined || value === EMPTY_OPTION
+            ? ''
+            : String(value),
     );
     open.value = false;
 }
@@ -218,7 +233,7 @@ const triggerClass =
 <template>
     <ComboboxRoot
         :open="open"
-        :model-value="selectedValue"
+        :model-value="selectedItem"
         :ignore-filter="remote"
         :disabled="disabled"
         @update:open="open = $event"
@@ -319,7 +334,7 @@ const triggerClass =
                     <ComboboxItem
                         v-for="item in items"
                         :key="item.value"
-                        :value="String(item.value)"
+                        :value="toItemValue(item.value)"
                         class="gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm relative flex w-full cursor-default items-center text-foreground outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
                     >
                         <span>{{ item.label }}</span>

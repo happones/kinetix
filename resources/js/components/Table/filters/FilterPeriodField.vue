@@ -1,22 +1,32 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { KinetixTableFilter } from '@/types/kinetix';
 import KinetixMonthPicker from '../../KinetixMonthPicker.vue';
 import KinetixWeekPicker from '../../KinetixWeekPicker.vue';
 import KinetixYearPicker from '../../KinetixYearPicker.vue';
+import { filterButtonNaming } from './filterFieldNaming';
 
-defineProps<{
+const props = defineProps<{
     filter: KinetixTableFilter;
     value: unknown;
+    /** The control's id: what the filter's title points at. */
+    id?: string;
 }>();
 
 const emit = defineEmits<{
     (e: 'update', value: unknown): void;
 }>();
+
+// A native input takes its name from the title's `for` alone.
+const naming = computed(() =>
+    props.filter.useCalendar ? filterButtonNaming(props.id) : { id: props.id },
+);
 </script>
 
 <template>
     <KinetixMonthPicker
         v-if="filter.type === 'month'"
+        v-bind="naming"
         :value="(value as string) || null"
         :native="!filter.useCalendar"
         :locale="filter.locale"
@@ -26,6 +36,7 @@ const emit = defineEmits<{
     />
     <KinetixYearPicker
         v-else-if="filter.type === 'year'"
+        v-bind="naming"
         :value="(value as string) || null"
         :native="!filter.useCalendar"
         :min-value="filter.minValue"
@@ -34,6 +45,7 @@ const emit = defineEmits<{
     />
     <KinetixWeekPicker
         v-else-if="filter.type === 'week'"
+        v-bind="naming"
         :value="(value as string) || null"
         :native="!filter.useCalendar"
         :locale="filter.locale"

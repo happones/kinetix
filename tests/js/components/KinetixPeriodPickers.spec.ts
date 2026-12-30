@@ -42,6 +42,34 @@ afterEach(() => {
 });
 
 describe('period pickers — presets, confirm, closeOnSelect', () => {
+    it.each([
+        ['month', KinetixMonthPicker],
+        ['year', KinetixYearPicker],
+        ['week', KinetixWeekPicker],
+    ])(
+        'puts the wiring a field gives the %s picker on its control',
+        (_name, component) => {
+            for (const native of [false, true]) {
+                const w = mount(component as typeof KinetixYearPicker, {
+                    props: { id: 'when', native },
+                    attrs: {
+                        'aria-describedby': 'when-error',
+                        'aria-invalid': 'true',
+                    },
+                    global: { plugins: [i18n] },
+                });
+
+                // The popover root has no element: they were dropped there.
+                const control = w.get('#when');
+                expect(control.attributes('aria-describedby')).toBe(
+                    'when-error',
+                );
+                expect(control.attributes('aria-invalid')).toBe('true');
+                w.unmount();
+            }
+        },
+    );
+
     it('MonthPicker: This month follows the configured timezone', async () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         vi.setSystemTime(INSTANT);

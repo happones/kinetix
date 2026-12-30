@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, provide, watch } from 'vue';
+import { KINETIX_FIELD_ID_PREFIX } from '@/composables/useKinetixFieldId';
 import type { KinetixTableFilter } from '@/types/kinetix';
 import { preloadKinetixFormFields } from '../../Form/kinetixFormFieldLoaders';
 import KinetixFormSchema from '../../KinetixFormSchema.vue';
@@ -15,11 +16,18 @@ import KinetixFormSchema from '../../KinetixFormSchema.vue';
 const props = defineProps<{
     filter: KinetixTableFilter;
     value: unknown;
+    /** Scopes the ids of the filter's fields. */
+    id?: string;
 }>();
 
 const emit = defineEmits<{
     (e: 'update', value: unknown): void;
 }>();
+
+// A page form, or another table's filter, may have a field of the same name.
+if (props.id) {
+    provide(KINETIX_FIELD_ID_PREFIX, props.id);
+}
 
 const values = computed<Record<string, unknown>>(
     () => (props.value as Record<string, unknown>) ?? {},

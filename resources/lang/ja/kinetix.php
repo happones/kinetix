@@ -147,6 +147,8 @@ return [
     'upload_failed'                               => 'アップロードに失敗しました。もう一度お試しください。',
     'min'                                         => '最小',
     'max'                                         => '最大',
+    'filter_range_from'                           => '開始日',
+    'filter_range_to'                             => '終了日',
     'edit'                                        => '編集',
     'view'                                        => '表示',
     'create'                                      => '作成',

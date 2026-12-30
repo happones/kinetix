@@ -6,10 +6,11 @@ import {
     PopoverRoot,
     PopoverTrigger,
 } from 'reka-ui';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { buttonVariants } from '@/composables/useKinetixShadcnVariants';
 import type { KinetixTableFilter } from '@/types/kinetix';
+import { filterTitleId } from './filters/filterFieldNaming';
 import KinetixTableFilterField from './KinetixTableFilterField.vue';
 import { preloadKinetixTableFilters } from './kinetixTableFilterLoaders';
 
@@ -41,6 +42,16 @@ watch(open, (isOpen) => {
         preloadInputs();
     }
 });
+
+// Two tables on one page may have a filter of the same name.
+const uid = useId();
+const filterId = (filter: KinetixTableFilter): string =>
+    `kinetix-filter-${uid}-${filter.name}`;
+
+/** Filters made of several controls: their title names the group. */
+const GROUPED: ReadonlySet<KinetixTableFilter['type']> = new Set<
+    KinetixTableFilter['type']
+>(['date-range', 'number-range', 'multi-select', 'checkbox', 'form']);
 
 const activeCount = computed<number>(
     () => Object.keys(props.activeFilters).length,
@@ -96,13 +107,27 @@ const activeCount = computed<number>(
                     <div
                         v-for="filter in filters"
                         :key="filter.name"
+                        :role="GROUPED.has(filter.type) ? 'group' : undefined"
+                        :aria-labelledby="
+                            GROUPED.has(filter.type)
+                                ? filterTitleId(filterId(filter))
+                                : undefined
+                        "
                         class="gap-1.5 flex flex-col"
                     >
-                        <label
+                        <component
+                            :is="GROUPED.has(filter.type) ? 'span' : 'label'"
+                            :id="filterTitleId(filterId(filter))"
+                            :for="
+                                GROUPED.has(filter.type)
+                                    ? undefined
+                                    : filterId(filter)
+                            "
                             class="text-xs font-semibold text-muted-foreground"
-                            >{{ filter.label }}</label
+                            >{{ filter.label }}</component
                         >
                         <KinetixTableFilterField
+                            :id="filterId(filter)"
                             :filter="filter"
                             :value="activeFilters[filter.name]"
                             @update="emit('set-filter', filter.name, $event)"

@@ -14,7 +14,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const NATIVE_INPUT_CLASS =
-    'text-xs p-2 w-full rounded-md border border-border bg-background text-foreground transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
+    'text-xs p-2 w-full min-w-0 flex-1 rounded-md border border-border bg-background text-foreground transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 /** Merge a single bound into the current `{ min, max }` value. */
 const setPart = (part: 'min' | 'max', partValue: string): void => {
@@ -33,6 +33,7 @@ const bound = (part: 'min' | 'max'): string => {
         <input
             type="number"
             :placeholder="t('kinetix.min')"
+            :aria-label="t('kinetix.min')"
             :value="bound('min')"
             :class="NATIVE_INPUT_CLASS"
             @input="setPart('min', ($event.target as HTMLInputElement).value)"
@@ -41,6 +42,7 @@ const bound = (part: 'min' | 'max'): string => {
         <input
             type="number"
             :placeholder="t('kinetix.max')"
+            :aria-label="t('kinetix.max')"
             :value="bound('max')"
             :class="NATIVE_INPUT_CLASS"
             @input="setPart('max', ($event.target as HTMLInputElement).value)"

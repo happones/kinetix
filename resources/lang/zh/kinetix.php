@@ -147,6 +147,8 @@ return [
     'upload_failed'                               => '上传失败。请重试。',
     'min'                                         => '最小',
     'max'                                         => '最大',
+    'filter_range_from'                           => '开始日期',
+    'filter_range_to'                             => '结束日期',
     'edit'                                        => '编辑',
     'view'                                        => '查看',
     'create'                                      => '创建',

@@ -34,6 +34,11 @@ export const i18n = createI18n({
                 record_reference_start:
                     '{label} reference starting with {part}',
                 record_reference_full: '{label} reference {part}',
+                // table filters
+                min: 'Min',
+                max: 'Max',
+                filter_range_from: 'From',
+                filter_range_to: 'To',
                 // pickers & preview
                 pick_date: 'Pick a date',
                 datetime_placeholder: 'MM/DD/YYYY hh:mm',

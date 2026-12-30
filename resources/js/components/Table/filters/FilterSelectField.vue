@@ -5,10 +5,13 @@ import { kinetixOptionList } from '@/composables/kinetixOptions';
 import type { KinetixOption, KinetixTableFilter } from '@/types/kinetix';
 import KinetixCombobox from '../../KinetixCombobox.vue';
 import KinetixSelect from '../../KinetixSelect.vue';
+import { filterButtonNaming } from './filterFieldNaming';
 
 const props = defineProps<{
     filter: KinetixTableFilter;
     value: unknown;
+    /** The control's id: what the filter's title points at. */
+    id?: string;
 }>();
 
 const emit = defineEmits<{
@@ -27,6 +30,7 @@ const optionsWithAll = computed<KinetixOption[]>(() => [
 <template>
     <KinetixCombobox
         v-if="filter.isSearchable"
+        v-bind="filterButtonNaming(id)"
         :value="(value as string) ?? ''"
         :options="optionsWithAll"
         :search-token="filter.searchToken"
@@ -35,6 +39,7 @@ const optionsWithAll = computed<KinetixOption[]>(() => [
 
     <KinetixSelect
         v-else
+        :id="id"
         :value="(value as string) ?? ''"
         :options="optionsWithAll"
         @update:value="emit('update', $event)"

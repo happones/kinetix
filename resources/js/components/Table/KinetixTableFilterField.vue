@@ -8,6 +8,8 @@ import { KINETIX_TABLE_FILTER_LOADERS as LAZY } from './kinetixTableFilterLoader
 const props = defineProps<{
     filter: KinetixTableFilter;
     value: unknown;
+    /** The id of the control, or the scope of the ids of a group of them. */
+    id?: string;
 }>();
 
 const emit = defineEmits<{
@@ -42,6 +44,7 @@ const fieldComponent = computed<Component | null>(() => {
     <component
         :is="fieldComponent"
         v-if="fieldComponent"
+        :id="id"
         :filter="filter"
         :value="value"
         @update="emit('update', $event)"

@@ -147,6 +147,8 @@ return [
     'upload_failed'                     => 'Falló la subida. Inténtalo de nuevo.',
     'min'                               => 'Mín',
     'max'                               => 'Máx',
+    'filter_range_from'                 => 'Desde',
+    'filter_range_to'                   => 'Hasta',
     'edit'                              => 'Editar',
     'view'                              => 'Ver',
     'create'                            => 'Crear',
