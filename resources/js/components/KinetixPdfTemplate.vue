@@ -25,16 +25,25 @@ import { cn } from './primitives/cn';
  * previews the document in an iframe as you type (unsaved settings travel as
  * query overrides), and offers save / reset-to-defaults / PDF download.
  *
+ * Beside the controls (xl+) the preview stays in view while a long list of
+ * them scrolls, never taller than the window.
+ *
  *     <KinetixPdfTemplate template="quote" />
  */
 const props = withDefaults(
     defineProps<{
         /** The PdfTemplate registry key. */
         template: string;
-        /** Preview iframe height. */
+        /** Preview iframe height, in pixels. Beside the controls it shrinks to the window's. */
         previewHeight?: number | string;
+        /**
+         * How far from the top of the window the preview stays, below a fixed
+         * header ("5rem"). Sets `--kinetix-sticky-top` here; a layout may set
+         * the variable itself.
+         */
+        stickyOffset?: string;
     }>(),
-    { previewHeight: 860 },
+    { previewHeight: 860, stickyOffset: undefined },
 );
 
 const { t } = useI18n();
@@ -47,6 +56,7 @@ const descriptor = ref<KinetixPdfTemplateData | null>(null);
 const settings = reactive<Record<string, unknown>>({});
 const saving = ref(false);
 const previewUrl = ref('');
+const preview = ref<HTMLIFrameElement | null>(null);
 
 const dirty = computed(() => {
     if (!descriptor.value) {
@@ -77,12 +87,33 @@ function settingsQuery(): string {
 
 const downloadUrl = computed(() => `${base.value}/download?${settingsQuery()}`);
 
+/** Where the reader was in the document, kept across its reloads. */
+let readingAt = 0;
+
+/** Null while there is no document to read, or the app serves it elsewhere. */
+function previewWindow(): Window | null {
+    try {
+        const view = preview.value?.contentWindow ?? null;
+
+        return view?.document ? view : null;
+    } catch {
+        return null;
+    }
+}
+
+function restoreReading(): void {
+    if (readingAt > 0) {
+        previewWindow()?.scrollTo(0, readingAt);
+    }
+}
+
 let debounce: ReturnType<typeof setTimeout> | undefined;
 
 function refreshPreview(immediate = false): void {
     clearTimeout(debounce);
     debounce = setTimeout(
         () => {
+            readingAt = previewWindow()?.scrollY ?? 0;
             previewUrl.value = `${base.value}/preview?${settingsQuery()}`;
         },
         immediate ? 0 : 450,
@@ -151,6 +182,9 @@ onBeforeUnmount(() => clearTimeout(debounce));
     <div
         v-if="descriptor"
         class="gap-6 xl:grid-cols-5 grid grid-cols-[minmax(0,1fr)]"
+        :style="
+            stickyOffset ? { '--kinetix-sticky-top': stickyOffset } : undefined
+        "
     >
         <!-- Controls -->
         <div class="gap-5 xl:col-span-2 flex flex-col">
@@ -313,19 +347,28 @@ onBeforeUnmount(() => clearTimeout(debounce));
 
         <!-- Live preview -->
         <div class="xl:col-span-3">
-            <p class="mb-2 text-xs text-muted-foreground">
-                {{ t('kinetix.pdf_preview_hint') }}
-            </p>
             <div
-                class="rounded-xl shadow-sm bg-white overflow-hidden border border-border"
+                data-kinetix-pdf-preview
+                class="xl:sticky xl:top-[var(--kinetix-sticky-top,1rem)] xl:max-h-[calc(100dvh_-_var(--kinetix-sticky-top,1rem)_-_1rem)] flex flex-col"
             >
-                <iframe
-                    v-if="previewUrl"
-                    :src="previewUrl"
-                    class="w-full"
-                    :style="{ height: `${previewHeight}px` }"
-                    :title="descriptor.label"
-                />
+                <p class="mb-2 text-xs shrink-0 text-muted-foreground">
+                    {{ t('kinetix.pdf_preview_hint') }}
+                </p>
+                <!-- The frame gives way (`min-h-0`) when the window is shorter
+                     than the preview; the document scrolls inside it. -->
+                <div
+                    class="rounded-xl shadow-sm bg-white min-h-0 flex flex-col overflow-hidden border border-border"
+                >
+                    <iframe
+                        v-if="previewUrl"
+                        ref="preview"
+                        :src="previewUrl"
+                        class="min-h-0 w-full"
+                        :style="{ height: `${previewHeight}px` }"
+                        :title="descriptor.label"
+                        @load="restoreReading"
+                    />
+                </div>
             </div>
         </div>
     </div>

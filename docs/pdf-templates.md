@@ -181,6 +181,26 @@ import KinetixPdfTemplate from '@/components/kinetix/KinetixPdfTemplate.vue';
 - **Save** persists per template — and per team when team scoping is on.
 - **Reset defaults** restores the declared field defaults.
 - **PDF** downloads the sample document with the current settings.
+- Beside the controls (windows of 1280px and up), the **preview stays in view**
+  while a long list of fields scrolls. It is `preview-height` pixels tall (860
+  by default) and shrinks to fit a shorter window; the document scrolls inside,
+  and a change reloads it where you were reading. On narrower screens it goes
+  below the controls.
+
+The preview stays 1rem from the top of the window. In a layout with a fixed
+header, give the header's height plus some room so it stays below it, on the
+component or for every page of the layout:
+
+```vue
+<KinetixPdfTemplate template="quote" sticky-offset="5rem" />
+```
+
+```css
+.layout-with-fixed-header { --kinetix-sticky-top: 5rem; }
+```
+
+An ancestor with `overflow: hidden` (or `overflow-x: hidden`) keeps anything
+inside from staying in view; use `overflow-x: clip` there instead.
 
 ---
 

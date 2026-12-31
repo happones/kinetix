@@ -12,7 +12,7 @@ metadata:
 
 Activate this skill when:
 - Declaring a document format (`PdfTemplate` subclass, `PdfField` knobs) or registering it (`KinetixPdf::register`).
-- Mounting `<KinetixPdfTemplate template="…" />` (configurator + live preview + download).
+- Mounting `<KinetixPdfTemplate template="…" />` (configurator + live preview + download). Beside the controls (xl+) the preview stays in view; under a fixed header set `sticky-offset="5rem"` or `--kinetix-sticky-top` on the layout.
 - Generating real documents (`KinetixPdf::render/pdf`) or choosing a driver (`kinetix.pdf.driver`).
 
 ## Access (REQUIRED)

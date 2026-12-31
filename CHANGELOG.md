@@ -13,6 +13,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.344.1] - 2026-12-31
+
+The preview of a PDF template stays in view while you scroll its options.
+
+### Fixed
+
+- **PDF templates:** beside the controls, the preview of `<KinetixPdfTemplate>` stays in view while a long list of fields scrolls, and shrinks to fit the window. Before, it scrolled away and the last options were changed without seeing them **(published)**.
+- **PDF templates:** a change reloads the preview where you were reading, not at the top of the document **(published)**.
+
+### Added
+
+- **PDF templates:** `sticky-offset` on `<KinetixPdfTemplate>`, or the `--kinetix-sticky-top` CSS variable on a layout, keeps the preview below a fixed header. See [The configurator component](docs/pdf-templates.md#_3-the-configurator-component).
+
+### Upgrading
+
+- Re-publish the components (`php artisan kinetix:upgrade`) and rebuild your frontend. If your layout has a fixed header, set `--kinetix-sticky-top` on it, or the preview goes under the header.
+
 ## [0.344.0] - 2026-12-31
 
 "Use my location" on a map says when the device only knows roughly where it is.

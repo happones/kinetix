@@ -60,9 +60,9 @@ const DESCRIPTOR = {
     defaults: { accent: '#6366f1', doc_title: 'Quotation', striped: true },
 };
 
-const mountPdf = () =>
+const mountPdf = (props: Record<string, unknown> = {}) =>
     mount(KinetixPdfTemplate, {
-        props: { template: 'quote' },
+        props: { template: 'quote', ...props },
         global: { plugins: [i18n] },
     });
 
@@ -130,6 +130,74 @@ describe('KinetixPdfTemplate', () => {
                 body: expect.objectContaining({ doc_title: 'Proposal' }),
             }),
         );
+        w.unmount();
+    });
+
+    it('keeps the preview in view beside the controls, below a fixed header', async () => {
+        const w = mountPdf({ stickyOffset: '5rem' });
+        await flushPromises();
+
+        const preview = w.get('[data-kinetix-pdf-preview]');
+        expect(preview.classes()).toContain('xl:sticky');
+        // The sticky box travels inside a cell as tall as the controls.
+        expect(preview.element.parentElement!.classList).toContain(
+            'xl:col-span-3',
+        );
+        const offset = (wrapper: typeof w) =>
+            (
+                wrapper.get('.grid').element as HTMLElement
+            ).style.getPropertyValue('--kinetix-sticky-top');
+        expect(offset(w)).toBe('5rem');
+        w.unmount();
+
+        const plain = mountPdf();
+        await flushPromises();
+        expect(offset(plain)).toBe('');
+        plain.unmount();
+    });
+
+    it('reloads the document where the reader was', async () => {
+        const w = mountPdf();
+        await flushPromises();
+        vi.runAllTimers();
+        await flushPromises();
+
+        const scrollTo = vi.fn();
+        const frame = w.get('iframe');
+        Object.defineProperty(frame.element, 'contentWindow', {
+            configurable: true,
+            value: { document: {}, scrollY: 320, scrollTo },
+        });
+
+        await w.get('input[maxlength="60"]').setValue('Proposal');
+        vi.advanceTimersByTime(500);
+        await flushPromises();
+        await frame.trigger('load');
+
+        expect(scrollTo).toHaveBeenCalledWith(0, 320);
+        w.unmount();
+    });
+
+    it('previews a document it may not read', async () => {
+        const w = mountPdf();
+        await flushPromises();
+        vi.runAllTimers();
+        await flushPromises();
+
+        const frame = w.get('iframe');
+        Object.defineProperty(frame.element, 'contentWindow', {
+            configurable: true,
+            get: () => {
+                throw new DOMException('Blocked', 'SecurityError');
+            },
+        });
+
+        await w.get('input[maxlength="60"]').setValue('Proposal');
+        vi.advanceTimersByTime(500);
+        await flushPromises();
+        await frame.trigger('load');
+
+        expect(frame.attributes('src')).toContain('doc_title=Proposal');
         w.unmount();
     });
 
