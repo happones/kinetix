@@ -64,9 +64,9 @@ class KinetixMaps
 
     /**
      * The browser's settings for a map driver: its public settings, the
-     * default center and zoom.
+     * default center and zoom, and how exact a device's location must be.
      *
-     * @return array{driver: string, settings: array<string, mixed>, center: array{0: float, 1: float}, zoom: int, pointZoom: int}
+     * @return array{driver: string, settings: array<string, mixed>, center: array{0: float, 1: float}, zoom: int, pointZoom: int, preciseWithin: float|null}
      */
     public function clientConfig(?string $driver = null): array
     {
@@ -78,13 +78,15 @@ class KinetixMaps
 
         $settings = (array) config("kinetix.maps.drivers.{$driver}", []);
         $center   = (array) config('kinetix.maps.center', [20.0, 0.0]);
+        $precise  = config('kinetix.maps.precise_within', 100);
 
         return [
-            'driver'    => $driver,
-            'settings'  => array_intersect_key($settings, array_flip(self::PUBLIC_SETTINGS[$driver])),
-            'center'    => [(float) ($center[0] ?? 20.0), (float) ($center[1] ?? 0.0)],
-            'zoom'      => (int) config('kinetix.maps.zoom', 2),
-            'pointZoom' => (int) config('kinetix.maps.point_zoom', 16),
+            'driver'        => $driver,
+            'settings'      => array_intersect_key($settings, array_flip(self::PUBLIC_SETTINGS[$driver])),
+            'center'        => [(float) ($center[0] ?? 20.0), (float) ($center[1] ?? 0.0)],
+            'zoom'          => (int) config('kinetix.maps.zoom', 2),
+            'pointZoom'     => (int) config('kinetix.maps.point_zoom', 16),
+            'preciseWithin' => is_numeric($precise) ? max(0.0, (float) $precise) : null,
         ];
     }
 

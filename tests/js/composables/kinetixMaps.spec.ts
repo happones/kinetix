@@ -6,7 +6,10 @@ import {
     registerKinetixMaps,
 } from '@/composables/kinetixMaps';
 import type { KinetixMapClientConfig } from '@/composables/kinetixMaps';
-import { kinetixCircleRing } from '@/composables/kinetixMapShapes';
+import {
+    kinetixCircleRing,
+    kinetixZoomForRadius,
+} from '@/composables/kinetixMapShapes';
 
 const options = {
     center: { latitude: 19.43, longitude: -99.13 },
@@ -327,5 +330,43 @@ describe('kinetixMaps', () => {
         expect(ring[0][1]).toBeCloseTo(ring[8][1], 12);
         // 1 km north of the equator is ~0.009°.
         expect(ring[0][1]).toBeCloseTo(0.009, 3);
+    });
+});
+
+describe('kinetixZoomForRadius', () => {
+    // Web Mercator ground resolution, written out here on its own.
+    const pixels = (
+        radius: number,
+        latitude: number,
+        zoom: number,
+        tile = 256,
+    ) =>
+        (2 * radius) /
+        ((40_075_016.686 * Math.cos((latitude * Math.PI) / 180)) /
+            (tile * 2 ** zoom));
+
+    it.each([
+        [150, 0],
+        [5000, 19.43],
+        [40_000, 60],
+    ])(
+        'fits a %d m circle at latitude %d, and no closer',
+        (radius, latitude) => {
+            const zoom = kinetixZoomForRadius(latitude, radius, 320);
+
+            expect(pixels(radius, latitude, zoom)).toBeLessThanOrEqual(320);
+            expect(pixels(radius, latitude, zoom + 1)).toBeGreaterThan(320);
+        },
+    );
+
+    it('is one zoom further out on 512px tiles', () => {
+        expect(kinetixZoomForRadius(19.43, 5000, 320, 512)).toBe(
+            kinetixZoomForRadius(19.43, 5000, 320) - 1,
+        );
+    });
+
+    it('never goes past the whole world', () => {
+        expect(kinetixZoomForRadius(0, 50_000_000, 320)).toBe(0);
+        expect(kinetixZoomForRadius(0, Infinity, 320)).toBe(0);
     });
 });

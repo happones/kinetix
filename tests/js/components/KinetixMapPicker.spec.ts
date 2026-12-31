@@ -51,6 +51,10 @@ const i18n = createI18n({
                 map_unavailable: "The map can't be shown.",
                 map_pin_set: 'Pin at {latitude}, {longitude}',
                 map_location_unavailable: 'No location.',
+                map_location_approximate: 'Approximate (±{margin}).',
+                map_move_pin: 'Drag the pin.',
+                map_move_pin_or_search: 'Drag the pin or search.',
+                map_check_coordinates: 'Check the coordinates.',
                 map_latitude: 'Latitude',
                 map_longitude: 'Longitude',
                 map_radius: 'Radius',
@@ -325,6 +329,130 @@ describe('KinetixMapPicker', () => {
         ]);
 
         vi.unstubAllGlobals();
+    });
+
+    describe('when the device only knows roughly where it is', () => {
+        const locate = async (
+            accuracy: number,
+            overrides: Record<string, unknown> = {},
+        ) => {
+            vi.stubGlobal('navigator', {
+                ...navigator,
+                geolocation: {
+                    getCurrentPosition: (success: PositionCallback) =>
+                        success({
+                            coords: {
+                                latitude: 19.43,
+                                longitude: -99.13,
+                                accuracy,
+                            },
+                        } as GeolocationPosition),
+                },
+            });
+
+            const wrapper = await mountPicker({
+                config: config({
+                    myLocation: true,
+                    preciseWithin: 100,
+                    ...overrides,
+                }),
+                'onUpdate:value': (value: unknown) =>
+                    wrapper.setProps({ value }),
+            });
+            await wrapper
+                .findAll('button')
+                .find((button) => button.text().includes('use_my_location'))!
+                .trigger('click');
+            await flushPromises();
+
+            return wrapper;
+        };
+        const notice = (wrapper: Awaited<ReturnType<typeof locate>>) =>
+            wrapper.find('[data-slot="kinetix-alert"]');
+        const zoom = () => map!.setView.mock.lastCall?.[1] as number;
+
+        afterEach(() => vi.unstubAllGlobals());
+
+        it('places the pin from further away and says how far off it may be', async () => {
+            const wrapper = await locate(5000);
+
+            expect(emitted(wrapper)).toEqual([
+                { latitude: 19.43, longitude: -99.13, radius: 150 },
+            ]);
+            expect(notice(wrapper).text()).toContain('Approximate (±5 km).');
+            expect(notice(wrapper).text()).toContain('Drag the pin or search.');
+            expect(zoom()).toBeLessThan(13);
+            expect(zoom()).toBeGreaterThan(9);
+        });
+
+        it('announces the notice once, through the shared region', async () => {
+            const wrapper = await locate(5000);
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+
+            expect(
+                document.getElementById('kinetix-live-region')?.textContent,
+            ).toBe('Approximate (±5 km). Drag the pin or search.');
+            expect(notice(wrapper).find('[role="status"]').exists()).toBe(
+                false,
+            );
+        });
+
+        it.each([
+            [347, '350 m'],
+            [999, '1 km'],
+            [1480, '1.5 km'],
+            [26_300, '26 km'],
+        ])('writes %d m as ±%s', async (accuracy, text) => {
+            expect(notice(await locate(accuracy)).text()).toContain(
+                `(±${text})`,
+            );
+        });
+
+        it('keeps the notice until the pin moves', async () => {
+            const wrapper = await locate(5000);
+
+            await wrapper.get('input[type="number"]').setValue('300');
+            expect(notice(wrapper).exists()).toBe(true);
+
+            map!.drag({ latitude: 19.44, longitude: -99.14 });
+            await flushPromises();
+            expect(notice(wrapper).exists()).toBe(false);
+        });
+
+        it('drops the notice when the pin is removed', async () => {
+            const wrapper = await locate(5000);
+
+            await wrapper.setProps({ value: null });
+
+            expect(notice(wrapper).exists()).toBe(false);
+        });
+
+        it('says nothing within the margin, or when the app turned it off', async () => {
+            expect(notice(await locate(100)).exists()).toBe(false);
+            expect(zoom()).toBe(16);
+
+            expect(
+                notice(await locate(5000, { preciseWithin: null })).exists(),
+            ).toBe(false);
+            expect(zoom()).toBe(16);
+        });
+
+        it('never shows the pin closer than an exact one', async () => {
+            await locate(30, { preciseWithin: 5 });
+
+            expect(zoom()).toBe(16);
+        });
+
+        it('says what can be done without a search, and without a map', async () => {
+            expect(
+                notice(await locate(5000, { searchable: false })).text(),
+            ).toContain('Drag the pin.');
+
+            map = null;
+            expect(notice(await locate(5000)).text()).toContain(
+                'Check the coordinates.',
+            );
+        });
     });
 
     it('still takes coordinates when the map cannot be drawn', async () => {

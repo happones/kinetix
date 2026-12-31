@@ -45,6 +45,30 @@ export function kinetixCircleRing(
     return ring;
 }
 
+/** Meters per pixel at the equator, at zoom 0 on 256px tiles. */
+const EQUATOR_METERS_PER_PIXEL = 156_543.033_92;
+
+/**
+ * The closest whole zoom at which a circle of `radius` meters around a
+ * latitude still fits in `pixels`. Mapbox and MapLibre count zooms on 512px
+ * tiles, Leaflet and Google on 256px ones.
+ */
+export function kinetixZoomForRadius(
+    latitude: number,
+    radius: number,
+    pixels: number,
+    tileSize: 256 | 512 = 256,
+): number {
+    const metersPerPixel =
+        (EQUATOR_METERS_PER_PIXEL *
+            Math.cos((latitude * Math.PI) / 180) *
+            256) /
+        tileSize;
+    const zoom = Math.log2((metersPerPixel * pixels) / (2 * radius));
+
+    return Number.isFinite(zoom) ? Math.max(0, Math.floor(zoom)) : 0;
+}
+
 /** The pin every driver shows: a 28×40 marker in the theme's color. */
 export function kinetixPinElement(color: string): HTMLElement {
     const wrapper = document.createElement('div');

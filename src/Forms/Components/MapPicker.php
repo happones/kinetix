@@ -65,6 +65,11 @@ class MapPicker extends Field implements WritesAttributes
 
     protected bool $myLocation = true;
 
+    /**
+     * Meters; false = `kinetix.maps.precise_within`, null = never warn.
+     */
+    protected float|false|null $preciseWithin = false;
+
     protected ?string $driver = null;
 
     /**
@@ -162,6 +167,22 @@ class MapPicker extends Field implements WritesAttributes
     public function myLocation(bool $condition = true): static
     {
         $this->myLocation = $condition;
+
+        return $this;
+    }
+
+    /**
+     * Warn that "Use my location" placed an approximate pin when the device
+     * may be off by more than $meters, instead of
+     * `kinetix.maps.precise_within`. Null never warns.
+     */
+    public function preciseWithin(int|float|null $meters): static
+    {
+        if ($meters !== null && $meters < 0) {
+            throw new InvalidArgumentException("MapPicker [{$this->name}]: preciseWithin() takes 0 meters or more, or null.");
+        }
+
+        $this->preciseWithin = $meters === null ? null : (float) $meters;
 
         return $this;
     }
@@ -290,14 +311,15 @@ class MapPicker extends Field implements WritesAttributes
 
         $data->mapConfig = [
             ...$client,
-            'center'       => $this->center ?? $client['center'],
-            'zoom'         => $this->zoom   ?? ($this->center !== null ? $client['pointZoom'] : $client['zoom']),
-            'height'       => $this->height,
-            'geocodeToken' => $searches ? SignedDescriptor::seal(['geocoder' => $geocoder], DescriptorAudience::MapGeocode) : null,
-            'searchable'   => $searches && $this->searchable,
-            'geocodeFrom'  => $searches ? $this->geocodeFrom : [],
-            'myLocation'   => $this->myLocation,
-            'radius'       => $this->hasRadius ? [
+            'center'        => $this->center ?? $client['center'],
+            'zoom'          => $this->zoom   ?? ($this->center !== null ? $client['pointZoom'] : $client['zoom']),
+            'height'        => $this->height,
+            'geocodeToken'  => $searches ? SignedDescriptor::seal(['geocoder' => $geocoder], DescriptorAudience::MapGeocode) : null,
+            'searchable'    => $searches && $this->searchable,
+            'geocodeFrom'   => $searches ? $this->geocodeFrom : [],
+            'myLocation'    => $this->myLocation,
+            'preciseWithin' => $this->preciseWithin === false ? $client['preciseWithin'] : $this->preciseWithin,
+            'radius'        => $this->hasRadius ? [
                 'min'     => $this->minRadius,
                 'max'     => $this->maxRadius,
                 'step'    => $this->radiusStep,

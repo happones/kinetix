@@ -2031,6 +2031,8 @@ export interface KinetixMapFieldConfig {
     /** Sibling fields "Locate from the address" reads. */
     geocodeFrom: string[];
     myLocation: boolean;
+    /** Meters a device's location may be off before the pin is called approximate; null = never. */
+    preciseWithin?: number | null;
     radius: {
         min: number;
         max: number;

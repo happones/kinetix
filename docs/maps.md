@@ -83,6 +83,7 @@ Then pick the driver in `config/kinetix.php` (or `KINETIX_MAPS_DRIVER`):
     'center'     => [20.0, 0.0], // where an empty map opens
     'zoom'       => 2,
     'point_zoom' => 16,          // the zoom a placed point is shown at
+    'precise_within' => 100,     // meters; see "Approximate locations"
     // …geocoders, below
 ],
 ```
@@ -159,9 +160,30 @@ On a settings page each column is its own setting (`company.office_latitude`,
 | `searchable(bool $condition = true)` | Show the address search (on by default, when a geocoder is set). |
 | `geocoder(string $name)` | Search with another entry of `maps.geocoders`, or a `Geocoder` class. |
 | `myLocation(bool $condition = true)` | **Use my location** (on by default; the browser asks the person, and it needs HTTPS). |
+| `preciseWithin(int\|float\|null $meters)` | How far off the device may be before the pin is called approximate, instead of `maps.precise_within`. `null` never warns. |
 | `driver(string $driver)` | Draw this field with another driver than `maps.driver`. |
 | `center(float $latitude, float $longitude, ?int $zoom = null)` | Where the map opens while the field is empty. |
 | `height(int $pixels)` | The map's height (320 by default, at least 160). |
+
+### Approximate locations
+
+A computer has no GPS: its browser estimates where it is from the network, and
+can be off by kilometers. When the device says it may be off by more than
+`maps.precise_within` meters (100 by default), **Use my location** still places
+the pin, and:
+
+- the map zooms to show everywhere the device may be, not to the pin;
+- a notice says how far off it may be ("Your location is approximate (±5 km).")
+  and what to do: drag the pin, or search the address when the field has a
+  search. It goes away when the pin moves, by any means.
+
+The notice doesn't block saving, and the margin isn't part of the value. Set it
+to what your use can bear, for the app or for one field:
+
+```php
+MapPicker::make('entrance')->preciseWithin(20);   // a door
+MapPicker::make('region')->preciseWithin(null);   // any point in the area will do
+```
 
 ### Validation
 

@@ -36,6 +36,7 @@ MapPicker::make('location')
 - With columns, `Form::fill($record)` reads them and `getState()` returns the columns (`latitude`, `longitude`, `geofence_radius`), never `location`. A settings page stores one setting per column. The seam is `Forms\Contracts\WritesAttributes` (`attributeNames()`, `stateFromAttributes()`, `attributesFromState()`).
 - Self-validating (`Maps\GeoPointRule`): lat -90..90, lng -180..180, both or neither, radius within bounds; an empty point fails `required()`.
 - Other methods: `searchable(false)`, `geocoder('name'|Class::class)`, `myLocation(false)`, `driver('google')`, `center(lat, lng, ?zoom)`, `height(px)`.
+- "Use my location" past `kinetix.maps.precise_within` meters (default 100, `null` = never; per field `preciseWithin(20)` / `preciseWithin(null)`) places the pin, zooms out to the device's margin and shows a notice until the pin moves. It never blocks saving and the margin isn't stored.
 - The latitude/longitude inputs are always rendered (keyboard and screen-reader path, and the fallback when the map can't be drawn). Search runs on Enter/button only, never per keystroke.
 
 ## Drivers (browser)

@@ -1369,6 +1369,10 @@ return [
         'zoom'       => 2,
         'point_zoom' => 16,
 
+        // "Use my location" warns that the pin is approximate when the device
+        // may be off by more than these meters; null never warns.
+        'precise_within' => 100,
+
         // The address search: a geocoders entry, or null to turn it off.
         'geocoder'  => env('KINETIX_MAPS_GEOCODER', 'nominatim'),
         'geocoders' => [

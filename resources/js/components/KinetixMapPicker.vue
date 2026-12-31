@@ -4,25 +4,30 @@ import { LocateFixed, MapPin, Search, X } from '@lucide/vue';
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { KinetixLatLng } from '@/composables/kinetixMaps';
+import { kinetixZoomForRadius } from '@/composables/kinetixMapShapes';
 import { useKinetixAnnounce } from '@/composables/useKinetixAnnounce';
 import { kinetixRoutePrefix } from '@/composables/useKinetixHttp';
 import {
     searchKinetixPlaces,
     useKinetixMap,
 } from '@/composables/useKinetixMap';
+import { useKinetixRegion } from '@/composables/useKinetixRegion';
 import { inputClass } from '@/composables/useKinetixShadcnVariants';
 import type {
     KinetixGeoPoint,
     KinetixMapFieldConfig,
     KinetixPlace,
 } from '@/types/kinetix';
+import KinetixAlert from './KinetixAlert.vue';
 import KinetixButton from './KinetixButton.vue';
 import KinetixLabel from './KinetixLabel.vue';
 
 /**
  * A point on a map, with an optional radius around it: search an address,
  * use the device's location, click or drag the pin, or type the
- * coordinates. The coordinate inputs are always there, so the field works by
+ * coordinates. A device that only knows roughly where it is places the pin
+ * too, seen from as far as it may be off and with a notice until it moves.
+ * The coordinate inputs are always there, so the field works by
  * keyboard and screen reader, and without a map when the app registered no
  * library for its driver.
  *
@@ -73,6 +78,7 @@ const mapConfig = computed(() => props.config ?? FALLBACK_CONFIG);
 
 const { t } = useI18n();
 const { announce } = useKinetixAnnounce();
+const { formatNumber } = useKinetixRegion();
 const page = usePage();
 const uid = useId();
 
@@ -117,8 +123,8 @@ const radiusFor = (): number | null =>
 
 function place(
     at: KinetixLatLng,
-    options: { zoom?: boolean; announce?: boolean } = {},
-): void {
+    options: { zoom?: boolean | number; announce?: boolean } = {},
+): KinetixGeoPoint {
     const next: KinetixGeoPoint = {
         latitude: round(at.latitude),
         longitude: round(at.longitude),
@@ -127,8 +133,11 @@ function place(
 
     emit('update:value', next);
 
-    if (options.zoom) {
-        view.value?.setView(next, mapConfig.value.pointZoom);
+    if (options.zoom !== undefined && options.zoom !== false) {
+        view.value?.setView(
+            next,
+            options.zoom === true ? mapConfig.value.pointZoom : options.zoom,
+        );
     }
 
     if (options.announce) {
@@ -139,6 +148,8 @@ function place(
             }),
         );
     }
+
+    return next;
 }
 
 const round = (value: number): number => Math.round(value * 1e7) / 1e7;
@@ -341,6 +352,83 @@ const canLocate = computed(
 );
 const locating = ref(false);
 
+/** The pin a device placed without knowing exactly where it is. */
+const approximate = ref<{ at: KinetixLatLng; accuracy: number } | null>(null);
+
+// Moved, typed over, searched, removed or replaced: no longer that pin.
+watch(point, (at) => {
+    if (
+        approximate.value &&
+        (at?.latitude !== approximate.value.at.latitude ||
+            at.longitude !== approximate.value.at.longitude)
+    ) {
+        approximate.value = null;
+    }
+});
+
+/** How far off it may be, as a person says it: "350 m", "5 km". */
+const margin = computed(() => {
+    const meters = Number((approximate.value?.accuracy ?? 0).toPrecision(2));
+    const far = meters >= 1000;
+
+    return formatNumber(far ? meters / 1000 : meters, {
+        style: 'unit',
+        unit: far ? 'kilometer' : 'meter',
+        unitDisplay: 'short',
+        maximumFractionDigits: 1,
+    });
+});
+const approximateTitle = computed(() =>
+    t('kinetix.map_location_approximate', { margin: margin.value }),
+);
+const approximateHint = computed(() => {
+    if (status.value === 'unavailable') {
+        return t('kinetix.map_check_coordinates');
+    }
+
+    return t(
+        mapConfig.value.searchable
+            ? 'kinetix.map_move_pin_or_search'
+            : 'kinetix.map_move_pin',
+    );
+});
+
+/** Far enough to see everywhere the device may be, never closer than a pin. */
+function zoomForAccuracy(latitude: number, accuracy: number): number {
+    const { driver, height, pointZoom } = mapConfig.value;
+
+    return Math.min(
+        pointZoom,
+        kinetixZoomForRadius(
+            latitude,
+            accuracy,
+            Math.min(mapElement.value?.clientWidth || height, height),
+            driver === 'mapbox' || driver === 'maplibre' ? 512 : 256,
+        ),
+    );
+}
+
+function placeDevice({
+    latitude,
+    longitude,
+    accuracy,
+}: GeolocationCoordinates) {
+    const limit = mapConfig.value.preciseWithin ?? null;
+    const at = { latitude, longitude };
+
+    if (limit === null || !Number.isFinite(accuracy) || accuracy <= limit) {
+        approximate.value = null;
+        place(at, { zoom: true, announce: true });
+
+        return;
+    }
+
+    const placed = place(at, { zoom: zoomForAccuracy(latitude, accuracy) });
+
+    approximate.value = { at: placed, accuracy };
+    announce(`${approximateTitle.value} ${approximateHint.value}`);
+}
+
 function locate(): void {
     locating.value = true;
     searchMessage.value = null;
@@ -348,13 +436,7 @@ function locate(): void {
     navigator.geolocation.getCurrentPosition(
         (position) => {
             locating.value = false;
-            place(
-                {
-                    latitude: position.coords.latitude,
-                    longitude: position.coords.longitude,
-                },
-                { zoom: true, announce: true },
-            );
+            placeDevice(position.coords);
         },
         () => {
             locating.value = false;
@@ -459,6 +541,15 @@ function locate(): void {
                 {{ t('kinetix.map_clear') }}
             </KinetixButton>
         </div>
+
+        <!-- Announced when it appears, so it carries no live role of its own. -->
+        <KinetixAlert
+            v-if="approximate"
+            color="warning"
+            role="none"
+            :title="approximateTitle"
+            :description="approximateHint"
+        />
 
         <!-- `isolate`: map libraries stack their panes and controls up to
              z-index 1000 (Leaflet), above the Kinetix popover (120) and modal

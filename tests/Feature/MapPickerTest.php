@@ -204,6 +204,29 @@ class MapPickerTest extends TestCase
         $this->assertSame(DescriptorAudience::MapGeocode->value, $payload['aud'] ?? null);
     }
 
+    public function test_a_device_location_is_called_approximate_past_a_configurable_margin(): void
+    {
+        $margin = static fn (MapPicker $field): mixed => $field->toData('create')?->mapConfig['preciseWithin'];
+
+        $this->assertSame(100.0, $margin(MapPicker::make('location')));
+
+        config()->set('kinetix.maps.precise_within', 250);
+        $this->assertSame(250.0, $margin(MapPicker::make('location')));
+        $this->assertSame(20.0, $margin(MapPicker::make('location')->preciseWithin(20)), 'a field sets its own');
+        $this->assertNull($margin(MapPicker::make('location')->preciseWithin(null)), 'a field can turn it off');
+
+        config()->set('kinetix.maps.precise_within', null);
+        $this->assertNull($margin(MapPicker::make('location')), 'and so can the app');
+        $this->assertSame(20.0, $margin(MapPicker::make('location')->preciseWithin(20)));
+    }
+
+    public function test_a_negative_margin_fails_loudly(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        MapPicker::make('location')->preciseWithin(-1);
+    }
+
     public function test_without_a_geocoder_there_is_no_search(): void
     {
         config()->set('kinetix.maps.geocoder', null);

@@ -142,7 +142,8 @@ class FormFieldData extends Data
         // separator, copyable, revealable}. Drives the value generator UI.
         public ?array $generatorConfig = null,
         // MapPicker — {driver, settings, center, zoom, pointZoom, height,
-        // geocodeToken, searchable, geocodeFrom, myLocation, radius}.
+        // geocodeToken, searchable, geocodeFrom, myLocation,
+        // preciseWithin, radius}.
         public ?array $mapConfig = null,
         // A field type of the app's own: what its Field::clientFieldConfig()
         // returns, for the component registered for that type.

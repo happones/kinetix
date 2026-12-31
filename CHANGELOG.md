@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.344.0] - 2026-12-31
+
+"Use my location" on a map says when the device only knows roughly where it is.
+
+### Added
+
+- **Maps, approximate locations:** when the device may be off by more than 100 meters, as a computer without GPS can be, `MapPicker` still places the pin, but zooms out to show the whole margin and says "Your location is approximate (±5 km)" with what to do, until the pin moves. Set the limit with `kinetix.maps.precise_within`, or on one field with `->preciseWithin(20)`; `null` never warns. Saving isn't blocked **(published)**. See [Approximate locations](docs/maps.md#approximate-locations).
+
+### Upgrading
+
+- Re-publish the components, types and translations (`php artisan kinetix:upgrade` says how). Fields that offer "Use my location" start warning past 100 meters; to keep them as they were, set `'precise_within' => null` in the `maps` section of `config/kinetix.php`.
+
 ## [0.343.0] - 2026-12-30
 
 A plan can change its price without its subscribers losing it, and two models that sign in, such as a `User` in the panel and a `Client` in a portal, no longer share what is kept for each account.
